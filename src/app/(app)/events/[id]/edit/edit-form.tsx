@@ -31,7 +31,8 @@ export function EditEventForm({ event }: { event: EventRow }) {
   const startFields = utcToZonedFields(event.start_time, tz);
   const endFields = utcToZonedFields(event.end_time, tz);
   const copy = eventContentCopy(event.event_type);
-  const watching = event.event_type === "watch_party";
+  const watching =
+    event.event_type === "watch_party" || event.event_type === "sports_party";
   const boardGame = event.event_type === "board_game";
 
   const [title, setTitle] = useState(event.title);

@@ -17,7 +17,7 @@ can pick up cold. Last updated: 2026-10-06.
 | Auth | Email/password **+ Discord OAuth**. Email confirmation is OFF (instant signup). |
 | Onboarding | 5-step gaming identity → games, platforms, play style, availability, location |
 | Discover | Personalized feed, search, Weekdays/Weekends + party-type filters, distance |
-| Map view | Mapbox, type-specific pins (gamepad / dice / TV), Zillow-style bottom sheet |
+| Map view | Mapbox, type-specific pins (gamepad / dice / TV / trophy), Zillow-style bottom sheet |
 | Parties | Detail page, RSVP with guests + message, capacity-aware waitlist |
 | Sharing | **Party pages are public** (no account needed), rich Discord/iMessage previews (`lib/party-preview.tsx`), Share button; sign-up/Discord/onboarding all return to the party with the RSVP sheet open. Publishing lands hosts on `/events/:id/share` (preview card + ready-to-paste invite); "Invite people" brings them back |
 | Waitlist | **Auto-promotion** when a spot frees up, and when a host raises capacity |
@@ -31,7 +31,8 @@ can pick up cold. Last updated: 2026-10-06.
 
 1. **"Parties," never "events"** in user-facing copy. Code/routes/DB still use
    `event` — deliberate, so URLs and tables stayed stable.
-2. **Party types:** Video games · Tabletop games · TV and movies. Tournament,
+2. **Party types:** Video games · Tabletop games · TV and movies · Sports
+   (`sports_party`, game-day watch parties; added 2026-12). Tournament,
    LAN, Club meetup and "casual" were all removed. Communities cover the
    recurring-group use case that Club meetup duplicated.
 3. **Casual-first:** skill level was removed from hosting, discovery, and

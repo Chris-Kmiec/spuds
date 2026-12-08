@@ -67,12 +67,15 @@ export function EventWizard({ communities }: { communities: Community[] }) {
   const copy = eventContentCopy(eventType);
   const watching = eventType === "watch_party";
   const boardGame = eventType === "board_game";
+  const sports = eventType === "sports_party";
   const steps = ["Basics", copy.stepLabel, "Logistics", "Details", "Preview"];
 
   // Action-oriented subtext: tells the host what to do in this step.
   const contentSubtitle = watching
     ? "Add the shows, movies, or matches you're screening."
-    : boardGame
+    : sports
+      ? "Add the games, matches, or fights you're putting on."
+      : boardGame
       ? "Add the board games you'll bring to the table."
       : "Add the games and platforms you'll play on.";
   const stepSubtitles = [
@@ -394,9 +397,11 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               placeholder={
                 watching
                   ? "Setup — screen, sound, seating, snacks (e.g. “Projector + surround, BYO blanket, popcorn provided”)"
-                  : boardGame
-                    ? "Setup — table space, snacks, which games to bring (e.g. “Big table, we provide Catan, BYO favorites”)"
-                    : "Equipment — what's provided, what to bring (e.g. “4 setups provided, BYO controller”)"
+                  : sports
+                    ? "Setup — screens, sound, seating, food (e.g. “Two TVs, every game on, wings provided”)"
+                    : boardGame
+                      ? "Setup — table space, snacks, which games to bring (e.g. “Big table, we provide Catan, BYO favorites”)"
+                      : "Equipment — what's provided, what to bring (e.g. “4 setups provided, BYO controller”)"
               }
             />
           </div>

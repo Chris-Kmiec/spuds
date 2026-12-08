@@ -24,6 +24,7 @@ import {
   Dices,
   Gamepad2,
   Pencil,
+  Trophy,
   Tv,
   MapPin,
   MessageCircle,
@@ -298,6 +299,8 @@ export default async function EventDetailPage({
             <h2 className="mb-2 flex items-center gap-2 font-display text-lg font-extrabold">
               {event.event_type === "watch_party" ? (
                 <Tv className="size-5 text-soil-800/40" />
+              ) : event.event_type === "sports_party" ? (
+                <Trophy className="size-5 text-soil-800/40" />
               ) : event.event_type === "board_game" ? (
                 <Dices className="size-5 text-soil-800/40" />
               ) : (
@@ -318,8 +321,7 @@ export default async function EventDetailPage({
             <div>
               <h3 className="mb-1 flex items-center gap-2 font-semibold">
                 <Wrench className="size-4 text-soil-800/50" />{" "}
-                {event.event_type === "watch_party" ||
-                event.event_type === "board_game"
+                {event.event_type !== "gaming_party"
                   ? "Setup"
                   : "Equipment"}
               </h3>
@@ -468,7 +470,7 @@ export default async function EventDetailPage({
               </h2>
               <p className="mt-1 text-sm text-soil-800/70">
                 Spuds is how gamers make real-life friends: local parties for
-                video games, tabletop, and watch nights, hosted by players
+                video games, tabletop, sports, and watch nights, hosted by players
                 you can check out first.
               </p>
             </div>
@@ -476,7 +478,7 @@ export default async function EventDetailPage({
               {
                 icon: MapPin,
                 title: "Parties near you",
-                body: "Game nights, tabletop sessions, and watch parties in your city, every week.",
+                body: "Game nights, tabletop sessions, game-day hangs, and watch parties in your city, every week.",
               },
               {
                 icon: ShieldCheck,

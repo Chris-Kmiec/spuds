@@ -67,6 +67,7 @@ export const EVENT_TYPES = [
   { value: "gaming_party", label: "Video games" },
   { value: "board_game", label: "Tabletop games" },
   { value: "watch_party", label: "TV and movies" },
+  { value: "sports_party", label: "Sports" },
 ] as const;
 
 // Includes legacy labels for rows that predate the type cleanup.
@@ -86,10 +87,23 @@ export const WATCH_SUGGESTIONS = [
   "Esports finals",
   "Speedrun marathon (GDQ)",
   "Anime night",
-  "Live sports",
   "Awards show",
   "Horror night",
   "The Game Awards",
+];
+
+// Sports parties are game-day watch parties — big matches and fight nights.
+export const SPORTS_SUGGESTIONS = [
+  "NFL Sunday",
+  "Monday Night Football",
+  "College football Saturday",
+  "NBA game night",
+  "March Madness",
+  "World Cup",
+  "Premier League",
+  "UFC fight night",
+  "Stanley Cup Playoffs",
+  "Super Bowl",
 ];
 
 // Board game nights are tabletop — popular titles plus a bring-your-own option.
@@ -115,6 +129,16 @@ export function eventContentCopy(eventType: string) {
       addPlaceholder: "Add a show, movie, or match…",
       sectionTitle: "What we're watching",
       suggestions: WATCH_SUGGESTIONS,
+      showPlatforms: false,
+    };
+  }
+  if (eventType === "sports_party") {
+    return {
+      stepLabel: "Watching",
+      question: "Which games are we watching?",
+      addPlaceholder: "Add a game, match, or fight…",
+      sectionTitle: "What we're watching",
+      suggestions: SPORTS_SUGGESTIONS,
       showPlatforms: false,
     };
   }
