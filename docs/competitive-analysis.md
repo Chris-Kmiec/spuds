@@ -298,6 +298,39 @@ Played Together or GatherRound funding.
 
 ---
 
+## 8b. Watch parties (TV, movies, sports): gap or not?
+
+**Short answer: in-person gaming is the bigger unmet gap. Sports watching is the opposite: huge demand
+that is already well served. Movies and TV are underserved, but mostly because demand from strangers is weak.**
+
+| Category | How common is it? | How well served? | Gap for Spuds |
+|---|---|---|---|
+| **Sports** | Very. Pre-tournament surveys said 75%+ of 2026 World Cup viewers planned to host or attend a watch party (NIQ); 27% planned to watch at a bar and 24% to host at home (Numerator); only 18% planned to watch alone (Attest). | **Crowded.** Sports bars are the free default. Leagues and teams run bar finders (Premier League USA Bar Finder, Vikings bar finder, American Outlaws chapter bars). A wave of apps appeared around the World Cup: Watch Party Meetup, FanMatch, FanFind, FanGeo, Tailgate, Pitch Party, watchWC. | **Small.** "Find people to watch the game with" is already answered by "go to the bar." |
+| **Movies** | Moderate, mostly with friends | Thin: Meetup film clubs, Cinemeet (theater "movie buddy"), Reelhost (home film nights for strangers, Cardiff) | Open, but a weak stranger activity: two hours of silent watching is a poor icebreaker. |
+| **TV** (finales, reality shows, awards, premieres) | Common among friends, rare among strangers | Mostly Partiful and group chats | Small niche; works best as recurring weekly series nights inside a community. |
+| **Video games in person** | Underserved | Board games have many small apps, competitive play has start.gg, and casual video gaming has **nothing** | **Biggest gap.** |
+
+**Why gaming is the stronger wedge**
+1. **The activity is the icebreaker.** Couch co-op forces turn-taking, trash talk, and teamwork.
+   Watching is passive.
+2. **The host supplies something scarce**, the Airbnb element: a console, four controllers, a big TV,
+   a retro collection. For sports, the bar already supplies the screen and the crowd.
+3. **No public default venue.** Sports have a bar in every neighborhood; gaming bars and LAN
+   centers are rare.
+4. **Matching matters.** You need people who play *your* game at *your* vibe, which is exactly what Spuds'
+   gaming-identity data is for. Sports fans already self-sort by jersey.
+
+**How to use watch parties anyway**
+- Keep "TV and movies" as a **secondary type**, and steer it toward **gamer-adjacent fandom**: esports
+  finals (Worlds, Evo, TI), The Game Awards, Nintendo Direct watch-alongs, anime premieres, and game-adaptation
+  shows. This keeps the audience and identity data coherent.
+- Use **tentpole moments** (Super Bowl, World Cup, a big Nintendo Direct) for **acquisition spikes**,
+  but expect weaker retention than weekly game nights.
+- Watch parties are a **lower-commitment way in** for new hosts and non-gamer friends. They are a good
+  "first party to host" suggestion, but not the headline.
+- **Don't fight sports bars head-on.** Sports watch parties are fine to allow, but don't build discovery
+  or marketing around them.
+
 ## 9. Confidence & caveats
 
 - Small-app details (Played Together, GatherRound, NOTBOARD, Tabletop Together, LocalMeeple, BGSC) come
@@ -357,4 +390,8 @@ Played Together or GatherRound funding.
 - BrookLAN: https://esports.gg/news/esports/how-brooklan-is-supporting-grassroots-esports-while-staying-sustainable
 - Couch Royale: https://couchroyale.com/ · Gaming Couch: https://techpp.com/2026/01/07/gaming-couch-party-game-night/
 - Discord community events: https://discord.com/servers/game-kastle-austin-917944191550640188
+- Sports watch-party apps: https://play.google.com/store/apps/details?id=com.watchpartymeetup.app · https://fanmatch.app/ · https://apps.apple.com/us/app/fanfind/id6772553454 · https://apps.apple.com/us/app/fangeo-sports/id6768652071 · https://pitchparty.app/ · https://watchwc.com/ · https://www.tailgate.fan/blog/tailgate-watch-party-app-brings-sports-fans-together-wherever-they-are
+- League and team bar finders: https://www.premierleague.com/en/usa-bar-finder · https://www.startribune.com/minnesota-vikings-bars-football-game-playoffs-us-california-florida-arizona-colorado-texas-nyc/600241088/ · https://theamericanoutlaws.com/chapters/nashville
+- World Cup social viewing: https://smb.thepostsearchlight.com/article/Over-75percent-of-World-Cup-Viewers-Plan-Watch-Parties-Celebrity-Event-Planner-Says-the-Best-Ones-Feel-More-Like-International-Street-Festivals-Than-Living-Rooms/6a4fdc9e16e7610b3c53ddb8 · https://www.numerator.com/?p=43359 · https://www.askattest.com/blog/research/the-home-takeover-why-world-cup-2026-is-a-living-room-event
+- Movie nights: https://cardiffjournalism.co.uk/thecardiffian/?p=27712 (Reelhost) · https://apps.apple.com/app/cinemeet/id6753986328
 - IRL shutdown and SEC: https://fortune.com/2023/06/25/irl-shutting-down-startup-admits-95-percent-of-messaging-app-users-were-fake/ · https://www.sec.gov/newsroom/press-releases/2024-92
