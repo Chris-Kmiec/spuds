@@ -168,8 +168,9 @@ test.describe("core loop", () => {
 
   test("host dashboard reports real numbers", async ({ page }) => {
     await page.goto("/create/manage");
-    await expect(page.locator("main")).toContainText("Parties hosted");
-    await expect(page.locator("main")).toContainText("Total RSVPs");
+    await expect(page.locator("main")).toContainText("Views");
+    await expect(page.locator("main")).toContainText("RSVP rate");
+    await expect(page.locator("main")).toContainText("Repeat guests");
   });
 
   test("host flow adapts to the party type", async ({ page }) => {
