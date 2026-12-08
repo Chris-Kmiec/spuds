@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-10-06.
+can pick up cold. Last updated: 2026-12-08.
 
 - **Live:** https://getspuds.com (also www → apex redirect)
 - **Repo:** https://github.com/Chris-Kmiec/spuds (`main`)
@@ -22,6 +22,7 @@ can pick up cold. Last updated: 2026-10-06.
 | Sharing | **Party pages are public** (no account needed), rich Discord/iMessage previews (`lib/party-preview.tsx`), Share button; sign-up/Discord/onboarding all return to the party with the RSVP sheet open. Publishing lands hosts on `/events/:id/share` (preview card + ready-to-paste invite); "Invite people" brings them back |
 | Waitlist | **Auto-promotion** when a spot frees up, and when a host raises capacity |
 | Hosting | Create wizard, **edit party**, host dashboard w/ attendees + stats, cancel |
+| Host analytics | Unique views per party (`party_views`, migration 00016), RSVP rate, repeat-guest rate, shown overall and per party on `/create/manage`. Views tracked from 2026-12-08 on; the host's own visits and headless browsers (incl. e2e) aren't counted |
 | Photos | Uploads for party covers, avatars, community banners (Supabase Storage) |
 | Social | Communities, profiles, follows, reviews w/ tags, badges |
 | Messaging | Realtime party chat + DMs |
@@ -98,8 +99,7 @@ for parties at someone's home.
   It only touches the fixed seed UUIDs, never real parties.
 
 **Candidate next features (no keys needed):**
-- [ ] Host analytics — views, RSVP conversion, attendance rate, repeat guests
-- [ ] Attendance check-in (feeds attendance rate + trust signals)
+- [ ] Attendance check-in (feeds trust signals, and unlocks an attendance-rate stat on the host dashboard)
 
 **Candidate next features (need a key/account):**
 - [ ] Stripe payments for paid parties

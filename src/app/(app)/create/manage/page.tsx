@@ -6,8 +6,14 @@ import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { Attendee, EventRow, Profile } from "@/lib/types";
+import {
+  formatPercent,
+  hostAnalytics,
+  rsvpCount,
+  rsvpRate,
+} from "@/lib/host-analytics";
 import { formatEventDate, formatEventTime } from "@/lib/utils";
-import { ArrowLeft, Pencil, Star } from "lucide-react";
+import { ArrowLeft, Eye, Pencil, Star } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Host dashboard" };
@@ -20,41 +26,36 @@ export default async function HostDashboardPage() {
   const supabase = await createClient();
   const { userId } = await getCurrentProfile();
 
-  const [{ data: eventsData }, { data: stats }] = await Promise.all([
-    supabase
-      .from("events")
-      .select("*, attendees:event_attendees(*, profile:profiles(*))")
-      .eq("host_id", userId!)
-      .order("start_time", { ascending: false }),
-    supabase
-      .from("host_stats")
-      .select("*")
-      .eq("host_id", userId!)
-      .maybeSingle(),
-  ]);
+  const [{ data: eventsData }, { data: stats }, { data: viewRows }] =
+    await Promise.all([
+      supabase
+        .from("events")
+        .select("*, attendees:event_attendees(*, profile:profiles(*))")
+        .eq("host_id", userId!)
+        .order("start_time", { ascending: false }),
+      supabase
+        .from("host_stats")
+        .select("*")
+        .eq("host_id", userId!)
+        .maybeSingle(),
+      supabase.rpc("host_party_views"),
+    ]);
 
   const events = (eventsData ?? []) as unknown as HostedEvent[];
   const upcoming = events.filter(
-    (e) => e.status === "published" && new Date(e.start_time) > new Date()
+    (e) => e.status === "published" && new Date(e.start_time) > new Date(),
   );
   const past = events.filter(
-    (e) => e.status === "completed" || new Date(e.start_time) <= new Date()
+    (e) => e.status === "completed" || new Date(e.start_time) <= new Date(),
   );
 
-  const totalRsvps = events.reduce(
-    (sum, e) => sum + e.attendees.filter((a) => a.status === "going").length,
-    0
+  const views = new Map<string, number>(
+    ((viewRows ?? []) as { event_id: string; viewers: number }[]).map((r) => [
+      r.event_id,
+      Number(r.viewers),
+    ]),
   );
-
-  // Repeat attendees = players who joined 2+ of this host's events
-  const attendeeCounts = new Map<string, number>();
-  for (const e of events)
-    for (const a of e.attendees)
-      if (a.status === "going")
-        attendeeCounts.set(a.user_id, (attendeeCounts.get(a.user_id) ?? 0) + 1);
-  const repeatAttendees = [...attendeeCounts.values()].filter(
-    (n) => n >= 2
-  ).length;
+  const totals = hostAnalytics(events, views);
 
   const avgRating = Number(stats?.avg_rating ?? 0);
   const reviewCount = Number(stats?.review_count ?? 0);
@@ -79,8 +80,16 @@ export default async function HostDashboardPage() {
 
       {/* stats */}
       <div className="grid grid-cols-2 gap-3">
-        <StatCard label="Parties hosted" value={String(events.length)} />
-        <StatCard label="Total RSVPs" value={String(totalRsvps)} />
+        <StatCard
+          label="Views"
+          value={String(totals.viewers)}
+          hint="Unique people who opened your parties"
+        />
+        <StatCard
+          label="RSVP rate"
+          value={formatPercent(totals.rsvpRate)}
+          hint={`${totals.rsvps} RSVPs across ${events.length} ${events.length === 1 ? "party" : "parties"}`}
+        />
         <StatCard
           label="Rating"
           value={
@@ -89,11 +98,19 @@ export default async function HostDashboardPage() {
               : "No reviews yet"
           }
         />
-        <StatCard label="Repeat players" value={String(repeatAttendees)} />
+        <StatCard
+          label="Repeat guests"
+          value={formatPercent(totals.repeatRate)}
+          hint={
+            totals.guests > 0
+              ? `${totals.repeatGuests} of ${totals.guests} came back for another party`
+              : "Guests who come to 2+ of your parties"
+          }
+        />
       </div>
 
-      <Section title="Upcoming" events={upcoming} showManage />
-      <Section title="Past & completed" events={past} />
+      <Section title="Upcoming" events={upcoming} views={views} showManage />
+      <Section title="Past & completed" events={past} views={views} />
 
       {events.length === 0 && (
         <Card className="p-8 text-center text-soil-800/60">
@@ -111,13 +128,22 @@ export default async function HostDashboardPage() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
     <Card className="p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
         {label}
       </p>
       <p className="mt-1 font-display text-xl font-black">{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-soil-800/50">{hint}</p>}
     </Card>
   );
 }
@@ -125,10 +151,12 @@ function StatCard({ label, value }: { label: string; value: string }) {
 function Section({
   title,
   events,
+  views,
   showManage = false,
 }: {
   title: string;
   events: HostedEvent[];
+  views: Map<string, number>;
   showManage?: boolean;
 }) {
   if (events.length === 0) return null;
@@ -138,6 +166,8 @@ function Section({
       {events.map((e) => {
         const going = e.attendees.filter((a) => a.status === "going");
         const waitlist = e.attendees.filter((a) => a.status === "waitlist");
+        const viewers = views.get(e.id) ?? 0;
+        const rate = rsvpRate(rsvpCount(e.attendees), viewers);
         return (
           <Card key={e.id} className="space-y-3 p-5">
             <div className="flex items-start justify-between gap-3">
@@ -167,6 +197,11 @@ function Section({
                 {Math.round((going.length / e.capacity) * 100)}% full
               </span>
             </div>
+            <p className="flex items-center gap-1.5 text-xs text-soil-800/50">
+              <Eye className="size-3.5" />
+              {viewers} {viewers === 1 ? "view" : "views"}
+              {rate !== null && ` · ${formatPercent(rate)} RSVP'd`}
+            </p>
             <div className="h-2 overflow-hidden rounded-full bg-soil-800/5">
               <div
                 className="h-full rounded-full bg-sprout-400"

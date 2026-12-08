@@ -2,6 +2,7 @@ import { GuestJoinPanel } from "./guest-join-panel";
 import { describeParty, loadParty } from "./load-party";
 import { RsvpPanel } from "./rsvp-panel";
 import { ReviewForm } from "./review-form";
+import { ViewTracker } from "./view-tracker";
 import { ShareButton } from "@/components/share-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -158,6 +159,7 @@ export default async function EventDetailPage({
 
   return (
     <div className="-mx-4 -mt-4 pb-28">
+      {!isHost && <ViewTracker eventId={event.id} />}
       {/* hero */}
       <div className="relative h-64 w-full bg-cream-200">
         {event.image_url && (
