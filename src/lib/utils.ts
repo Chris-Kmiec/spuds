@@ -163,11 +163,13 @@ export function invitePitch(party: {
   start_time: string;
   timezone: string;
   location_name: string | null;
-  address: string | null;
+  area?: string | null;
+  address?: string | null;
   capacity: number;
   going: number;
 }) {
-  const where = party.location_name?.trim() || areaFromAddress(party.address);
+  const where =
+    party.location_name?.trim() || party.area || areaFromAddress(party.address);
   const when = `${formatEventDate(party.start_time, party.timezone)} at ${formatEventTime(party.start_time, party.timezone)} ${timeZoneLabel(party.start_time, party.timezone)}`;
   const spots = Math.max(0, party.capacity - party.going);
   const call =

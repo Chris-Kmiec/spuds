@@ -202,6 +202,16 @@ describe("invitePitch", () => {
     );
   });
 
+  it("uses the stored public area when the street address is private", () => {
+    const pitch = invitePitch({
+      ...party,
+      location_name: null,
+      address: null,
+      area: "Evanston, IL",
+    });
+    expect(pitch).toContain("at Evanston, IL.");
+  });
+
   it("names the city, never the street, when there's no venue name", () => {
     const pitch = invitePitch({ ...party, location_name: null });
     expect(pitch).toContain("at Chicago, IL.");

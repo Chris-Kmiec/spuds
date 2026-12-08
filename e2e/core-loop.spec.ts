@@ -48,7 +48,7 @@ test.describe("signed out", () => {
 
     // The public sees the area, never the street.
     await expect(main).toContainText("Chicago, IL");
-    await expect(main).toContainText("Exact address after you sign in");
+    await expect(main).toContainText("Exact address once you RSVP");
     await expect(main).not.toContainText("Fullerton");
 
     // Joining goes through sign-up and lands back here, RSVP sheet open.
@@ -125,7 +125,7 @@ test.describe("core loop", () => {
     await expect(page.locator("main")).toContainText("Hosted by");
     await expect(page.locator("main")).toContainText("Who's going");
     await expect(page.locator("main")).toContainText(/reviews?/);
-    // Signed in: the exact address, a way to share, and no sign-up pitch.
+    // The host sees the exact address (guests only once they are going).
     await expect(page.locator("main")).toContainText("2410 W Fullerton Ave");
     await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText("New to Spuds?");

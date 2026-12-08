@@ -35,7 +35,11 @@ export type EventRow = {
   end_time: string | null;
   timezone: string;
   location_name: string | null;
+  /** Public "City, ST". The street address lives in event_addresses. */
+  area: string | null;
+  /** Always null once stored: the DB moves it to event_addresses. */
   address: string | null;
+  /** Approximate (~1 km) so the map never pinpoints a home. */
   latitude: number | null;
   longitude: number | null;
   capacity: number;

@@ -1,5 +1,5 @@
 import { GuestJoinPanel } from "./guest-join-panel";
-import { describeParty, loadParty } from "./load-party";
+import { describeParty, loadExactAddress, loadParty } from "./load-party";
 import { RsvpPanel } from "./rsvp-panel";
 import { ReviewForm } from "./review-form";
 import { ViewTracker } from "./view-tracker";
@@ -102,7 +102,10 @@ export default async function EventDetailPage({
     event.status === "completed" ||
     new Date(event.end_time ?? event.start_time) < new Date();
 
-  const [{ data: hostStats }, { data: hostReviews }, { data: conversation }, followsRes, myReviewRes] =
+  // Street address: host and confirmed guests only (enforced in the DB).
+  const canSeeAddress = isHost || myRsvp === "going";
+
+  const [{ data: hostStats }, { data: hostReviews }, { data: conversation }, followsRes, myReviewRes, exactAddress] =
     await Promise.all([
       supabase
         .from("host_stats")
@@ -136,6 +139,7 @@ export default async function EventDetailPage({
             .eq("reviewer_id", viewer.id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
+      canSeeAddress ? loadExactAddress(event.id) : Promise.resolve(null),
     ]);
 
   const iFollow = new Set(
@@ -150,7 +154,7 @@ export default async function EventDetailPage({
   const canReview =
     isPast && !isHost && myRsvp === "going" && !myReviewRes.data;
   const hostName = event.host.display_name ?? event.host.username;
-  const area = areaFromAddress(event.address);
+  const area = event.area ?? areaFromAddress(event.address);
 
   // Profiles are behind sign-in, so guests get the same avatar, unlinked.
   const hostAvatar = (
@@ -252,19 +256,35 @@ export default async function EventDetailPage({
               <p className="font-semibold">
                 {event.location_name ?? area ?? "Location TBA"}
               </p>
-              {isGuest ? (
+              {exactAddress ? (
+                <>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(exactAddress)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-spud-500 underline-offset-2 hover:underline"
+                  >
+                    {exactAddress}
+                  </a>
+                  {isHost && (
+                    <p className="text-xs text-soil-800/50">
+                      Only you and guests who are going can see this
+                    </p>
+                  )}
+                </>
+              ) : (
                 <>
                   {area && event.location_name && (
                     <p className="text-sm text-soil-800/60">{area}</p>
                   )}
-                  <p className="text-xs text-soil-800/50">
-                    Exact address after you sign in
-                  </p>
+                  {!isHost && (
+                    <p className="text-xs text-soil-800/50">
+                      {myRsvp === "waitlist"
+                        ? "Exact address once you're off the waitlist"
+                        : "Exact address once you RSVP"}
+                    </p>
+                  )}
                 </>
-              ) : (
-                event.address && (
-                  <p className="text-sm text-soil-800/60">{event.address}</p>
-                )
               )}
             </div>
           </div>

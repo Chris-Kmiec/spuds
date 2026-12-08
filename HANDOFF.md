@@ -45,7 +45,8 @@ can pick up cold. Last updated: 2026-12-08.
    fails on emoji in UI chrome.
 6. **Growth runs on shared party links** (Discord, group chats). A logged-out
    visitor sees the whole party — host, reviews, who's going — except the
-   street address (city only) and attendee names (faces only). Previews use
+   street address (city only) and attendee names (faces only). Signed-in
+   users also only get the street address once they're going. Previews use
    the same rules.
 7. **Email stays high-signal**: only waitlist promotion, new RSVP to your
    party, new review, and a day-before reminder. Chat messages and follows are
@@ -80,9 +81,16 @@ against production after a push to `main`.
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder
       cron needs it; everything else already works.
 
-**Open question (product):** the exact address is still visible to *any*
-signed-in user, not just people who RSVP'd. Fine for venues; worth gating
-for parties at someone's home.
+**Exact addresses are private (2026-12-08, migration 00017).** The street
+address and exact pin live in `event_addresses`, readable (RLS) only by the
+host and guests whose RSVP is `going` — not the waitlist. `events` keeps
+`area` ("City, ST") and coordinates snapped to ~1 km for the map. A BEFORE
+trigger on `events` does the split, so app code still writes
+address/lat/lng to `events` and they never stay there.
+
+**Open (privacy):** `profiles.latitude/longitude` (a user's home location
+from onboarding) are still readable by anyone via the anon key. Same fix
+pattern would apply.
 
 **Operational gotchas learned the hard way:**
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —

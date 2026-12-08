@@ -330,7 +330,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
             <Input
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Address (you can share exact address after RSVP)"
+              placeholder="Address (only guests who are going see it)"
             />
             <AddressPreview
               address={address}

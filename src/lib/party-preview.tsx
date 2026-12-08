@@ -1,7 +1,6 @@
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
 import { partyIconSvg } from "@/lib/party-icons";
 import {
-  areaFromAddress,
   formatEventDate,
   formatEventTime,
   initials,
@@ -34,7 +33,7 @@ type PreviewParty = {
   start_time: string;
   timezone: string;
   location_name: string | null;
-  address: string | null;
+  area: string | null;
   capacity: number;
   image_url: string | null;
   host: { display_name: string | null; username: string; avatar_url: string | null };
@@ -74,7 +73,7 @@ async function loadPreviewParty(id: string) {
   const { data } = await supabase
     .from("events")
     .select(
-      "title, event_type, start_time, timezone, location_name, address, capacity, image_url, host:profiles!events_host_id_fkey(display_name, username, avatar_url), attendees:event_attendees(status)"
+      "title, event_type, start_time, timezone, location_name, area, capacity, image_url, host:profiles!events_host_id_fkey(display_name, username, avatar_url), attendees:event_attendees(status)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -139,7 +138,7 @@ export async function renderPartyPreview(id: string) {
   const going = party.attendees.filter((a) => a.status === "going").length;
   const spotsLeft = Math.max(0, party.capacity - going);
   const hostName = party.host.display_name ?? party.host.username;
-  const where = areaFromAddress(party.address) ?? party.location_name;
+  const where = party.area ?? party.location_name;
   const title =
     party.title.length > 70 ? `${party.title.slice(0, 68).trimEnd()}…` : party.title;
   const titleSize = title.length <= 28 ? 72 : title.length <= 48 ? 60 : 50;
