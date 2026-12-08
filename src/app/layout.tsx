@@ -22,12 +22,21 @@ export const metadata: Metadata = {
   title: { default: "Spuds — Find your player two", template: "%s · Spuds" },
   description:
     "Spuds helps gamers build real-world friendships through shared gaming experiences. Discover gaming parties near you, join communities, and host your own.",
+  // Home-screen installs open full-screen, like a native app.
+  appleWebApp: { capable: true, title: "Spuds", statusBarStyle: "default" },
+  icons: {
+    icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#FF6B8A",
   width: "device-width",
   initialScale: 1,
+  // Without this, iOS reports every env(safe-area-inset-*) as 0, so the
+  // nav and action bars can't clear the home indicator.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

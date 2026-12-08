@@ -26,6 +26,7 @@ can pick up cold. Last updated: 2026-12-08.
 | Photos | Uploads for party covers, avatars, community banners (Supabase Storage) |
 | Social | Communities, profiles, follows, reviews w/ tags, badges |
 | Messaging | Realtime party chat + DMs |
+| Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
 | Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
 
 ## Product decisions (don't undo these without asking)
