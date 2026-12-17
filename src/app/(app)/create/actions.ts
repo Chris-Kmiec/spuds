@@ -1,5 +1,6 @@
 "use server";
 
+import type { RepeatFrequency } from "@/lib/repeat";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -26,6 +27,7 @@ export type NewEventInput = {
   equipment: string;
   rules: string;
   community_id: string | null;
+  repeat: RepeatFrequency | null;
 };
 
 export async function createEvent(input: NewEventInput) {
@@ -70,6 +72,15 @@ export async function createEvent(input: NewEventInput) {
     .single();
 
   if (error) return { error: error.message };
+
+  // The party exists now, so don't bounce the host back to the form if this
+  // fails (they'd post it twice): the dashboard shows whether it repeats.
+  if (input.repeat) {
+    await supabase.rpc("set_party_repeat", {
+      p_event_id: data.id,
+      p_frequency: input.repeat,
+    });
+  }
 
   revalidatePath("/discover");
   // Straight to sharing: this is when a host is most likely to post it.
@@ -186,4 +197,25 @@ export async function setAttendance(attendeeId: string, present: boolean) {
   }
   revalidatePath("/profile/hosting");
   return { checkedInAt: (data as string | null) ?? null };
+}
+
+/** Host turns repeating on, changes how often, or stops it (frequency null). */
+export async function setPartyRepeat(
+  eventId: string,
+  frequency: RepeatFrequency | null
+) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_party_repeat", {
+    p_event_id: eventId,
+    p_frequency: frequency,
+  });
+  if (error) {
+    if (error.code === "PGRST202")
+      return { error: "Repeating parties aren't switched on yet." };
+    return { error: error.message };
+  }
+  revalidatePath("/profile/hosting");
+  revalidatePath(`/events/${eventId}`);
+  revalidatePath("/discover");
+  return {};
 }

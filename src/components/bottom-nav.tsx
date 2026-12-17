@@ -19,7 +19,7 @@ import {
 const tabs = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/clans", label: "Clans", icon: Users },
-  { href: "/create", label: "Create", icon: PlusCircle },
+  { href: "/create", label: "Host", icon: PlusCircle },
   { href: "/messages", label: "Messages", icon: MessageCircle },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];

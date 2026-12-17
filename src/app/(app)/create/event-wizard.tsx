@@ -14,6 +14,11 @@ import {
   eventContentCopy,
   PLATFORMS,
 } from "@/lib/constants";
+import {
+  describeRepeat,
+  REPEAT_OPTIONS,
+  type RepeatFrequency,
+} from "@/lib/repeat";
 import type { Community } from "@/lib/types";
 import {
   cn,
@@ -60,6 +65,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
   const [capacity, setCapacity] = useState(8);
   const [price, setPrice] = useState(0);
   const [communityId, setCommunityId] = useState<string | null>(null);
+  const [repeat, setRepeat] = useState<RepeatFrequency | null>(null);
   // Details
   const [equipment, setEquipment] = useState("");
   const [rules, setRules] = useState("");
@@ -128,6 +134,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
         equipment,
         rules,
         community_id: communityId,
+        repeat,
       });
       if (result?.error) setError(result.error);
     });
@@ -321,6 +328,32 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               onChange={(e) => setEndTime(e.target.value)}
             />
           </label>
+          <div>
+            <p className="mb-2 text-sm font-semibold">Repeats</p>
+            <div className="flex flex-wrap gap-2">
+              <Chip selected={repeat === null} onClick={() => setRepeat(null)}>
+                Just once
+              </Chip>
+              {REPEAT_OPTIONS.map((o) => (
+                <Chip
+                  key={o.value}
+                  selected={repeat === o.value}
+                  onClick={() => setRepeat(o.value)}
+                >
+                  {o.label}
+                </Chip>
+              ))}
+            </div>
+            {repeat && (
+              <p className="mt-2 text-xs text-soil-800/50">
+                {startIso
+                  ? `${describeRepeat(repeat, startIso, timezone)}. `
+                  : ""}
+                When each party ends, the next one opens for RSVPs and your
+                guests get a heads-up. Stop any time from your host dashboard.
+              </p>
+            )}
+          </div>
           <Input
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}

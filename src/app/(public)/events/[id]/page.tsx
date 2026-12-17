@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { eventContentCopy, EVENT_TYPE_LABELS } from "@/lib/constants";
+import { describeRepeat } from "@/lib/repeat";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, Review } from "@/lib/types";
 import {
@@ -25,6 +26,7 @@ import {
   Dices,
   Gamepad2,
   Pencil,
+  Repeat,
   Trophy,
   Tv,
   MapPin,
@@ -266,6 +268,16 @@ export default async function EventDetailPage({
                   {timeZoneLabel(event.start_time, event.timezone)}
                 </span>
               </p>
+              {event.series?.active && (
+                <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-soil-800/70">
+                  <Repeat className="size-3.5" />
+                  {describeRepeat(
+                    event.series.frequency,
+                    event.start_time,
+                    event.timezone
+                  )}
+                </p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3">

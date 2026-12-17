@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { Bell, Star, Ticket, UserPlus, Users } from "lucide-react";
+import { Bell, Repeat, Star, Ticket, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -18,6 +18,7 @@ const typeIcon = {
   new_review: Star,
   new_follow: UserPlus,
   after_party: Users,
+  party_repeat: Repeat,
 } as const;
 
 export default async function NotificationsPage() {
@@ -58,7 +59,8 @@ export default async function NotificationsPage() {
       ) : (
         <div className="space-y-2">
           {notifications.map((n) => {
-            const Icon = typeIcon[n.type];
+            // Unknown types (a newer database than this code) get the bell.
+            const Icon = typeIcon[n.type] ?? Bell;
             return (
               <Link key={n.id} href={n.link} className="block">
                 <Card

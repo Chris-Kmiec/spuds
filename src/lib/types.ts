@@ -51,6 +51,14 @@ export type EventRow = {
   featured: boolean;
   status: "draft" | "published" | "cancelled" | "completed";
   created_at: string;
+  /** Set when the party repeats; see PartySeries. */
+  series_id: string | null;
+};
+
+/** A repeating party's schedule (migration 00020). */
+export type PartySeries = {
+  frequency: "weekly" | "biweekly" | "monthly";
+  active: boolean;
 };
 
 /** Row of event_locations: only readable by the host and confirmed guests. */
@@ -113,7 +121,8 @@ export type Notification = {
     | "new_rsvp"
     | "new_review"
     | "new_follow"
-    | "after_party";
+    | "after_party"
+    | "party_repeat";
   event_id: string | null;
   body: string;
   link: string;

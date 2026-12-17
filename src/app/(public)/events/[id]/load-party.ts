@@ -1,5 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
-import type { Attendee, ClanSummary, EventRow, Profile } from "@/lib/types";
+import type {
+  Attendee,
+  ClanSummary,
+  EventRow,
+  PartySeries,
+  Profile,
+} from "@/lib/types";
 import {
   formatEventDate,
   formatEventTime,
@@ -11,6 +17,7 @@ export type PartyWithPeople = EventRow & {
   host: Profile;
   attendees: (Attendee & { profile: Profile })[];
   clan: ClanSummary | null;
+  series: PartySeries | null;
 };
 
 /** One query per request, shared by the page and its link-preview metadata. */
@@ -19,7 +26,7 @@ export const loadParty = cache(async (id: string) => {
   const { data } = await supabase
     .from("events")
     .select(
-      "*, host:profiles!events_host_id_fkey(*), attendees:event_attendees(*, profile:profiles(*)), clan:communities(name, slug, image_url)"
+      "*, host:profiles!events_host_id_fkey(*), attendees:event_attendees(*, profile:profiles(*)), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
     )
     .eq("id", id)
     .maybeSingle();

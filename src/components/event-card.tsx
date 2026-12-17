@@ -2,7 +2,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
-import type { ClanSummary, EventRow, Profile } from "@/lib/types";
+import { REPEAT_BADGE } from "@/lib/repeat";
+import type { ClanSummary, EventRow, PartySeries, Profile } from "@/lib/types";
 import {
   cn,
   distanceMiles,
@@ -19,6 +20,7 @@ export type EventCardData = EventRow & {
   hostRating?: number | null;
   /** The clan hosting it, if any. Left out where the clan is obvious. */
   clan?: ClanSummary | null;
+  series?: PartySeries | null;
 };
 
 export function EventCard({
@@ -65,6 +67,11 @@ export function EventCard({
             <Badge className="bg-white/90 text-soil-800/70 backdrop-blur">
               {EVENT_TYPE_LABELS[event.event_type]}
             </Badge>
+            {event.series?.active && (
+              <Badge className="bg-white/90 text-soil-800/70 backdrop-blur">
+                {REPEAT_BADGE[event.series.frequency]}
+              </Badge>
+            )}
           </div>
         </div>
 

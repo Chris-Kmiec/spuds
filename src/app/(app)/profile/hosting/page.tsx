@@ -1,12 +1,13 @@
 import { CancelEventButton } from "./cancel-button";
 import { CheckInList } from "./check-in-list";
+import { RepeatControl } from "./repeat-control";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import type { Attendee, EventRow, Profile } from "@/lib/types";
+import type { Attendee, EventRow, PartySeries, Profile } from "@/lib/types";
 import {
   formatPercent,
   hostAnalytics,
@@ -22,6 +23,7 @@ export const metadata = { title: "Host dashboard" };
 
 type HostedEvent = EventRow & {
   attendees: (Attendee & { profile: Profile })[];
+  series: PartySeries | null;
 };
 
 export default async function HostDashboardPage() {
@@ -32,7 +34,9 @@ export default async function HostDashboardPage() {
     await Promise.all([
       supabase
         .from("events")
-        .select("*, attendees:event_attendees(*, profile:profiles(*))")
+        .select(
+          "*, attendees:event_attendees(*, profile:profiles(*)), series:party_series(frequency, active)"
+        )
         .eq("host_id", userId!)
         .order("start_time", { ascending: false }),
       supabase
@@ -263,6 +267,15 @@ function Section({
                   </p>
                 )}
               </div>
+            )}
+
+            {showManage && e.status === "published" && (
+              <RepeatControl
+                eventId={e.id}
+                startTime={e.start_time}
+                timezone={e.timezone}
+                current={e.series?.active ? e.series.frequency : null}
+              />
             )}
 
             {showManage && e.status === "published" && (

@@ -3,7 +3,7 @@ import { EventCard, type EventCardData } from "@/components/event-card";
 import { ProfileView } from "@/components/profile-view";
 import { getCurrentProfile, getProfileViewData } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import type { EventRow, Profile, ClanSummary } from "@/lib/types";
+import type { EventRow, Profile, ClanSummary, PartySeries } from "@/lib/types";
 import { ChevronRight, LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,7 +22,7 @@ export default async function MyProfilePage() {
   const { data: upcomingData } = await supabase
     .from("event_attendees")
     .select(
-      "event:events(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url))"
+      "event:events(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active))"
     )
     .eq("user_id", profile.id)
     .eq("status", "going");
@@ -32,6 +32,7 @@ export default async function MyProfilePage() {
       host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
       attendees: { status: string }[];
       clan: ClanSummary | null;
+      series: PartySeries | null;
     };
   }[])
     .map((r) => r.event)
