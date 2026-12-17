@@ -41,7 +41,10 @@ Display font (Nunito) is reserved for the two title steps.
 - `Badge` has two tones: `neutral` (all metadata — games, platforms, event type,
   skill) and `positive` (green status). There is no pink badge.
 - `Button` has `primary` (pink), `outline`, `ghost`, `danger`. There is no green button.
-- Radii: cards `rounded-card` (24px), inputs `rounded-xl` (12px), buttons/chips pill.
+- Radii: cards `rounded-card` (24px), inputs and buttons `rounded-xl` (12px), chips and badges pill.
+- Contrast: Spuds Pink (`spud-400`, #d6335a) and `sprout-600` (#1f7a3a) both pass WCAG AA with white text and as text on white. `spud-300` (#ff6b8a, the original light pink) is for tints and decoration only, never text or filled buttons.
+- Form fields get a visible label above (`Field`); placeholders are examples, not questions.
+- Status words are human ("Live", "Done", "Cancelled"), never raw database values.
 
 ## Guardrail
 

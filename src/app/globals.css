@@ -5,15 +5,17 @@
   --color-spud-50: #fff0f3;
   --color-spud-100: #ffe3ea;
   --color-spud-200: #ffc2d0;
-  --color-spud-300: #ff9cb2;
-  --color-spud-400: #ff6b8a; /* Spuds Pink */
-  --color-spud-500: #f04f73;
-  --color-spud-600: #d93a60;
+  --color-spud-300: #ff6b8a; /* the original light pink: tints and decoration only */
+  /* Spuds Pink: deep enough that white text on it passes WCAG AA (4.7:1),
+     and pink text on white does too. Fills, links, focus rings. */
+  --color-spud-400: #d6335a;
+  --color-spud-500: #c42a50; /* hover, and pink text (5.5:1) */
+  --color-spud-600: #a3203f;
 
   --color-sprout-100: #e3f6e6;
   --color-sprout-300: #9adfa3;
   --color-sprout-400: #6bcb77; /* Sprout Green */
-  --color-sprout-600: #3ea54c;
+  --color-sprout-600: #1f7a3a; /* text and fills: 5.4:1 with white */
 
   --color-cream-50: #fffbf2;
   --color-cream-100: #fff4dd; /* Potato Cream */

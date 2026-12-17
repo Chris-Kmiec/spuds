@@ -25,7 +25,7 @@ export const size = { width: 1200, height: 630 };
 
 const INK = "#272727";
 const ink = (a: number) => `rgba(39, 39, 39, ${a})`;
-const PINK = "#ff6b8a";
+const PINK = "#d6335a";
 
 type PreviewParty = {
   title: string;
@@ -232,7 +232,7 @@ export async function renderPartyPreview(id: string) {
                     height: 56,
                     borderRadius: 999,
                     background: "#ffe3ea",
-                    color: "#d93a60",
+                    color: "#a3203f",
                     fontFamily: "Nunito",
                     fontWeight: 800,
                     fontSize: 22,
@@ -253,7 +253,7 @@ export async function renderPartyPreview(id: string) {
                 fontWeight: 600,
                 fontSize: 24,
                 background: spotsLeft > 0 ? "#e3f6e6" : ink(0.05),
-                color: spotsLeft > 0 ? "#3ea54c" : ink(0.7),
+                color: spotsLeft > 0 ? "#1f7a3a" : ink(0.7),
               }}
             >
               {spotsLeft > 0

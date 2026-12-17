@@ -259,7 +259,7 @@ export function DiscoverSearchCompact({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-full bg-spud-400 px-5 py-2 text-sm font-semibold text-white"
+              className="rounded-xl bg-spud-400 px-5 py-2 text-sm font-semibold text-white"
             >
               Done
             </button>

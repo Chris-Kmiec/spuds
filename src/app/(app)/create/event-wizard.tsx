@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { AddressPreview } from "@/components/ui/address-preview";
 import { ImageUpload } from "@/components/ui/image-upload";
+import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import {
   DEFAULT_EVENT_IMAGES,
@@ -111,6 +112,33 @@ export function EventWizard({ communities }: { communities: Community[] }) {
     true,
   ][step];
 
+  const missing = [
+    title.trim().length >= 3 ? null : "a party title (3+ characters)",
+    games.length > 0
+      ? null
+      : copy.stepLabel === "Games"
+        ? "at least one game"
+        : "at least one thing you're watching",
+    [
+      date ? null : "a date",
+      startTime ? null : "a start time",
+      locationName.trim() ? null : "a venue name",
+    ]
+      .filter(Boolean)
+      .join(", ") || null,
+    null,
+    null,
+  ][step];
+
+  function next() {
+    if (!canContinue) {
+      setError(`Add ${missing} to continue.`);
+      return;
+    }
+    setError(null);
+    setStep(step + 1);
+  }
+
   function publish() {
     setError(null);
     startTransition(async () => {
@@ -162,24 +190,31 @@ export function EventWizard({ communities }: { communities: Community[] }) {
           />
         ))}
       </div>
-      <p className="text-sm font-semibold text-spud-500">
-        Step {step + 1} · {steps[step]}
+      <p className="text-sm font-medium text-soil-800/60">
+        Step {step + 1} of {steps.length} · {steps[step]}
       </p>
 
       {step === 0 && (
         <div className="space-y-4">
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Party title — e.g. “Mario Kart & Pizza Night”"
-            maxLength={80}
-          />
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="What's the vibe? What should people expect? Sell the night."
-            maxLength={2000}
-          />
+          <Field label="Party title">
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Mario Kart & Pizza Night"
+              maxLength={80}
+            />
+          </Field>
+          <Field
+            label="Description"
+            optional
+            hint="What's the vibe, and what should people expect?"
+          >
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={2000}
+            />
+          </Field>
           <div>
             <p className="mb-2 text-sm font-semibold">Party type</p>
             <div className="flex flex-wrap gap-2">
@@ -354,21 +389,24 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               </p>
             )}
           </div>
-          <Input
-            value={locationName}
-            onChange={(e) => setLocationName(e.target.value)}
-            placeholder="Venue name — e.g. “Logan Arcade” or “My place”"
-          />
-          <div className="space-y-1.5">
+          <Field label="Venue name">
             <Input
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Street address and city"
+              value={locationName}
+              onChange={(e) => setLocationName(e.target.value)}
+              placeholder="Logan Arcade, or My place"
             />
-            <p className="text-xs text-soil-800/50">
-              Only you and confirmed guests see the street address. Everyone else
-              sees the city and an approximate spot on the map.
-            </p>
+          </Field>
+          <div className="space-y-1.5">
+            <Field
+              label="Street address and city"
+              hint="Only you and confirmed guests see the street address. Everyone else sees the city and an approximate spot on the map."
+            >
+              <Input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="2410 W Fullerton Ave, Chicago"
+              />
+            </Field>
             <AddressPreview
               address={address}
               venue={locationName}
@@ -426,31 +464,44 @@ export function EventWizard({ communities }: { communities: Community[] }) {
 
       {step === 3 && (
         <div className="space-y-4">
-          <div>
-            <p className="mb-2 text-sm font-semibold">Setup</p>
+          <Field
+            label={watching || sports || boardGame ? "Setup" : "Equipment"}
+            optional
+            hint={
+              watching
+                ? "Screen, sound, seating, snacks"
+                : sports
+                  ? "Screens, sound, seating, food"
+                  : boardGame
+                    ? "Table space, snacks, which games to bring"
+                    : "What's provided and what to bring"
+            }
+          >
             <Textarea
               value={equipment}
               onChange={(e) => setEquipment(e.target.value)}
               placeholder={
                 watching
-                  ? "Setup — screen, sound, seating, snacks (e.g. “Projector + surround, BYO blanket, popcorn provided”)"
+                  ? "Projector + surround, BYO blanket, popcorn provided"
                   : sports
-                    ? "Setup — screens, sound, seating, food (e.g. “Two TVs, every game on, wings provided”)"
+                    ? "Two TVs, every game on, wings provided"
                     : boardGame
-                      ? "Setup — table space, snacks, which games to bring (e.g. “Big table, we provide Catan, BYO favorites”)"
-                      : "Equipment — what's provided, what to bring (e.g. “4 setups provided, BYO controller”)"
+                      ? "Big table, we provide Catan, BYO favorites"
+                      : "4 setups provided, BYO controller"
               }
             />
-          </div>
-          <Textarea
-            value={rules}
-            onChange={(e) => setRules(e.target.value)}
-            placeholder={
+          </Field>
+          <Field
+            label="House rules"
+            optional
+            hint={
               eventType === "watch_party"
-                ? "House rules (optional) — spoiler policy, talking vs quiet, arrival time"
-                : "House rules (optional) — rulesets, etiquette, vibes"
+                ? "Spoiler policy, talking vs quiet, arrival time"
+                : "Rulesets, etiquette, vibes"
             }
-          />
+          >
+            <Textarea value={rules} onChange={(e) => setRules(e.target.value)} />
+          </Field>
         </div>
       )}
 
@@ -499,7 +550,10 @@ export function EventWizard({ communities }: { communities: Community[] }) {
         {step > 0 && (
           <Button
             variant="ghost"
-            onClick={() => setStep(step - 1)}
+            onClick={() => {
+              setError(null);
+              setStep(step - 1);
+            }}
             disabled={pending}
           >
             Back
@@ -508,8 +562,8 @@ export function EventWizard({ communities }: { communities: Community[] }) {
         {step < steps.length - 1 ? (
           <Button
             className="flex-1"
-            disabled={!canContinue}
-            onClick={() => setStep(step + 1)}
+            aria-disabled={!canContinue}
+            onClick={next}
           >
             Continue
           </Button>

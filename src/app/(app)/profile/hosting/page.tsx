@@ -15,7 +15,7 @@ import {
   rsvpRate,
 } from "@/lib/host-analytics";
 import { attendanceStats, isCheckInOpen } from "@/lib/attendance";
-import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
+import { formatEventDate, formatEventTime } from "@/lib/utils";
 import { ArrowLeft, Check, Eye, Pencil, Star } from "lucide-react";
 import Link from "next/link";
 
@@ -85,46 +85,44 @@ export default async function HostDashboardPage() {
         </div>
       </header>
 
-      {/* stats */}
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard
-          label="Views"
-          value={String(totals.viewers)}
-          hint="Unique people who opened your parties"
-        />
-        <StatCard
-          label="RSVP rate"
-          value={formatPercent(totals.rsvpRate)}
-          hint={`${totals.rsvps} RSVPs across ${events.length} ${events.length === 1 ? "party" : "parties"}`}
-        />
-        <StatCard
-          label="Attendance"
-          value={formatPercent(attendance.rate)}
-          hint={
-            attendance.rate !== null
-              ? `${attendance.showedUp} of ${attendance.expected} guests showed up`
-              : "Check guests in at your parties to track this"
-          }
-        />
-        <StatCard
-          label="Repeat guests"
-          value={formatPercent(totals.repeatRate)}
-          hint={
-            totals.guests > 0
-              ? `${totals.repeatGuests} of ${totals.guests} came back for another party`
-              : "Guests who come to 2+ of your parties"
-          }
-        />
-        <StatCard
-          label="Rating"
-          className="col-span-2"
-          value={
-            reviewCount > 0
-              ? `${avgRating.toFixed(1)} ★ (${reviewCount})`
-              : "No reviews yet"
-          }
-        />
-      </div>
+      {/* stats: only the ones that have something to say yet */}
+      <Stats
+        items={[
+          {
+            label: "Views",
+            value: totals.viewers > 0 ? String(totals.viewers) : null,
+            hint: "People who opened your parties",
+            pending: "Views",
+          },
+          {
+            label: "RSVP rate",
+            value: totals.rsvpRate !== null ? formatPercent(totals.rsvpRate) : null,
+            hint: `${totals.rsvps} RSVPs across ${events.length} ${events.length === 1 ? "party" : "parties"}`,
+            pending: "RSVP rate",
+          },
+          {
+            label: "Attendance",
+            value: attendance.rate !== null ? formatPercent(attendance.rate) : null,
+            hint: `${attendance.showedUp} of ${attendance.expected} guests showed up`,
+            pending: "Attendance (check guests in at your next party)",
+          },
+          {
+            label: "Repeat guests",
+            value:
+              totals.guests > 0 && totals.repeatRate !== null
+                ? formatPercent(totals.repeatRate)
+                : null,
+            hint: `${totals.repeatGuests} of ${totals.guests} came back`,
+            pending: "Repeat guests",
+          },
+          {
+            label: "Rating",
+            value: reviewCount > 0 ? `${avgRating.toFixed(1)} ★` : null,
+            hint: `${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}`,
+            pending: "Rating",
+          },
+        ]}
+      />
 
       <Section title="Upcoming" events={upcoming} views={views} showManage />
       <Section title="Past & completed" events={past} views={views} />
@@ -145,25 +143,40 @@ export default async function HostDashboardPage() {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  hint,
-  className,
-}: {
+type Stat = {
   label: string;
-  value: string;
-  hint?: string;
-  className?: string;
-}) {
+  value: string | null;
+  hint: string;
+  pending: string;
+};
+
+/** A compact row of the numbers that exist, plus one quiet line naming the
+ *  ones still to come, so a new host doesn't stare at a grid of zeros. */
+function Stats({ items }: { items: Stat[] }) {
+  const ready = items.filter((i) => i.value !== null);
+  const pending = items.filter((i) => i.value === null);
   return (
-    <Card className={cn("p-4", className)}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
-        {label}
-      </p>
-      <p className="mt-1 font-display text-xl font-black">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-soil-800/50">{hint}</p>}
-    </Card>
+    <section className="space-y-2">
+      {ready.length > 0 && (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card bg-white p-5 sm:grid-cols-3">
+          {ready.map((i) => (
+            <div key={i.label}>
+              <p className="text-xs font-medium text-soil-800/60">{i.label}</p>
+              <p className="mt-0.5 font-display text-2xl font-extrabold tabular-nums">
+                {i.value}
+              </p>
+              <p className="text-xs text-soil-800/60">{i.hint}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {pending.length > 0 && (
+        <p className="px-1 text-xs text-soil-800/60">
+          {ready.length === 0 ? "Your numbers show up here as guests RSVP. " : "Still to come: "}
+          {ready.length === 0 ? null : pending.map((i) => i.pending).join(", ") + "."}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -206,8 +219,8 @@ function Section({
                   {formatEventTime(e.start_time, e.timezone)}
                 </p>
               </div>
-              <Badge tone={e.status === "published" ? "positive" : "neutral"}>
-                {e.status}
+              <Badge tone={statusLabel(e) === "Live" ? "positive" : "neutral"}>
+                {statusLabel(e)}
               </Badge>
             </div>
 
@@ -299,4 +312,13 @@ function Section({
       )}
     </section>
   );
+}
+
+function statusLabel(e: HostedEvent) {
+  if (e.status === "cancelled") return "Cancelled";
+  if (e.status === "draft") return "Draft";
+  if (e.status === "completed" || new Date(e.end_time ?? e.start_time) < new Date())
+    return "Done";
+  if (new Date(e.start_time) <= new Date()) return "Happening now";
+  return "Live";
 }

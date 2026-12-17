@@ -225,11 +225,13 @@ test.describe("core loop", () => {
     await expect(page.getByPlaceholder("Message…")).toBeVisible();
   });
 
-  test("host dashboard reports real numbers", async ({ page }) => {
+  test("host dashboard shows numbers and plain status words", async ({ page }) => {
     await page.goto("/profile/hosting");
-    await expect(page.locator("main")).toContainText("Views");
-    await expect(page.locator("main")).toContainText("RSVP rate");
-    await expect(page.locator("main")).toContainText("Repeat guests");
+    await expect(page.getByRole("heading", { name: "Host dashboard" })).toBeVisible();
+    // Stats either show a value or are named as "still to come".
+    await expect(page.locator("main")).toContainText(/RSVP rate|Your numbers show up/);
+    // Raw database statuses never reach the screen.
+    await expect(page.locator("main")).not.toContainText("published");
   });
 
   test("host flow adapts to the party type", async ({ page }) => {
@@ -238,7 +240,7 @@ test.describe("core loop", () => {
 
     // Watch parties ask about content, not games or platforms.
     await page.getByRole("button", { name: "TV and movies" }).click();
-    await page.getByPlaceholder(/Party title/).fill("E2E watch party");
+    await page.getByLabel("Party title").fill("E2E watch party");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.locator("main")).toContainText("What are we watching?");
     await expect(page.locator("main")).not.toContainText("Platforms");

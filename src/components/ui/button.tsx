@@ -7,7 +7,7 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-spud-400 text-white shadow-md shadow-spud-400/30 hover:bg-spud-500 active:scale-[0.98]",
+    "bg-spud-400 text-white shadow-sm shadow-spud-400/20 hover:bg-spud-500 active:scale-[0.98]",
   outline:
     "border-2 border-soil-800/15 bg-white text-soil-800 hover:border-spud-400 hover:text-spud-500",
   ghost: "text-soil-800/70 hover:bg-soil-800/5 hover:text-soil-800",
@@ -28,7 +28,7 @@ export const Button = forwardRef<
     <button
       ref={ref}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all disabled:pointer-events-none disabled:opacity-50",
         variants[variant],
         sizes[size],
         className

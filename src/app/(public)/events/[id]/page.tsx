@@ -194,6 +194,7 @@ export default async function EventDetailPage({
   );
   const avgRating = Number(hostStats?.avg_rating ?? 0);
   const reviewCount = Number(hostStats?.review_count ?? 0);
+  const hostedCount = Number(hostStats?.events_hosted ?? 0);
   const canChat = isHost || myRsvp === "going";
   const canReview =
     isPast && !isHost && myRsvp === "going" && !myReviewRes.data;
@@ -465,9 +466,11 @@ export default async function EventDetailPage({
                 ) : (
                   <span>New host</span>
                 )}
-                <span className="flex items-center gap-1 text-sprout-600">
-                  <ShieldCheck className="size-4" /> Verified email
-                </span>
+                {hostedCount > 1 && (
+                  <span>
+                    · {hostedCount} parties hosted
+                  </span>
+                )}
               </div>
             </div>
           </div>

@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
@@ -36,7 +35,7 @@ export default async function CommunitiesPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between pt-2">
+      <header className="flex items-start justify-between gap-4 pt-2">
         <div>
           <h1 className="font-display text-3xl font-black">Clans</h1>
           <p className="text-soil-800/60">
@@ -44,8 +43,8 @@ export default async function CommunitiesPage() {
           </p>
         </div>
         <Link href="/clans/new">
-          <Button size="sm">
-            <Plus className="size-4" /> Start one
+          <Button size="sm" variant="outline" className="shrink-0 whitespace-nowrap">
+            <Plus className="size-4" /> New clan
           </Button>
         </Link>
       </header>
@@ -112,7 +111,11 @@ function CommunityCard({
         <div className="min-w-0 flex-1 py-1">
           <div className="flex items-center gap-2">
             <h3 className="truncate font-display font-extrabold">{c.name}</h3>
-            {isMember && <Badge tone="positive">Joined</Badge>}
+            {isMember && (
+              <span className="shrink-0 text-xs font-medium text-soil-800/60">
+                Joined
+              </span>
+            )}
           </div>
           <p className="mt-0.5 line-clamp-2 text-sm text-soil-800/60">
             {c.description}

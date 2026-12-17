@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FF6B8A",
+  themeColor: "#D6335A",
   width: "device-width",
   initialScale: 1,
   // Without this, iOS reports every env(safe-area-inset-*) as 0, so the
