@@ -19,7 +19,7 @@ function LoginForm() {
 
   return (
     <Card className="w-full max-w-sm p-8">
-      <Link href="/" className="font-display text-3xl font-black text-spud-400">
+      <Link href="/" className="font-display text-3xl font-extrabold text-spud-400">
         Spuds
       </Link>
       <h1 className="mt-6 text-2xl font-extrabold">Welcome back</h1>

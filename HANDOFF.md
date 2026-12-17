@@ -95,10 +95,15 @@ against production after a push to `main`.
 ## Open items / next steps
 
 **Needs the user (dashboard access):**
-- [ ] Run `supabase/migrations/00019_after_party.sql` in the Supabase SQL
-      editor (after-party nudges). Additive; safe to run before the code ships.
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder
       cron needs it; everything else already works.
+
+**Design system (Phase 1 and 2 of the design audit, shipped):** deeper
+accessible pink/green, avatar initials fallback, labelled form fields, human
+status words, Plus Jakarta Sans headings, dark mode via swapped role colours
+in `globals.css` (see DESIGN.md), party page as sections with a sticky desktop
+booking box, dashboard as rows with a per-party page at
+`/profile/hosting/[id]`, and skeleton `loading.tsx` routes.
 
 **Operational gotchas learned the hard way:**
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —
@@ -116,6 +121,10 @@ against production after a push to `main`.
   It only touches the fixed seed UUIDs, never real parties.
 
 **Candidate next features (no keys needed):**
+- [ ] Design Phase 3 (from the design audit): logo mark and mascot, generated
+      per-type party covers, landing page built around real parties, an
+      "You're in!" celebration moment
+- [ ] Add to calendar; "your people are going" alerts; clan tags
 
 **Candidate next features (need a key/account):**
 - [ ] Stripe payments for paid parties

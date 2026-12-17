@@ -57,7 +57,7 @@ export default async function MyProfilePage() {
 
       <Link
         href="/profile/hosting"
-        className="flex items-center gap-3 rounded-card bg-white p-4 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
+        className="flex items-center gap-3 rounded-card bg-surface p-4 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-spud-400/10 text-spud-500">
           <LayoutDashboard className="size-5" />

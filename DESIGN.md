@@ -11,7 +11,8 @@ ink text, color only where it means something.
 | Sprout Green | `sprout-*` | Positive status only: "Free", "You're going", verified, published, capacity healthy | Buttons, decoration |
 | Amber | `amber-*` | Star ratings only | Anything else |
 | Red | `red-*` | Errors and destructive actions only | Anything else |
-| Cream | `cream-*` | Page/surface backgrounds | Text, badges |
+| Cream | `cream-*` | Page backgrounds (`cream-50`), soft fills (`cream-100/200`) | Text, badges |
+| Surface | `surface` | Cards, sheets, bars, inputs (white in light, near-black in dark). Never `bg-white`. | — |
 | Soil | `soil-*` | All text and neutral UI (borders, muted badges) | — |
 
 If everything is colored, color stops communicating. Default to neutral.
@@ -29,12 +30,12 @@ If everything is colored, color stops communicating. Default to neutral.
 
 | Step | Classes | Use |
 | --- | --- | --- |
-| Screen title | `font-display text-3xl font-black` | One per screen |
+| Screen title | `font-display text-3xl font-extrabold` | One per screen |
 | Section/card title | `font-display text-lg font-extrabold` | Section headers, card titles |
 | Body | `text-sm` / `text-base` | Everything |
 | Caption | `text-xs text-soil-800/50` | Metadata, timestamps |
 
-Display font (Nunito) is reserved for the two title steps.
+Display font (Plus Jakarta Sans, 800 max) is reserved for the two title steps; Inter for everything else.
 
 ## Components enforce the rules
 
@@ -50,3 +51,13 @@ Display font (Nunito) is reserved for the two title steps.
 
 `npm run lint:design` fails if emoji appear in `src/` outside the whitelist.
 Run it before committing UI work.
+
+## Dark mode
+
+The app follows the device's light/dark setting. `globals.css` swaps the values of the role colours (`surface`, `cream-*`, `soil-800` as ink, the pink/green scales) under `prefers-color-scheme: dark`, so components need no `dark:` variants as long as they use those names. Don't hard-code hex colours or `white`/`black` fills in components; `text-white` is fine on pink fills and photo overlays.
+
+## Layout
+
+- Pages are sections divided by a rule and spacing (see `Section` on the party page), not stacks of cards. Cards are for things you tap: a party, a clan, a list of rows.
+- Party page on wide screens (lg+): details on the left, a sticky booking box with the RSVP panel on the right.
+- Loading: routes have `loading.tsx` with `Skeleton` placeholders shaped like the page.

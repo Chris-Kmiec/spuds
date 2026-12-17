@@ -36,12 +36,12 @@ export function RsvpPanel({
 
   if (isHost) {
     return (
-      <div className="above-nav fixed inset-x-0 z-30 border-t border-soil-800/5 bg-white/95 p-4 backdrop-blur">
+      <div className="above-nav fixed inset-x-0 z-30 border-t border-soil-800/5 bg-surface/95 p-4 backdrop-blur lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         <div className="mx-auto flex max-w-xl gap-2">
           <Button
             className="flex-1"
             variant="outline"
-            onClick={() => router.push("/profile/hosting")}
+            onClick={() => router.push(`/profile/hosting/${eventId}`)}
           >
             Manage
           </Button>
@@ -72,7 +72,7 @@ export function RsvpPanel({
   }
 
   return (
-    <div className="above-nav fixed inset-x-0 z-30 border-t border-soil-800/5 bg-white/95 p-4 backdrop-blur">
+    <div className="above-nav fixed inset-x-0 z-30 border-t border-soil-800/5 bg-surface/95 p-4 backdrop-blur lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
       <div className="mx-auto max-w-xl space-y-3">
         {myStatus === "going" || myStatus === "waitlist" ? (
           <div className="flex items-center gap-3">

@@ -23,7 +23,7 @@ export default async function UnsubscribePage({
   return (
     <main className="flex min-h-dvh items-center justify-center bg-cream-100 p-4">
       <Card className="w-full max-w-sm p-8 text-center">
-        <span className="font-display text-3xl font-black text-spud-400">
+        <span className="font-display text-3xl font-extrabold text-spud-400">
           Spuds
         </span>
         <h1 className="mt-6 text-xl font-extrabold">

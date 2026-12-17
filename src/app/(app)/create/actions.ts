@@ -157,7 +157,7 @@ export async function editEvent(eventId: string, input: EditEventInput) {
   if (error) return { error: error.message };
 
   revalidatePath(`/events/${eventId}`);
-  revalidatePath("/profile/hosting");
+  revalidatePath("/profile/hosting", "layout");
   revalidatePath("/discover");
   redirect(`/events/${eventId}`);
 }
@@ -177,7 +177,7 @@ export async function cancelEvent(eventId: string) {
 
   if (error) return { error: error.message };
 
-  revalidatePath("/profile/hosting");
+  revalidatePath("/profile/hosting", "layout");
   revalidatePath("/discover");
   return {};
 }
@@ -195,7 +195,7 @@ export async function setAttendance(attendeeId: string, present: boolean) {
       return { error: "Check-in isn't switched on yet." };
     return { error: error.message };
   }
-  revalidatePath("/profile/hosting");
+  revalidatePath("/profile/hosting", "layout");
   return { checkedInAt: (data as string | null) ?? null };
 }
 
@@ -214,7 +214,7 @@ export async function setPartyRepeat(
       return { error: "Repeating parties aren't switched on yet." };
     return { error: error.message };
   }
-  revalidatePath("/profile/hosting");
+  revalidatePath("/profile/hosting", "layout");
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/discover");
   return {};

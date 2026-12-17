@@ -25,7 +25,7 @@ export function GuestJoinPanel({
   );
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-soil-800/5 bg-white/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-soil-800/5 bg-surface/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
       <div className="mx-auto max-w-xl space-y-2 text-center">
         <Link href={`/signup?next=${next}`} className="block">
           <Button className="w-full" size="lg">
@@ -40,7 +40,7 @@ export function GuestJoinPanel({
           Free, and quick with Discord. Already on Spuds?{" "}
           <Link
             href={`/login?next=${next}`}
-            className="font-semibold text-spud-500"
+            className="whitespace-nowrap font-semibold text-spud-500"
           >
             Log in
           </Link>

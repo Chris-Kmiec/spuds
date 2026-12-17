@@ -16,7 +16,7 @@ export default async function LandingPage() {
     <main className="min-h-dvh bg-cream-100">
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 py-8">
         <header className="flex items-center justify-between">
-          <span className="font-display text-2xl font-black text-spud-400">
+          <span className="font-display text-2xl font-extrabold text-spud-400">
             Spuds
           </span>
           <Link href="/login">
@@ -28,7 +28,7 @@ export default async function LandingPage() {
 
         <section className="flex flex-1 flex-col justify-center py-16">
           <div className="mb-6 text-5xl">🥔</div>
-          <h1 className="font-display text-5xl font-black leading-tight text-soil-800">
+          <h1 className="font-display text-5xl font-extrabold leading-tight text-soil-800">
             Find your <span className="text-spud-400">player two</span>.
           </h1>
           <p className="mt-4 max-w-md text-lg text-soil-800/70">
@@ -51,15 +51,15 @@ export default async function LandingPage() {
           </div>
 
           <div className="mt-12 grid grid-cols-3 gap-3 text-center text-sm font-semibold text-soil-800/70">
-            <div className="rounded-card bg-white p-4 shadow-sm">
+            <div className="rounded-card bg-surface p-4 shadow-sm">
               <MapPin className="mx-auto size-6 text-spud-400" />
               <div className="mt-2">Discover parties nearby</div>
             </div>
-            <div className="rounded-card bg-white p-4 shadow-sm">
+            <div className="rounded-card bg-surface p-4 shadow-sm">
               <Users className="mx-auto size-6 text-spud-400" />
               <div className="mt-2">Meet trusted players</div>
             </div>
-            <div className="rounded-card bg-white p-4 shadow-sm">
+            <div className="rounded-card bg-surface p-4 shadow-sm">
               <PartyPopper className="mx-auto size-6 text-spud-400" />
               <div className="mt-2">Host your own nights</div>
             </div>

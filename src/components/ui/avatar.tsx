@@ -57,7 +57,7 @@ export function Avatar({
   return (
     <div
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full font-display font-bold ring-2 ring-white",
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full font-display font-bold ring-2 ring-surface",
         avatarTone(name || "?"),
         sizes[size],
         className

@@ -64,11 +64,11 @@ export function EventCard({
             />
           )}
           <div className="absolute left-3 top-3 flex gap-2">
-            <Badge className="bg-white/90 text-soil-800/70 backdrop-blur">
+            <Badge className="bg-surface/90 text-soil-800/70 backdrop-blur">
               {EVENT_TYPE_LABELS[event.event_type]}
             </Badge>
             {event.series?.active && (
-              <Badge className="bg-white/90 text-soil-800/70 backdrop-blur">
+              <Badge className="bg-surface/90 text-soil-800/70 backdrop-blur">
                 {REPEAT_BADGE[event.series.frequency]}
               </Badge>
             )}

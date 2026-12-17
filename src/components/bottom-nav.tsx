@@ -33,7 +33,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-soil-800/5 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-soil-800/5 bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <div className="mx-auto flex max-w-xl items-stretch justify-around">
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
@@ -67,11 +67,11 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 top-0 z-40 hidden h-(--top-nav-h) border-b border-soil-800/5 bg-white/90 backdrop-blur md:block">
+    <nav className="fixed inset-x-0 top-0 z-40 hidden h-(--top-nav-h) border-b border-soil-800/5 bg-surface/90 backdrop-blur md:block">
       <div className="flex h-full items-center gap-6 px-4 lg:px-6">
         <Link
           href="/discover"
-          className="font-display text-2xl font-black tracking-tight"
+          className="font-display text-2xl font-extrabold tracking-tight"
         >
           Spuds
         </Link>

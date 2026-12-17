@@ -15,7 +15,7 @@ export default async function PublicLayout({
   return (
     <div className="min-h-dvh bg-cream-50">
       <main
-        className={`mx-auto max-w-xl px-4 ${userId ? "pb-nav pt-top-nav" : "pb-safe pt-4"}`}
+        className={`mx-auto max-w-xl px-4 lg:max-w-6xl lg:px-8 ${userId ? "pb-nav pt-top-nav" : "pb-safe pt-4"}`}
       >
         {children}
       </main>

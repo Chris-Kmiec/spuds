@@ -22,7 +22,7 @@ export function Chip({
         "rounded-full border-2 px-4 py-2 text-sm font-semibold transition-all active:scale-95",
         selected
           ? "border-spud-400 bg-spud-400 text-white shadow-md shadow-spud-400/25"
-          : "border-soil-800/10 bg-white text-soil-800/70 hover:border-spud-300",
+          : "border-soil-800/10 bg-surface text-soil-800/70 hover:border-spud-300",
         className
       )}
     >

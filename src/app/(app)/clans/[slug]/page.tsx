@@ -80,12 +80,12 @@ export default async function CommunityDetailPage({
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent" />
         <Link
           href="/clans"
-          className="absolute left-4 top-4 rounded-full bg-white/90 p-2 shadow backdrop-blur"
+          className="absolute left-4 top-4 rounded-full bg-surface/90 p-2 shadow backdrop-blur"
           aria-label="Back"
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="absolute bottom-4 left-4 right-4 font-display text-2xl font-black text-white drop-shadow">
+        <h1 className="absolute bottom-4 left-4 right-4 font-display text-2xl font-extrabold text-white drop-shadow">
           {community.name}
         </h1>
       </div>

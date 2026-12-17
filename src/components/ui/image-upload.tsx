@@ -62,7 +62,7 @@ export function ImageUpload({
         <div
           className={cn(
             "z-10 flex flex-col items-center gap-1 text-sm font-semibold text-soil-800/60",
-            value && !uploading && "rounded-lg bg-white/85 px-3 py-2 backdrop-blur"
+            value && !uploading && "rounded-lg bg-surface/85 px-3 py-2 backdrop-blur"
           )}
         >
           {uploading ? (

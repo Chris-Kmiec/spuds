@@ -41,7 +41,7 @@ export function ProfileView({
           size="xl"
           className="mx-auto"
         />
-        <h1 className="mt-3 font-display text-2xl font-black">{name}</h1>
+        <h1 className="mt-3 font-display text-2xl font-extrabold">{name}</h1>
         <p className="text-sm text-soil-800/50">@{profile.username}</p>
         {profile.location && (
           <p className="mt-1 flex items-center justify-center gap-1 text-sm text-soil-800/60">
@@ -60,7 +60,7 @@ export function ProfileView({
           <Stat label="Followers" value={data.followers} />
           {data.reviews.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 font-display text-xl font-black">
+              <p className="flex items-center gap-1 font-display text-xl font-extrabold">
                 <Star className="size-4 fill-amber-400 text-amber-400" />
                 {data.avgRating.toFixed(1)}
               </p>
@@ -155,7 +155,7 @@ export function ProfileView({
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <p className="font-display text-xl font-black">{value}</p>
+      <p className="font-display text-xl font-extrabold">{value}</p>
       <p className="text-xs font-semibold text-soil-800/50">{label}</p>
     </div>
   );

@@ -106,13 +106,13 @@ export function EditEventForm({
       <header className="flex items-center gap-3 pt-2">
         <Link
           href={`/events/${event.id}`}
-          className="rounded-full bg-white p-2 shadow-sm"
+          className="rounded-full bg-surface p-2 shadow-sm"
           aria-label="Back to party"
         >
           <ArrowLeft className="size-5" />
         </Link>
         <div>
-          <h1 className="font-display text-2xl font-black">Edit party</h1>
+          <h1 className="font-display text-2xl font-extrabold">Edit party</h1>
           <p className="text-sm text-soil-800/60">
             Changes are visible to guests right away.
           </p>

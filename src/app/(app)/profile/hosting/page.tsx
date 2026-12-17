@@ -1,30 +1,16 @@
-import { CancelEventButton } from "./cancel-button";
-import { CheckInList } from "./check-in-list";
-import { RepeatControl } from "./repeat-control";
-import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import type { Attendee, EventRow, PartySeries, Profile } from "@/lib/types";
-import {
-  formatPercent,
-  hostAnalytics,
-  rsvpCount,
-  rsvpRate,
-} from "@/lib/host-analytics";
+import { statusLabel, type HostedEvent } from "./status";
+import { formatPercent, hostAnalytics } from "@/lib/host-analytics";
 import { attendanceStats, isCheckInOpen } from "@/lib/attendance";
 import { formatEventDate, formatEventTime } from "@/lib/utils";
-import { ArrowLeft, Check, Eye, Pencil, Star } from "lucide-react";
+import { ArrowLeft, ChevronRight, Star } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Host dashboard" };
 
-type HostedEvent = EventRow & {
-  attendees: (Attendee & { profile: Profile })[];
-  series: PartySeries | null;
-};
 
 export default async function HostDashboardPage() {
   const supabase = await createClient();
@@ -72,13 +58,13 @@ export default async function HostDashboardPage() {
       <header className="flex items-center gap-3 pt-2">
         <Link
           href="/profile"
-          className="rounded-full bg-white p-2 shadow-sm"
+          className="rounded-full bg-surface p-2 shadow-sm"
           aria-label="Back"
         >
           <ArrowLeft className="size-5" />
         </Link>
         <div>
-          <h1 className="font-display text-2xl font-black">Host dashboard</h1>
+          <h1 className="font-display text-2xl font-extrabold">Host dashboard</h1>
           <p className="text-sm text-soil-800/60">
             Your parties, your people, your numbers.
           </p>
@@ -124,8 +110,14 @@ export default async function HostDashboardPage() {
         ]}
       />
 
-      <Section title="Upcoming" events={upcoming} views={views} showManage />
-      <Section title="Past & completed" events={past} views={views} />
+      <Section title="Upcoming" events={upcoming} />
+      <Section title="Past" events={past} />
+      {past.length > 0 && (
+        <p className="flex items-center gap-1 px-1 text-xs text-soil-800/60">
+          <Star className="size-3.5" /> Guests can review you after parties end.
+          Reviews make up your host rating.
+        </p>
+      )}
 
       {events.length === 0 && (
         <Card className="p-8 text-center text-soil-800/60">
@@ -158,7 +150,7 @@ function Stats({ items }: { items: Stat[] }) {
   return (
     <section className="space-y-2">
       {ready.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card bg-white p-5 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card bg-surface p-5 sm:grid-cols-3">
           {ready.map((i) => (
             <div key={i.label}>
               <p className="text-xs font-medium text-soil-800/60">{i.label}</p>
@@ -183,142 +175,68 @@ function Stats({ items }: { items: Stat[] }) {
 function Section({
   title,
   events,
-  views,
-  showManage = false,
 }: {
   title: string;
   events: HostedEvent[];
-  views: Map<string, number>;
-  showManage?: boolean;
 }) {
   if (events.length === 0) return null;
   return (
-    <section className="space-y-3">
-      <h2 className="font-display text-lg font-extrabold">{title}</h2>
-      {events.map((e) => {
-        const going = e.attendees.filter((a) => a.status === "going");
-        const waitlist = e.attendees.filter((a) => a.status === "waitlist");
-        const viewers = views.get(e.id) ?? 0;
-        const rate = rsvpRate(rsvpCount(e.attendees), viewers);
-        const checkIn =
-          going.length > 0 &&
-          e.status !== "cancelled" &&
-          isCheckInOpen(e.start_time, e.end_time);
-        return (
-          <Card key={e.id} id={`party-${e.id}`} className="scroll-mt-4 space-y-3 p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <Link
-                  href={`/events/${e.id}`}
-                  className="font-display font-extrabold hover:text-spud-500"
-                >
-                  {e.title}
-                </Link>
-                <p className="text-sm text-soil-800/60">
-                  {formatEventDate(e.start_time, e.timezone)} ·{" "}
-                  {formatEventTime(e.start_time, e.timezone)}
-                </p>
-              </div>
-              <Badge tone={statusLabel(e) === "Live" ? "positive" : "neutral"}>
-                {statusLabel(e)}
-              </Badge>
-            </div>
-
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-semibold">
-                {going.length}/{e.capacity} going
-                {waitlist.length > 0 && ` · ${waitlist.length} waitlisted`}
-              </span>
-              <span className="text-soil-800/50">
-                {Math.round((going.length / e.capacity) * 100)}% full
-              </span>
-            </div>
-            <p className="flex items-center gap-1.5 text-xs text-soil-800/50">
-              <Eye className="size-3.5" />
-              {viewers} {viewers === 1 ? "view" : "views"}
-              {rate !== null && ` · ${formatPercent(rate)} RSVP'd`}
-            </p>
-            <div className="h-2 overflow-hidden rounded-full bg-soil-800/5">
-              <div
-                className="h-full rounded-full bg-sprout-400"
-                style={{
-                  width: `${Math.min(100, (going.length / e.capacity) * 100)}%`,
-                }}
-              />
-            </div>
-
-            {checkIn && <CheckInList guests={going} />}
-
-            {going.length > 0 && !checkIn && (
-              <div className="space-y-2">
-                {going.slice(0, 6).map((a) => (
-                  <div key={a.id} className="flex items-center gap-2 text-sm">
-                    <Avatar
-                      src={a.profile.avatar_url}
-                      name={a.profile.display_name ?? a.profile.username}
-                      size="sm"
-                    />
-                    <span className="font-semibold">
-                      {a.profile.display_name ?? a.profile.username}
-                    </span>
-                    {a.guests > 0 && <Badge>+{a.guests}</Badge>}
-                    {a.checked_in_at && (
-                      <Badge tone="positive">
-                        <Check className="size-4" /> Came
+    <section>
+      <h2 className="mb-2 font-display text-lg font-bold">{title}</h2>
+      <ul className="divide-y divide-soil-800/10 overflow-hidden rounded-card bg-surface">
+        {events.map((e) => {
+          const going = e.attendees.filter((a) => a.status === "going");
+          const full = Math.min(100, (going.length / e.capacity) * 100);
+          const checkIn =
+            going.length > 0 &&
+            e.status !== "cancelled" &&
+            isCheckInOpen(e.start_time, e.end_time);
+          const label = statusLabel(e);
+          return (
+            <li key={e.id}>
+              <Link
+                href={`/profile/hosting/${e.id}`}
+                className="flex items-center gap-4 p-4 transition-colors hover:bg-soil-800/[0.03]"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate font-semibold">{e.title}</p>
+                    {label !== "Live" && (
+                      <Badge
+                        tone={label === "Happening now" ? "positive" : "neutral"}
+                        className="shrink-0"
+                      >
+                        {label}
                       </Badge>
                     )}
-                    {a.message && (
-                      <span className="truncate text-soil-800/60">
-                        “{a.message}”
-                      </span>
-                    )}
                   </div>
-                ))}
-                {going.length > 6 && (
-                  <p className="text-xs text-soil-800/50">
-                    +{going.length - 6} more
+                  <p className="text-sm text-soil-800/60">
+                    {formatEventDate(e.start_time, e.timezone)} ·{" "}
+                    {formatEventTime(e.start_time, e.timezone)}
                   </p>
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-soil-800/10">
+                      <div
+                        className="h-full rounded-full bg-sprout-600"
+                        style={{ width: `${full}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-medium tabular-nums text-soil-800/70">
+                      {going.length} of {e.capacity} going
+                    </span>
+                  </div>
+                </div>
+                {checkIn && (
+                  <span className="shrink-0 rounded-full bg-spud-400 px-3 py-1 text-xs font-semibold text-white">
+                    Check in
+                  </span>
                 )}
-              </div>
-            )}
-
-            {showManage && e.status === "published" && (
-              <RepeatControl
-                eventId={e.id}
-                startTime={e.start_time}
-                timezone={e.timezone}
-                current={e.series?.active ? e.series.frequency : null}
-              />
-            )}
-
-            {showManage && e.status === "published" && (
-              <div className="flex items-center justify-end gap-1 border-t border-soil-800/5 pt-3">
-                <Link href={`/events/${e.id}/edit`}>
-                  <Button variant="ghost" size="sm">
-                    <Pencil className="size-4" /> Edit
-                  </Button>
-                </Link>
-                <CancelEventButton eventId={e.id} />
-              </div>
-            )}
-          </Card>
-        );
-      })}
-      {title === "Past & completed" && events.length > 0 && (
-        <p className="flex items-center gap-1 text-xs text-soil-800/50">
-          <Star className="size-3.5" /> Attendees can review you after parties
-          end — reviews power your host rating.
-        </p>
-      )}
+                <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
-}
-
-function statusLabel(e: HostedEvent) {
-  if (e.status === "cancelled") return "Cancelled";
-  if (e.status === "draft") return "Draft";
-  if (e.status === "completed" || new Date(e.end_time ?? e.start_time) < new Date())
-    return "Done";
-  if (new Date(e.start_time) <= new Date()) return "Happening now";
-  return "Live";
 }

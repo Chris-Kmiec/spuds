@@ -64,7 +64,7 @@ export default async function SharePartyPage({
       <header className="flex items-center gap-3 pt-2">
         <Link
           href={`/events/${id}`}
-          className="rounded-full bg-white p-2 shadow-sm"
+          className="rounded-full bg-surface p-2 shadow-sm"
           aria-label="Back to party"
         >
           <ArrowLeft className="size-5" />
@@ -76,7 +76,7 @@ export default async function SharePartyPage({
 
       <div className="text-center">
         {(justPublished || justJoined) && <div className="text-5xl">🎉</div>}
-        <h1 className="mt-3 font-display text-3xl font-black">{heading}</h1>
+        <h1 className="mt-3 font-display text-3xl font-extrabold">{heading}</h1>
         <p className="mx-auto mt-2 max-w-sm text-soil-800/60">{blurb}</p>
       </div>
 

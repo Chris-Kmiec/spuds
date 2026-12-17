@@ -21,21 +21,58 @@
   --color-cream-100: #fff4dd; /* Potato Cream */
   --color-cream-200: #f8e8c8;
 
-  --color-soil-800: #272727; /* Deep Soil */
+  --color-soil-800: #272727; /* Deep Soil: ink */
+  --color-surface: #ffffff; /* cards, sheets, bars */
   --color-soil-900: #171717; /* Dark Mode */
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-nunito), var(--font-inter), ui-sans-serif,
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif,
     system-ui, sans-serif;
 
   --radius-card: 1.5rem; /* 24px cards */
 }
 
 :root {
+  color-scheme: light dark;
   /* Height of the fixed bottom nav, excluding the safe-area inset it adds. */
   --nav-h: 4.375rem;
   /* Height of the fixed top nav (wide screens only). */
   --top-nav-h: 0rem;
+}
+
+/* Dark theme, following the device setting. Components use role-named
+   colours (surface, cream = page, soil-800 = ink), so swapping the values
+   here flips the whole app. Pink fills keep white text in both themes. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: #1f1a1d;
+    --color-cream-50: #141012;
+    --color-cream-100: #26201f;
+    --color-cream-200: #322a2c;
+    --color-soil-800: #f3eef0;
+    --color-soil-900: #ffffff;
+
+    --color-spud-50: #2e1820;
+    --color-spud-100: #3d1d29;
+    --color-spud-200: #5a2638;
+    --color-spud-300: #ff7d99;
+    --color-spud-400: #e0456b;
+    --color-spud-500: #ff8aa5;
+    --color-spud-600: #ffb3c4;
+
+    --color-sprout-100: #16301f;
+    --color-sprout-300: #2f6b40;
+    --color-sprout-400: #4fb469;
+    --color-sprout-600: #7fd69a;
+
+    /* Tailwind's pastels used for avatar initials */
+    --color-amber-100: #3a2a10;
+    --color-amber-800: #f5c77a;
+    --color-sky-100: #10283a;
+    --color-sky-800: #8fcbf5;
+    --color-violet-100: #251c3d;
+    --color-violet-800: #c4b2ff;
+  }
 }
 
 /* Tablets and up: the tabs move from the bottom to a top bar. Keep the

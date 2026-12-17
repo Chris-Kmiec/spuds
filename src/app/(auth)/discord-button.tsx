@@ -38,7 +38,7 @@ export function DiscordButton({
             if (result?.error) setError(result.error);
           })
         }
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#5865F2] px-6 text-sm font-semibold text-white shadow-md shadow-[#5865F2]/30 transition-colors hover:bg-[#4752C4] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#5865F2] px-6 text-sm font-semibold text-white shadow-md shadow-[#5865F2]/30 transition-colors hover:bg-[#4752C4] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
       >
         <DiscordIcon />
         {pending ? "Opening Discord…" : label}

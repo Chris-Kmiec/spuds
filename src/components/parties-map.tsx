@@ -66,7 +66,9 @@ export function PartiesMap({
 
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: "mapbox://styles/mapbox/light-v11",
+      style: window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "mapbox://styles/mapbox/dark-v11"
+        : "mapbox://styles/mapbox/light-v11",
       center: [center.lng, center.lat],
       zoom: 11,
       attributionControl: false,

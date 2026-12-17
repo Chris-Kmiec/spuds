@@ -44,7 +44,7 @@ export default async function NotificationsPage() {
       <MarkAllRead hasUnread={hasUnread} />
 
       <header className="pt-2">
-        <h1 className="font-display text-3xl font-black">Notifications</h1>
+        <h1 className="font-display text-3xl font-extrabold">Notifications</h1>
         <p className="text-soil-800/60">What you&apos;ve missed.</p>
       </header>
 

@@ -119,7 +119,7 @@ export function ChatRoom({
                     "inline-block rounded-2xl px-4 py-2 text-sm",
                     mine
                       ? "rounded-br-md bg-spud-400 text-white"
-                      : "rounded-bl-md bg-white text-soil-800 shadow-sm"
+                      : "rounded-bl-md bg-surface text-soil-800 shadow-sm"
                   )}
                 >
                   {m.content}

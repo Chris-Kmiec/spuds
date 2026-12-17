@@ -37,7 +37,7 @@ export default async function CommunitiesPage() {
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-4 pt-2">
         <div>
-          <h1 className="font-display text-3xl font-black">Clans</h1>
+          <h1 className="font-display text-3xl font-extrabold">Clans</h1>
           <p className="text-soil-800/60">
             Parties make friends. Clans keep them.
           </p>

@@ -138,7 +138,7 @@ function Dropdown({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-xl border border-soil-800/5 bg-white p-1.5 shadow-lg shadow-soil-800/10"
+          className="absolute left-0 top-full z-50 mt-2 min-w-48 rounded-xl border border-soil-800/5 bg-surface p-1.5 shadow-lg shadow-soil-800/10"
         >
           {[{ value: null, label: anyLabel }, ...options].map((o) => {
             const selected = (o.value ?? null) === (value ?? null);
@@ -234,7 +234,7 @@ export function DiscoverSearchCompact({
       </div>
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 min-w-72 space-y-4 rounded-card border border-soil-800/5 bg-white p-4 shadow-lg shadow-soil-800/10">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 min-w-72 space-y-4 rounded-card border border-soil-800/5 bg-surface p-4 shadow-lg shadow-soil-800/10">
           <FilterGroup
             title="When"
             options={WHEN}

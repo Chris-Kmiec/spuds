@@ -171,7 +171,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
   return (
     <div className="space-y-6">
       <header className="pt-2">
-        <h1 className="font-display text-3xl font-black">Host a party</h1>
+        <h1 className="font-display text-3xl font-extrabold">Host a party</h1>
         <p className="text-soil-800/60">{stepSubtitles[step]}</p>
       </header>
 
@@ -517,7 +517,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
             />
           </div>
           <div className="space-y-3 p-5">
-            <h2 className="font-display text-xl font-black">{title}</h2>
+            <h2 className="font-display text-xl font-extrabold">{title}</h2>
             <div className="flex flex-wrap gap-1.5">
               {games.map((g) => (
                 <Badge key={g}>{g}</Badge>

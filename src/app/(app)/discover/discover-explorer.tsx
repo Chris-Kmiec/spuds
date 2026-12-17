@@ -390,7 +390,7 @@ function SelectedParty({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-2 top-2 z-10 rounded-full bg-white/90 p-1.5 text-soil-800/60 shadow-sm backdrop-blur transition-colors hover:text-soil-800"
+        className="absolute right-2 top-2 z-10 rounded-full bg-surface/90 p-1.5 text-soil-800/60 shadow-sm backdrop-blur transition-colors hover:text-soil-800"
       >
         <X className="size-4" />
       </button>

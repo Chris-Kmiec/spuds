@@ -44,7 +44,7 @@ export function ShareButton({
       type="button"
       onClick={share}
       className={cn(
-        "flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur",
+        "flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur",
         className
       )}
     >

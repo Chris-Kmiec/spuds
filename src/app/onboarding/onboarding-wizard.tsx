@@ -115,7 +115,7 @@ export function OnboardingWizard({
         <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
           Step {step + 1} of {steps.length}
         </p>
-        <h1 className="mt-2 font-display text-3xl font-black">
+        <h1 className="mt-2 font-display text-3xl font-extrabold">
           {steps[step].title}
         </h1>
         <p className="mt-1 text-soil-800/60">{steps[step].hint}</p>

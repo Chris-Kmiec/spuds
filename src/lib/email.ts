@@ -48,7 +48,7 @@ function layout({
           <div style="font-size:24px;font-weight:800;color:#FF6B8A;letter-spacing:-.5px;">Spuds</div>
           <h1 style="margin:20px 0 8px;font-size:22px;line-height:1.25;color:#272727;font-weight:800;">${heading}</h1>
           <div style="font-size:15px;line-height:1.55;color:#272727cc;">${body}</div>
-          <a href="${ctaHref}" style="display:inline-block;margin-top:24px;background:#FF6B8A;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:9999px;">${ctaLabel}</a>
+          <a href="${ctaHref}" style="display:inline-block;margin-top:24px;background:#D6335A;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:9999px;">${ctaLabel}</a>
           ${unsub}
         </td></tr>
       </table>

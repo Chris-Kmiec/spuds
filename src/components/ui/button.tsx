@@ -9,7 +9,7 @@ const variants: Record<Variant, string> = {
   primary:
     "bg-spud-400 text-white shadow-sm shadow-spud-400/20 hover:bg-spud-500 active:scale-[0.98]",
   outline:
-    "border-2 border-soil-800/15 bg-white text-soil-800 hover:border-spud-400 hover:text-spud-500",
+    "border-2 border-soil-800/15 bg-surface text-soil-800 hover:border-spud-400 hover:text-spud-500",
   ghost: "text-soil-800/70 hover:bg-soil-800/5 hover:text-soil-800",
   danger: "bg-red-500 text-white hover:bg-red-600",
 };

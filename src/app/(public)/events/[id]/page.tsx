@@ -8,7 +8,6 @@ import { ShareButton } from "@/components/share-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { eventContentCopy, EVENT_TYPE_LABELS } from "@/lib/constants";
 import { describeRepeat } from "@/lib/repeat";
@@ -212,33 +211,117 @@ export default async function EventDetailPage({
     <Avatar src={event.host.avatar_url} name={hostName} size="lg" />
   );
 
+  const typeIcon =
+    event.event_type === "watch_party"
+      ? Tv
+      : event.event_type === "sports_party"
+        ? Trophy
+        : event.event_type === "board_game"
+          ? Dices
+          : Gamepad2;
+  const TypeIcon = typeIcon;
+  const isFree = Number(event.price) === 0;
+  const spotsLine =
+    spotsLeft > 0
+      ? `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`
+      : "Full, waitlist open";
+
+  const facts = (
+    <div className="space-y-4">
+      <Fact icon={CalendarDays}>
+        <p className="font-semibold">
+          {formatEventDate(event.start_time, event.timezone)}
+        </p>
+        <p className="text-sm text-soil-800/60">
+          {formatEventTime(event.start_time, event.timezone)}
+          {event.end_time &&
+            ` – ${formatEventTime(event.end_time, event.timezone)}`}{" "}
+          {timeZoneLabel(event.start_time, event.timezone)}
+        </p>
+        {event.series?.active && (
+          <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-soil-800/70">
+            <Repeat className="size-3.5" />
+            {describeRepeat(event.series.frequency, event.start_time, event.timezone)}
+          </p>
+        )}
+      </Fact>
+      <Fact icon={MapPin}>
+        <p className="font-semibold">
+          {event.location_name ?? area ?? "Location TBA"}
+        </p>
+        {location?.address ? (
+          <p className="text-sm text-soil-800/60">{location.address}</p>
+        ) : (
+          <>
+            {area && event.location_name && (
+              <p className="text-sm text-soil-800/60">{area}</p>
+            )}
+            {!isHost && myRsvp !== "going" && (
+              <p className="text-sm text-soil-800/60">
+                Exact address shared once you&apos;re going
+              </p>
+            )}
+          </>
+        )}
+      </Fact>
+      <Fact icon={Ticket}>
+        <p className="font-semibold">
+          {going.length} going · {spotsLine}
+        </p>
+        <p className="text-sm text-soil-800/60">
+          {formatPrice(event.price)} · {event.capacity} spots in total
+        </p>
+      </Fact>
+    </div>
+  );
+
+  const goingFaces =
+    going.length === 0 ? null : (
+      <div className="flex items-center">
+        <div className="flex -space-x-2">
+          {going.slice(0, 5).map((a) => (
+            <Avatar
+              key={a.id}
+              src={a.profile.avatar_url}
+              name={a.profile.display_name ?? a.profile.username}
+              size="sm"
+            />
+          ))}
+        </div>
+        <span className="ml-3 text-sm text-soil-800/60">
+          {going.length} going
+        </span>
+      </div>
+    );
+
   return (
-    <div className="-mx-4 -mt-4 pb-28">
+    <div className="-mx-4 -mt-4 pb-28 lg:mx-0 lg:mt-0 lg:pb-16">
       {!isHost && <ViewTracker eventId={event.id} />}
-      {/* hero */}
-      <div className="relative h-64 w-full bg-cream-200">
+
+      {/* photo */}
+      <div className="relative h-64 w-full overflow-hidden bg-cream-200 sm:h-80 lg:mt-2 lg:h-[420px] lg:rounded-card">
         {event.image_url && (
           <Image
             src={event.image_url}
             alt={event.title}
             fill
-            sizes="(max-width: 640px) 100vw, 640px"
+            sizes="(max-width: 1024px) 100vw, 1152px"
             className="object-cover"
             priority
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
         {isGuest ? (
           <Link
             href="/"
-            className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 font-display text-lg font-black text-spud-400 shadow backdrop-blur"
+            className="absolute left-4 top-4 rounded-xl bg-surface/90 px-3 py-1.5 font-display text-lg font-extrabold text-spud-400 shadow backdrop-blur"
           >
             Spuds
           </Link>
         ) : (
           <Link
             href="/discover"
-            className="absolute left-4 top-4 rounded-full bg-white/90 p-2 shadow backdrop-blur"
+            className="absolute left-4 top-4 rounded-full bg-surface/90 p-2 shadow backdrop-blur"
             aria-label="Back to discover"
           >
             <ArrowLeft className="size-5" />
@@ -248,7 +331,7 @@ export default async function EventDetailPage({
           {isHost && !isPast && (
             <Link
               href={`/events/${event.id}/edit`}
-              className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
+              className="flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
             >
               <Pencil className="size-4" /> Edit
             </Link>
@@ -257,8 +340,8 @@ export default async function EventDetailPage({
             event.status !== "cancelled" &&
             isCheckInOpen(event.start_time, event.end_time) && (
               <Link
-                href={`/profile/hosting#party-${event.id}`}
-                className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
+                href={`/profile/hosting/${event.id}`}
+                className="flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
               >
                 <UserCheck className="size-4" /> Check in
               </Link>
@@ -270,142 +353,116 @@ export default async function EventDetailPage({
             />
           )}
         </div>
-        <div className="absolute bottom-4 left-4 right-4">
-          <div className="mb-2 flex gap-2">
-            <Badge
-              tone={Number(event.price) === 0 ? "positive" : "neutral"}
-              className={Number(event.price) !== 0 ? "bg-white/90 text-soil-800/70" : undefined}
-            >
-              {formatPrice(event.price)}
-            </Badge>
-            <Badge className="bg-white/90 text-soil-800/70">
-              {EVENT_TYPE_LABELS[event.event_type]}
-            </Badge>
-            {isPast && (
-              <Badge className="bg-white/90 text-soil-800/70">Past party</Badge>
-            )}
-          </div>
-          <h1 className="font-display text-2xl font-black text-white drop-shadow">
-            {event.title}
-          </h1>
-        </div>
       </div>
 
-      <div className="space-y-4 px-4 pt-4">
-        {showInviter && inviter && (
-          <Card className="flex items-center gap-3 p-4">
-            <Avatar src={inviter.avatar_url} name={inviterName} />
-            <div className="min-w-0 flex-1">
-              <p className="font-display font-extrabold">
-                {inviterName} invited you
-              </p>
-              <p className="text-sm text-soil-800/60">
-                {inviterIsHost
-                  ? `${inviterName} is hosting. Come play!`
-                  : inviterGoing
-                    ? `${inviterName} is going. Come along!`
-                    : "Thought you'd be into this one."}
-              </p>
-            </div>
-          </Card>
-        )}
-
-        {/* when & where */}
-        <Card className="space-y-3 p-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-soil-800/5 p-2.5">
-              <CalendarDays className="size-5 text-soil-800/60" />
-            </div>
-            <div>
-              <p className="font-semibold">
-                {formatEventDate(event.start_time, event.timezone)}
-              </p>
-              <p className="text-sm text-soil-800/60">
-                {formatEventTime(event.start_time, event.timezone)}
-                {event.end_time &&
-                  ` – ${formatEventTime(event.end_time, event.timezone)}`}{" "}
-                <span className="text-soil-800/50">
-                  {timeZoneLabel(event.start_time, event.timezone)}
-                </span>
-              </p>
-              {event.series?.active && (
-                <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-soil-800/70">
-                  <Repeat className="size-3.5" />
-                  {describeRepeat(
-                    event.series.frequency,
-                    event.start_time,
-                    event.timezone
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-soil-800/5 p-2.5">
-              <MapPin className="size-5 text-soil-800/60" />
-            </div>
-            <div>
-              <p className="font-semibold">
-                {event.location_name ?? area ?? "Location TBA"}
-              </p>
-              {location?.address ? (
-                <p className="text-sm text-soil-800/60">{location.address}</p>
-              ) : (
+      <div className="px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14 lg:px-0">
+        {/* details */}
+        <div>
+          <header className="pt-5 lg:pt-8">
+            <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-soil-800/60">
+              <TypeIcon className="size-4" />
+              {EVENT_TYPE_LABELS[event.event_type]}
+              <span aria-hidden>·</span>
+              <span className={isFree ? "font-semibold text-sprout-600" : undefined}>
+                {formatPrice(event.price)}
+              </span>
+              {isPast && (
                 <>
-                  {area && event.location_name && (
-                    <p className="text-sm text-soil-800/60">{area}</p>
-                  )}
-                  {!isHost && myRsvp !== "going" && (
-                    <p className="text-xs text-soil-800/50">
-                      Exact address shared once you&apos;re going
-                    </p>
-                  )}
+                  <span aria-hidden>·</span> Past party
                 </>
               )}
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-soil-800/5 p-2.5">
-              <Ticket className="size-5 text-soil-800/60" />
-            </div>
-            <div>
-              <p className="font-semibold">
-                {going.length} going · {spotsLeft} spots left
-              </p>
-              <p className="text-sm text-soil-800/60">
-                Capacity {event.capacity}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        {/* description */}
-        {event.description && (
-          <Card className="p-5">
-            <h2 className="mb-2 font-display text-lg font-extrabold">
-              About this party
-            </h2>
-            <p className="whitespace-pre-line text-soil-800/80">
-              {event.description}
             </p>
-          </Card>
-        )}
+            <h1 className="mt-1 font-display text-[28px] font-extrabold leading-tight tracking-tight lg:text-4xl">
+              {event.title}
+            </h1>
+          </header>
 
-        {/* the experience */}
-        <Card className="space-y-4 p-5">
-          <div>
-            <h2 className="mb-2 flex items-center gap-2 font-display text-lg font-extrabold">
-              {event.event_type === "watch_party" ? (
-                <Tv className="size-5 text-soil-800/40" />
-              ) : event.event_type === "sports_party" ? (
-                <Trophy className="size-5 text-soil-800/40" />
-              ) : event.event_type === "board_game" ? (
-                <Dices className="size-5 text-soil-800/40" />
+          {showInviter && inviter && (
+            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-spud-50 p-4">
+              <Avatar src={inviter.avatar_url} name={inviterName} />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{inviterName} invited you</p>
+                <p className="text-sm text-soil-800/70">
+                  {inviterIsHost
+                    ? `${inviterName} is hosting. Come play!`
+                    : inviterGoing
+                      ? `${inviterName} is going. Come along!`
+                      : "Thought you'd be into this one."}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* phones: the key facts right under the title */}
+          <div className="mt-6 lg:hidden">{facts}</div>
+
+          {/* host */}
+          <Section>
+            <div className="flex items-center gap-3">
+              {isGuest ? (
+                hostAvatar
               ) : (
-                <Gamepad2 className="size-5 text-soil-800/40" />
-              )}{" "}
-              {eventContentCopy(event.event_type).sectionTitle}
-            </h2>
+                <Link href={`/profile/${event.host.username}`}>{hostAvatar}</Link>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">
+                  Hosted by{" "}
+                  {isGuest ? (
+                    hostName
+                  ) : (
+                    <Link href={`/profile/${event.host.username}`} className="hover:underline">
+                      {hostName}
+                    </Link>
+                  )}
+                </p>
+                <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-soil-800/60">
+                  {reviewCount > 0 ? (
+                    <span className="flex items-center gap-1">
+                      <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                      {avgRating.toFixed(1)} · {reviewCount}{" "}
+                      {reviewCount === 1 ? "review" : "reviews"}
+                    </span>
+                  ) : (
+                    <span>New host</span>
+                  )}
+                  {hostedCount > 1 && <span>· {hostedCount} parties hosted</span>}
+                </p>
+              </div>
+            </div>
+            {event.clan && (
+              <Link
+                href={`/clans/${event.clan.slug}`}
+                className="mt-4 flex items-center gap-3 rounded-xl border border-soil-800/10 p-3 transition-colors hover:bg-soil-800/[0.03]"
+              >
+                {event.clan.image_url ? (
+                  <img
+                    src={event.clan.image_url}
+                    alt=""
+                    className="size-10 shrink-0 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-soil-800/5">
+                    <Shield className="size-5 text-soil-800/50" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-soil-800/60">Clan party</p>
+                  <p className="truncate font-semibold">{event.clan.name}</p>
+                </div>
+                <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
+              </Link>
+            )}
+          </Section>
+
+          {event.description && (
+            <Section title="About this party">
+              <p className="whitespace-pre-line leading-relaxed text-soil-800/80">
+                {event.description}
+              </p>
+            </Section>
+          )}
+
+          <Section title={eventContentCopy(event.event_type).sectionTitle}>
             <div className="flex flex-wrap gap-2">
               {event.games.map((g) => (
                 <Badge key={g}>{g}</Badge>
@@ -414,287 +471,264 @@ export default async function EventDetailPage({
                 <Badge key={p}>{p}</Badge>
               ))}
             </div>
-          </div>
-          {event.equipment && (
-            <div>
-              <h3 className="mb-1 flex items-center gap-2 font-semibold">
-                <Wrench className="size-4 text-soil-800/50" />{" "}
-                {event.event_type !== "gaming_party"
-                  ? "Setup"
-                  : "Equipment"}
-              </h3>
-              <p className="text-sm text-soil-800/70">{event.equipment}</p>
-            </div>
-          )}
-          {event.rules && (
-            <div>
-              <h3 className="mb-1 font-semibold">House rules</h3>
-              <p className="text-sm text-soil-800/70">{event.rules}</p>
-            </div>
-          )}
-        </Card>
-
-        {/* host / trust */}
-        <Card className="p-5">
-          <div className="flex items-center gap-3">
-            {isGuest ? (
-              hostAvatar
-            ) : (
-              <Link href={`/profile/${event.host.username}`}>{hostAvatar}</Link>
+            {event.equipment && (
+              <div className="mt-5">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <Wrench className="size-4 text-soil-800/50" />
+                  {event.event_type !== "gaming_party" ? "Setup" : "Equipment"}
+                </h3>
+                <p className="mt-1 text-soil-800/70">{event.equipment}</p>
+              </div>
             )}
-            <div className="flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
-                Hosted by
+            {event.rules && (
+              <div className="mt-5">
+                <h3 className="text-sm font-semibold">House rules</h3>
+                <p className="mt-1 text-soil-800/70">{event.rules}</p>
+              </div>
+            )}
+          </Section>
+
+          <Section title={`Who's going (${going.length})`}>
+            {friendsGoing.length > 0 && (
+              <p className="mb-4 text-sm font-semibold text-sprout-600">
+                {friendsGoing
+                  .map((a) => a.profile.display_name ?? a.profile.username)
+                  .slice(0, 2)
+                  .join(" and ")}
+                {friendsGoing.length > 2 && ` +${friendsGoing.length - 2} more`}{" "}
+                you follow {friendsGoing.length === 1 ? "is" : "are"} going
               </p>
-              {isGuest ? (
-                <p className="font-display font-extrabold">{hostName}</p>
-              ) : (
-                <Link
-                  href={`/profile/${event.host.username}`}
-                  className="font-display font-extrabold"
-                >
-                  {hostName}
-                </Link>
-              )}
-              <div className="flex items-center gap-2 text-sm text-soil-800/60">
-                {reviewCount > 0 ? (
-                  <span className="flex items-center gap-1">
-                    <Star className="size-4 fill-amber-400 text-amber-400" />
-                    {avgRating.toFixed(1)} · {reviewCount}{" "}
-                    {reviewCount === 1 ? "review" : "reviews"}
-                  </span>
-                ) : (
-                  <span>New host</span>
-                )}
-                {hostedCount > 1 && (
-                  <span>
-                    · {hostedCount} parties hosted
+            )}
+            {going.length === 0 ? (
+              <p className="text-soil-800/60">
+                Be the first to join. Someone has to start the party.
+              </p>
+            ) : isGuest ? (
+              <div className="flex items-center">
+                <div className="flex -space-x-2">
+                  {going.slice(0, GUEST_AVATAR_LIMIT).map((a) => (
+                    <Avatar
+                      key={a.id}
+                      src={a.profile.avatar_url}
+                      name={a.profile.display_name ?? a.profile.username}
+                    />
+                  ))}
+                </div>
+                {going.length > GUEST_AVATAR_LIMIT && (
+                  <span className="ml-3 text-sm font-semibold text-soil-800/60">
+                    +{going.length - GUEST_AVATAR_LIMIT} more
                   </span>
                 )}
               </div>
-            </div>
-          </div>
-
-          {event.clan && (
-            <Link
-              href={`/clans/${event.clan.slug}`}
-              className="mt-4 flex items-center gap-3 rounded-2xl bg-cream-100 p-3 transition-colors hover:bg-cream-200"
-            >
-              {event.clan.image_url ? (
-                <img
-                  src={event.clan.image_url}
-                  alt=""
-                  className="size-10 shrink-0 rounded-xl object-cover"
-                />
-              ) : (
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white">
-                  <Shield className="size-5 text-soil-800/50" />
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
-                  Clan party
-                </p>
-                <p className="truncate font-display font-extrabold">
-                  {event.clan.name}
-                </p>
-              </div>
-              <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
-            </Link>
-          )}
-
-          {hostReviews && hostReviews.length > 0 && (
-            <div className="mt-4 space-y-3 border-t border-soil-800/5 pt-4">
-              {(hostReviews as unknown as (Review & { reviewer: Profile })[]).map(
-                (r) => (
-                  <div key={r.id} className="text-sm">
-                    <div className="flex items-center gap-2">
-                      <Avatar
-                        src={r.reviewer?.avatar_url}
-                        name={r.reviewer?.display_name ?? "Player"}
-                        size="sm"
-                      />
-                      <span className="font-semibold">
-                        {r.reviewer?.display_name ?? r.reviewer?.username}
-                      </span>
-                      <span className="flex items-center gap-0.5 text-amber-500">
-                        <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                        {r.rating}
-                      </span>
-                    </div>
-                    {r.comment && (
-                      <p className="mt-1 text-soil-800/70">{r.comment}</p>
-                    )}
-                  </div>
-                )
-              )}
-            </div>
-          )}
-        </Card>
-
-        {/* social proof */}
-        <Card className="p-5">
-          <h2 className="mb-3 font-display text-lg font-extrabold">
-            Who&apos;s going ({going.length})
-          </h2>
-          {friendsGoing.length > 0 && (
-            <p className="mb-3 rounded-xl bg-sprout-100 px-3 py-2 text-sm font-semibold text-sprout-600">
-              {friendsGoing
-                .map((a) => a.profile.display_name ?? a.profile.username)
-                .slice(0, 2)
-                .join(" and ")}
-              {friendsGoing.length > 2 && ` +${friendsGoing.length - 2} more`}{" "}
-              you follow {friendsGoing.length === 1 ? "is" : "are"} going
-            </p>
-          )}
-          {going.length === 0 ? (
-            <p className="text-sm text-soil-800/60">
-              Be the first to join — someone has to start the party.
-            </p>
-          ) : isGuest ? (
-            <div className="flex items-center">
-              <div className="flex -space-x-2">
-                {going.slice(0, GUEST_AVATAR_LIMIT).map((a) => (
-                  <Avatar
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                {going.map((a) => (
+                  <Link
                     key={a.id}
-                    src={a.profile.avatar_url}
-                    name={a.profile.display_name ?? a.profile.username}
-                  />
+                    href={`/profile/${a.profile.username}`}
+                    className="flex w-16 flex-col items-center gap-1 text-center"
+                  >
+                    <Avatar
+                      src={a.profile.avatar_url}
+                      name={a.profile.display_name ?? a.profile.username}
+                    />
+                    <span className="w-full truncate text-xs font-medium text-soil-800/70">
+                      {(a.profile.display_name ?? a.profile.username).split(" ")[0]}
+                    </span>
+                  </Link>
                 ))}
               </div>
-              {going.length > GUEST_AVATAR_LIMIT && (
-                <span className="ml-3 text-sm font-semibold text-soil-800/60">
-                  +{going.length - GUEST_AVATAR_LIMIT} more
-                </span>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-3">
-              {going.map((a) => (
-                <Link
-                  key={a.id}
-                  href={`/profile/${a.profile.username}`}
-                  className="flex w-16 flex-col items-center gap-1 text-center"
-                >
-                  <Avatar
-                    src={a.profile.avatar_url}
-                    name={a.profile.display_name ?? a.profile.username}
-                  />
-                  <span className="w-full truncate text-[11px] font-semibold text-soil-800/70">
-                    {(a.profile.display_name ?? a.profile.username).split(" ")[0]}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </Card>
+            )}
+          </Section>
 
-        {/* the pitch, for people who arrived from a shared link */}
-        {isGuest && (
-          <Card className="space-y-4 p-5">
-            <div>
-              <h2 className="font-display text-lg font-extrabold">
-                New to Spuds?
-              </h2>
-              <p className="mt-1 text-sm text-soil-800/70">
+          {hostReviews && hostReviews.length > 0 && (
+            <Section title={`What guests say about ${hostName.split(" ")[0]}`}>
+              <div className="space-y-4">
+                {(hostReviews as unknown as (Review & { reviewer: Profile })[]).map(
+                  (r) => (
+                    <div key={r.id}>
+                      <div className="flex items-center gap-2 text-sm">
+                        <Avatar
+                          src={r.reviewer?.avatar_url}
+                          name={r.reviewer?.display_name ?? "Player"}
+                          size="sm"
+                        />
+                        <span className="font-semibold">
+                          {r.reviewer?.display_name ?? r.reviewer?.username}
+                        </span>
+                        <span className="flex items-center gap-0.5 text-soil-800/60">
+                          <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                          {r.rating}
+                        </span>
+                      </div>
+                      {r.comment && (
+                        <p className="mt-1.5 text-soil-800/70">{r.comment}</p>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            </Section>
+          )}
+
+          {/* the pitch, for people who arrived from a shared link */}
+          {isGuest && (
+            <Section title="New to Spuds?">
+              <p className="text-soil-800/70">
                 Spuds is how gamers make real-life friends: local parties for
                 video games, tabletop, sports, and watch nights, hosted by players
                 you can check out first.
               </p>
-            </div>
-            {[
-              {
-                icon: MapPin,
-                title: "Parties near you",
-                body: "Game nights, tabletop sessions, game-day hangs, and watch parties in your city, every week.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Hosts you can trust",
-                body: "Every host has a profile and reviews from people who showed up.",
-              },
-              {
-                icon: MessageCircle,
-                title: "Meet the group before you go",
-                body: "RSVP and you're in the party chat, so you know someone when you walk in.",
-              },
-            ].map(({ icon: Icon, title, body }) => (
-              <div key={title} className="flex gap-3">
-                <div className="h-fit rounded-xl bg-soil-800/5 p-2.5">
-                  <Icon className="size-5 text-soil-800/60" />
-                </div>
-                <div>
-                  <p className="font-semibold">{title}</p>
-                  <p className="text-sm text-soil-800/60">{body}</p>
-                </div>
+              <div className="mt-5 space-y-4">
+                {[
+                  {
+                    icon: MapPin,
+                    title: "Parties near you",
+                    body: "Game nights, tabletop sessions, game-day hangs, and watch parties in your city, every week.",
+                  },
+                  {
+                    icon: ShieldCheck,
+                    title: "Hosts you can trust",
+                    body: "Every host has a profile and reviews from people who showed up.",
+                  },
+                  {
+                    icon: MessageCircle,
+                    title: "Meet the group before you go",
+                    body: "RSVP and you're in the party chat, so you know someone when you walk in.",
+                  },
+                ].map(({ icon: Icon, title, body }) => (
+                  <Fact key={title} icon={Icon}>
+                    <p className="font-semibold">{title}</p>
+                    <p className="text-sm text-soil-800/60">{body}</p>
+                  </Fact>
+                ))}
               </div>
-            ))}
-          </Card>
-        )}
+            </Section>
+          )}
 
-        {/* event chat */}
-        {canChat && conversation && (
-          <Link href={`/messages/${conversation.id}`} className="block">
-            <Button variant="outline" className="w-full">
-              <MessageCircle className="size-4" /> Open party chat
-            </Button>
-          </Link>
-        )}
-
-        {!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist") && (
-          <CancelRsvp eventId={event.id} waitlisted={myRsvp === "waitlist"} />
-        )}
-
-        {/* after-party: follow the people you played with */}
-        {showCrew && (
-          <Link href={`/events/${event.id}/crew`} className="block">
-            <Card className="flex items-center gap-3 p-4 hover:ring-2 hover:ring-spud-400">
-              <div className="rounded-xl bg-soil-800/5 p-2.5">
+          {/* after-party: follow the people you played with */}
+          {showCrew && (
+            <Section>
+              <Link
+                href={`/events/${event.id}/crew`}
+                className="flex items-center gap-3 rounded-xl border border-soil-800/10 p-4 transition-colors hover:bg-soil-800/[0.03]"
+              >
                 <Users className="size-5 text-soil-800/60" />
-              </div>
-              <div className="flex-1">
-                <p className="font-semibold">Who did you play with?</p>
-                <p className="text-xs text-soil-800/50">
-                  Follow the crew so you can find them next time
-                </p>
-              </div>
-              <ChevronRight className="size-5 text-soil-800/40" />
-            </Card>
-          </Link>
-        )}
+                <div className="flex-1">
+                  <p className="font-semibold">Who did you play with?</p>
+                  <p className="text-sm text-soil-800/60">
+                    Follow the crew so you can find them next time
+                  </p>
+                </div>
+                <ChevronRight className="size-5 text-soil-800/40" />
+              </Link>
+            </Section>
+          )}
 
-        {/* review after the event */}
-        {canReview && (
-          <div id="review" className="scroll-mt-4">
-            <ReviewForm
-              eventId={event.id}
-              hostId={event.host_id}
-              hostName={hostName}
-            />
+          {/* review after the event */}
+          {canReview && (
+            <Section>
+              <div id="review" className="scroll-mt-4">
+                <ReviewForm
+                  eventId={event.id}
+                  hostId={event.host_id}
+                  hostName={hostName}
+                />
+              </div>
+            </Section>
+          )}
+
+          {(canChat && conversation) ||
+          (!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist")) ? (
+            <Section>
+              <div className="space-y-2">
+                {canChat && conversation && (
+                  <Link href={`/messages/${conversation.id}`} className="block">
+                    <Button variant="outline" className="w-full">
+                      <MessageCircle className="size-4" /> Open party chat
+                    </Button>
+                  </Link>
+                )}
+                {!isHost &&
+                  !isPast &&
+                  (myRsvp === "going" || myRsvp === "waitlist") && (
+                    <CancelRsvp eventId={event.id} waitlisted={myRsvp === "waitlist"} />
+                  )}
+              </div>
+            </Section>
+          ) : null}
+        </div>
+
+        {/* wide screens: a booking box that stays in view */}
+        <aside className="lg:pt-8">
+          <div className="lg:sticky lg:top-[calc(var(--top-nav-h)+1.5rem)] lg:space-y-5 lg:rounded-card lg:border lg:border-soil-800/10 lg:bg-surface lg:p-6 lg:shadow-lg lg:shadow-soil-800/5">
+            <div className="hidden lg:block">
+              <p className="font-display text-2xl font-extrabold">
+                {formatPrice(event.price)}
+              </p>
+              <p className="text-sm text-soil-800/60">{spotsLine}</p>
+            </div>
+            <div className="hidden lg:block">{facts}</div>
+            {goingFaces && <div className="hidden lg:block">{goingFaces}</div>}
+            {isGuest ? (
+              <GuestJoinPanel
+                eventId={event.id}
+                from={inviter?.username ?? null}
+                spotsLeft={spotsLeft}
+                isPast={isPast}
+              />
+            ) : (
+              <RsvpPanel
+                eventId={event.id}
+                myStatus={myRsvp}
+                spotsLeft={spotsLeft}
+                waitlistPosition={waitlistPosition}
+                isHost={isHost}
+                isPast={isPast}
+                autoOpen={
+                  join === "1" && myRsvp !== "going" && myRsvp !== "waitlist"
+                }
+              />
+            )}
           </div>
-        )}
+        </aside>
       </div>
+    </div>
+  );
+}
 
-      {isGuest ? (
-        <GuestJoinPanel
-          eventId={event.id}
-          from={inviter?.username ?? null}
-          spotsLeft={spotsLeft}
-          isPast={isPast}
-        />
-      ) : (
-        <RsvpPanel
-          eventId={event.id}
-          myStatus={myRsvp}
-          spotsLeft={spotsLeft}
-          waitlistPosition={waitlistPosition}
-          isHost={isHost}
-          isPast={isPast}
-          autoOpen={
-            join === "1" && myRsvp !== "going" && myRsvp !== "waitlist"
-          }
-        />
+/** A page section: a rule above, a title, then content. No card. */
+function Section({
+  title,
+  children,
+}: {
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-8 border-t border-soil-800/10 pt-8">
+      {title && (
+        <h2 className="mb-4 font-display text-xl font-bold tracking-tight">
+          {title}
+        </h2>
       )}
+      {children}
+    </section>
+  );
+}
+
+/** An icon beside a couple of lines of text. */
+function Fact({
+  icon: Icon,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex gap-3">
+      <Icon className="mt-0.5 size-5 shrink-0 text-soil-800/60" />
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

@@ -21,7 +21,7 @@ function SignupForm() {
     <Card className="w-full max-w-sm p-8">
       <Link
         href="/"
-        className="font-display text-3xl font-black text-spud-400"
+        className="font-display text-3xl font-extrabold text-spud-400"
       >
         Spuds
       </Link>

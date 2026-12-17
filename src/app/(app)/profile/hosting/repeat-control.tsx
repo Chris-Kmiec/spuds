@@ -45,7 +45,7 @@ export function RepeatControl({
   }
 
   return (
-    <div className="space-y-2 border-t border-soil-800/5 pt-3">
+    <div className="space-y-2">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
         <Repeat className="size-4 text-soil-800/50" />
         {value ? describeRepeat(value, startTime, timezone) : "Doesn't repeat"}

@@ -62,7 +62,7 @@ export default async function ConversationPage({
       <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b border-soil-800/5 bg-cream-50/95 px-4 py-3 backdrop-blur">
         <Link
           href="/messages"
-          className="rounded-full bg-white p-2 shadow-sm"
+          className="rounded-full bg-surface p-2 shadow-sm"
           aria-label="Back to messages"
         >
           <ArrowLeft className="size-5" />

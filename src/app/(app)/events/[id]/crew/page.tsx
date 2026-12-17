@@ -48,13 +48,13 @@ export default async function PartyCrewPage({
     <header className="flex items-center gap-3 pt-2">
       <Link
         href={`/events/${id}`}
-        className="rounded-full bg-white p-2 shadow-sm"
+        className="rounded-full bg-surface p-2 shadow-sm"
         aria-label="Back to the party"
       >
         <ArrowLeft className="size-5" />
       </Link>
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-black">
+        <h1 className="font-display text-2xl font-extrabold">
           Who did you play with?
         </h1>
         <p className="truncate text-sm text-soil-800/60">

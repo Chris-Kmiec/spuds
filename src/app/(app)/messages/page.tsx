@@ -86,7 +86,7 @@ export default async function MessagesPage() {
   return (
     <div className="space-y-4">
       <header className="pt-2">
-        <h1 className="font-display text-3xl font-black">Messages</h1>
+        <h1 className="font-display text-3xl font-extrabold">Messages</h1>
         <p className="text-soil-800/60">
           Party chats open automatically when you RSVP.
         </p>

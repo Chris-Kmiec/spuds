@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Nunito } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const nunito = Nunito({
+// Headings: a geometric sans with some warmth; Inter for everything else.
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-nunito",
-  weight: ["600", "700", "800", "900"],
+  variable: "--font-jakarta",
+  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -31,7 +32,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#D6335A",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fffbf2" },
+    { media: "(prefers-color-scheme: dark)", color: "#141012" },
+  ],
   width: "device-width",
   initialScale: 1,
   // Without this, iOS reports every env(safe-area-inset-*) as 0, so the
@@ -44,7 +48,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${nunito.variable} antialiased`}>
+      <body className={`${inter.variable} ${jakarta.variable} antialiased`}>
         {children}
       </body>
     </html>
