@@ -21,8 +21,8 @@ can pick up cold. Last updated: 2026-12-08.
 | --- | --- |
 | Auth | Email/password **+ Discord OAuth**. Email confirmation is OFF (instant signup). |
 | Onboarding | 5-step gaming identity → games, platforms, play style, availability, location |
-| Discover | Personalized feed, search, Weekdays/Weekends + party-type filters, distance |
-| Map view | Mapbox, type-specific pins (gamepad / dice / TV / trophy), Zillow-style bottom sheet |
+| Discover | Map-first (redesigned 2026-12-17, modelled on Zillow's app): full-screen map, a fixed search band (search, bell, Weekdays/Weekends + party-type chips), and the list in a bottom sheet that snaps peek / half / full (drag or tap the handle). The list follows the map — "N parties in this area" — with a "For you" rail (featured + your games) on top. Tapping a pin drops the sheet and shows that party's card. Wide screens get a left list panel instead of the sheet. `discover-explorer.tsx`; snap/viewport maths in `lib/discover-sheet.ts` |
+| Map pins | Mapbox, type-specific pins (gamepad / dice / TV / trophy). On previews the map stays blank (token is restricted to getspuds.com) and the list shows every party |
 | Parties | Detail page, RSVP with guests + message, capacity-aware waitlist |
 | Sharing | **Party pages are public** (no account needed), rich Discord/iMessage previews (`lib/party-preview.tsx`), Share button; sign-up/Discord/onboarding all return to the party with the RSVP sheet open. Publishing lands hosts on `/events/:id/share` (preview card + ready-to-paste invite); "Invite people" brings them back |
 | Waitlist | **Auto-promotion** when a spot frees up, and when a host raises capacity |

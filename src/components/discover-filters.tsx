@@ -7,7 +7,8 @@ import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-export function DiscoverFilters() {
+/** Search box and filter chips. `trailing` sits beside the search box. */
+export function DiscoverFilters({ trailing }: { trailing?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -34,14 +35,19 @@ export function DiscoverFilters() {
 
   return (
     <div className="space-y-3">
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-soil-800/40" />
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search parties, games…"
-          className="pl-11"
-        />
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-soil-800/40" />
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search parties, games…"
+            aria-label="Search parties"
+            className="pl-11"
+          />
+        </div>
+        {trailing}
       </div>
 
       <div className="scroll-rail flex gap-2 overflow-x-auto pb-1">

@@ -112,7 +112,10 @@ test.describe("core loop", () => {
   });
 
   test("discover shows parties and filters them", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: /Hey / })).toBeVisible();
+    // The list sheet's header counts what's on the map.
+    await expect(
+      page.getByRole("heading", { level: 1, name: /\d+ part(y|ies)/ })
+    ).toBeVisible();
 
     // Price must not appear while browsing — only on the party page.
     const feed = page.locator("main");
@@ -120,7 +123,9 @@ test.describe("core loop", () => {
 
     await page.getByRole("button", { name: "Tabletop games" }).click();
     await page.waitForURL(/type=board_game/);
-    await expect(page.locator("main")).toContainText(/part(y|ies) found/);
+    await expect(page.locator("main")).toContainText(
+      /part(y|ies) (found|in this area)/
+    );
   });
 
   test("party page shows venue-local time with a zone label", async ({
@@ -167,12 +172,16 @@ test.describe("core loop", () => {
     expect(preview.headers()["content-type"]).toBe("image/png");
   });
 
-  test("map view renders pins", async ({ page }) => {
-    await page.goto("/discover?view=map");
-    await expect(page.locator("main")).toContainText(/part(y|ies) on the map/);
+  test("discover shows the map and the list together", async ({ page }) => {
+    await page.goto("/discover");
     await expect(page.locator(".spuds-marker").first()).toBeVisible({
       timeout: 20_000,
     });
+    // Once the map is up, the list follows it.
+    await expect(
+      page.getByRole("heading", { level: 1, name: /in this area/ })
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('main a[href^="/events/"]').first()).toBeVisible();
   });
 
   test("messages list opens a party chat", async ({ page }) => {

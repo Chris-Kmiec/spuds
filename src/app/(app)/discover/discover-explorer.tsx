@@ -1,0 +1,422 @@
+"use client";
+
+import { EventCard, type EventCardData } from "@/components/event-card";
+import { PartiesMap } from "@/components/parties-map";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { EVENT_TYPE_LABELS } from "@/lib/constants";
+import {
+  partiesInView,
+  settleSnap,
+  snapHeights,
+  tapSnap,
+  type Bounds,
+  type Snap,
+} from "@/lib/discover-sheet";
+import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
+import { CalendarDays, MapPin, Users, X } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+
+const DESKTOP = "(min-width: 768px)";
+
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(DESKTOP);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
+}
+
+type Viewer = { latitude: number | null; longitude: number | null } | null;
+
+/**
+ * Discover, map-first: the map fills the screen, a search band sits on top,
+ * and the party list lives in a bottom sheet you drag between peek (map),
+ * half, and full (list). The list follows the map: pan or zoom and it shows
+ * what's in view. On wide screens the sheet becomes a side panel.
+ */
+export function DiscoverExplorer({
+  parties,
+  forYouIds,
+  viewer,
+  center,
+  token,
+  filtering,
+  greeting,
+  initialSnap = "half",
+  topBar,
+  footnote,
+}: {
+  parties: EventCardData[];
+  forYouIds: string[];
+  viewer: Viewer;
+  center: { lat: number; lng: number };
+  token: string | null;
+  filtering: boolean;
+  greeting: string | null;
+  initialSnap?: Snap;
+  topBar: React.ReactNode;
+  footnote?: React.ReactNode;
+}) {
+  const isDesktop = useIsDesktop();
+  const areaRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const [areaHeight, setAreaHeight] = useState(0);
+  const [topHeight, setTopHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const area = areaRef.current;
+    const top = topRef.current;
+    if (!area || !top) return;
+    const measure = () => {
+      setAreaHeight(area.clientHeight);
+      setTopHeight(top.offsetHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(area);
+    ro.observe(top);
+    return () => ro.disconnect();
+  }, []);
+
+  const heights = useMemo(
+    () => snapHeights(areaHeight, topHeight),
+    [areaHeight, topHeight],
+  );
+  const [snap, setSnap] = useState<Snap>(initialSnap);
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+  const measured = areaHeight > 0;
+  const sheetHeight = dragHeight ?? heights[snap];
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [bounds, setBounds] = useState<Bounds | null>(null);
+
+  const mapParties = useMemo(
+    () =>
+      parties.map((p) => ({
+        id: p.id,
+        title: p.title,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        event_type: p.event_type,
+      })),
+    [parties],
+  );
+  const visible = useMemo(() => partiesInView(parties, bounds), [parties, bounds]);
+  const forYou = useMemo(() => {
+    const ids = new Set(forYouIds);
+    return visible.filter((p) => ids.has(p.id));
+  }, [visible, forYouIds]);
+  const selected = parties.find((p) => p.id === selectedId) ?? null;
+
+  // Filters can drop the selected party.
+  useEffect(() => {
+    if (selectedId && !parties.some((p) => p.id === selectedId))
+      setSelectedId(null);
+  }, [parties, selectedId]);
+
+  const onSelect = useCallback((id: string | null) => {
+    setSelectedId(id);
+    if (id) setSnap("peek"); // get the list out of the way, like Zillow
+  }, []);
+
+  // ---- dragging the sheet by its handle ----
+  const drag = useRef<{
+    startY: number;
+    startHeight: number;
+    lastY: number;
+    lastT: number;
+    velocity: number;
+    moved: boolean;
+  } | null>(null);
+
+  function onPointerDown(e: React.PointerEvent) {
+    if (isDesktop) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = {
+      startY: e.clientY,
+      startHeight: heights[snap],
+      lastY: e.clientY,
+      lastT: e.timeStamp,
+      velocity: 0,
+      moved: false,
+    };
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d) return;
+    const dy = d.startY - e.clientY;
+    if (Math.abs(dy) > 4) d.moved = true;
+    const dt = Math.max(1, e.timeStamp - d.lastT);
+    d.velocity = (d.lastY - e.clientY) / dt;
+    d.lastY = e.clientY;
+    d.lastT = e.timeStamp;
+    if (d.moved)
+      setDragHeight(
+        Math.min(heights.full, Math.max(heights.peek, d.startHeight + dy)),
+      );
+  }
+
+  function onPointerUp() {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    const next = d.moved
+      ? settleSnap(dragHeight ?? d.startHeight, d.velocity, heights)
+      : tapSnap(snap);
+    setDragHeight(null);
+    setSnap(next);
+    if (next !== "peek") setSelectedId(null);
+  }
+
+  function onHandleKey(e: React.KeyboardEvent) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setSnap(tapSnap(snap));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSnap(snap === "peek" ? "half" : "full");
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSnap(snap === "full" ? "half" : "peek");
+    }
+  }
+
+  const count = visible.length;
+  const where = bounds ? "in this area" : filtering ? "found" : "coming up";
+  const title = `${count} ${count === 1 ? "party" : "parties"} ${where}`;
+
+  const list = (
+    <div className="space-y-5 px-4 pb-6">
+      {forYou.length > 0 && !filtering && (
+        <section>
+          <h2 className="mb-3 font-display text-lg font-extrabold">For you</h2>
+          <div className="scroll-rail -mx-4 flex gap-3 overflow-x-auto px-4 pb-2">
+            {forYou.map((e) => (
+              <EventCard key={e.id} event={e} viewer={viewer} layout="rail" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {count === 0 ? (
+        <Card className="p-8 text-center text-soil-800/60">
+          <div className="text-3xl">🥔</div>
+          <p className="mt-2 font-semibold">
+            {bounds ? "No parties in this area yet." : "No parties match — yet."}
+          </p>
+          <p className="mt-1 text-sm">
+            {bounds ? "Zoom out to see more, or " : "Try different filters, or "}
+            <Link href="/create" className="font-semibold text-spud-500">
+              host one yourself
+            </Link>
+            .
+          </p>
+        </Card>
+      ) : (
+        <section className="space-y-4">
+          {forYou.length > 0 && !filtering && (
+            <h2 className="font-display text-lg font-extrabold">All upcoming</h2>
+          )}
+          {visible.map((e) => (
+            <EventCard key={e.id} event={e} viewer={viewer} />
+          ))}
+        </section>
+      )}
+      {footnote}
+    </div>
+  );
+
+  return (
+    <div
+      ref={areaRef}
+      className="above-nav fixed inset-x-0 top-0 overflow-hidden bg-cream-100"
+    >
+      {/* the map starts below the search band, so pins never hide behind it */}
+      <div
+        className={cn(
+          "absolute bottom-0 right-0",
+          isDesktop ? "left-[26rem]" : "left-0",
+        )}
+        style={{ top: topHeight }}
+      >
+        <PartiesMap
+          parties={mapParties}
+          center={center}
+          token={token}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          onViewChange={setBounds}
+          bottomInset={isDesktop ? 0 : Math.min(heights[snap], heights.half)}
+          className="size-full"
+        />
+      </div>
+
+      {/* search band */}
+      <div
+        ref={topRef}
+        className="absolute inset-x-0 top-0 z-30 border-b border-soil-800/5 bg-cream-50/95 px-4 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-sm shadow-soil-800/5 backdrop-blur"
+      >
+        <div className="mx-auto max-w-xl md:max-w-none">{topBar}</div>
+      </div>
+
+      {/* the list: bottom sheet on phones, side panel on wide screens */}
+      {isDesktop ? (
+        <aside
+          className="absolute bottom-0 left-0 z-20 flex w-[26rem] flex-col border-r border-soil-800/5 bg-cream-50"
+          style={{ top: topHeight }}
+        >
+          <div className="px-4 pb-3 pt-4">
+            <h1 className="font-display text-lg font-extrabold">{title}</h1>
+            {greeting && (
+              <p className="text-xs text-soil-800/50">{greeting}</p>
+            )}
+          </div>
+          <div className="flex-1 overflow-y-auto overscroll-contain">{list}</div>
+        </aside>
+      ) : (
+        <section
+          aria-label="Parties"
+          className={cn(
+            "absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-xl flex-col rounded-t-card bg-cream-50 shadow-[0_-4px_24px_rgba(39,39,39,0.12)]",
+            dragHeight === null && "transition-[height] duration-300 ease-out",
+          )}
+          style={{ height: measured ? sheetHeight : "50%" }}
+        >
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={
+              snap === "full" ? "Show the map" : "Show more of the list"
+            }
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onKeyDown={onHandleKey}
+            className="shrink-0 cursor-grab touch-none select-none px-4 pb-3 pt-2 active:cursor-grabbing"
+          >
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-soil-800/15" />
+            <h1 className="font-display text-lg font-extrabold">{title}</h1>
+            {greeting && (
+              <p className="text-xs text-soil-800/50">{greeting}</p>
+            )}
+          </div>
+          <div
+            className={cn(
+              "flex-1 overscroll-contain",
+              snap === "peek" && dragHeight === null
+                ? "overflow-hidden"
+                : "overflow-y-auto",
+            )}
+          >
+            {list}
+          </div>
+        </section>
+      )}
+
+      {/* the tapped pin's party */}
+      {selected && (
+        <div
+          className={cn(
+            "absolute z-20 animate-[spuds-sheet_.18s_ease-out]",
+            isDesktop
+              ? "bottom-4 left-[27rem] right-4 max-w-md"
+              : "inset-x-2 mx-auto max-w-xl",
+          )}
+          style={isDesktop ? undefined : { bottom: sheetHeight + 8 }}
+        >
+          <SelectedParty party={selected} onClose={() => setSelectedId(null)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SelectedParty({
+  party,
+  onClose,
+}: {
+  party: EventCardData;
+  onClose: () => void;
+}) {
+  const hostName = party.host.display_name ?? party.host.username;
+  const spotsLeft = Math.max(0, party.capacity - party.going);
+  return (
+    <Card className="relative overflow-hidden shadow-lg shadow-soil-800/15">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute right-2 top-2 z-10 rounded-full bg-white/90 p-1.5 text-soil-800/60 shadow-sm backdrop-blur transition-colors hover:text-soil-800"
+      >
+        <X className="size-4" />
+      </button>
+      <Link href={`/events/${party.id}`} className="flex gap-3 p-3">
+        <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-cream-200">
+          {party.image_url && (
+            <Image
+              src={party.image_url}
+              alt=""
+              fill
+              sizes="96px"
+              className="object-cover"
+            />
+          )}
+        </div>
+        <div className="min-w-0 flex-1 pr-6">
+          <Badge>{EVENT_TYPE_LABELS[party.event_type] ?? "Party"}</Badge>
+          <h3 className="mt-1 line-clamp-2 font-display text-base font-extrabold leading-snug">
+            {party.title}
+          </h3>
+          <div className="mt-1 space-y-0.5 text-xs text-soil-800/70">
+            <div className="flex items-center gap-1.5">
+              <CalendarDays className="size-3.5 shrink-0 text-soil-800/40" />
+              {formatEventDate(party.start_time, party.timezone)} ·{" "}
+              {formatEventTime(party.start_time, party.timezone)}
+            </div>
+            {(party.location_name || party.area) && (
+              <div className="flex items-center gap-1.5">
+                <MapPin className="size-3.5 shrink-0 text-soil-800/40" />
+                <span className="truncate">
+                  {party.location_name ?? party.area}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-soil-800/5 pt-2">
+            <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-soil-800/70">
+              <Avatar src={party.host.avatar_url} name={hostName} size="sm" />
+              <span className="truncate">{hostName}</span>
+            </span>
+            <span
+              className={cn(
+                "flex shrink-0 items-center gap-1 text-xs font-bold",
+                spotsLeft <= 2 ? "text-soil-800" : "text-sprout-600",
+              )}
+            >
+              <Users className="size-3.5" />
+              {party.going}/{party.capacity}
+            </span>
+          </div>
+        </div>
+      </Link>
+    </Card>
+  );
+}
