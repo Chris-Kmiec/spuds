@@ -62,6 +62,28 @@ test.describe("signed out", () => {
     );
   });
 
+  test("a shared link says who invited you", async ({ page }) => {
+    // Petey (potato_petey) hosts the demo Smash party.
+    await page.goto(`/events/${SMASH}?from=potato_petey`);
+    const main = page.locator("main");
+    await expect(main).toContainText("invited you");
+    await expect(main).toContainText("is hosting");
+    await expect(
+      page.locator('meta[property="og:title"]').first()
+    ).toHaveAttribute("content", /invited you to Smash Ultimate Weekly/);
+
+    // Signing up to join keeps the inviter.
+    const join = page.getByRole("link", { name: /Join this party|Join the waitlist/ });
+    await expect(join).toHaveAttribute(
+      "href",
+      `/signup?next=${encodeURIComponent(`/events/${SMASH}?join=1&from=potato_petey`)}`
+    );
+
+    // A made-up name shows nothing.
+    await page.goto(`/events/${SMASH}?from=nobody_here_123`);
+    await expect(page.locator("main")).not.toContainText("invited you");
+  });
+
   test("a party link unfurls into a rich preview", async ({ page }) => {
     await page.goto(`/events/${SMASH}`);
     const meta = (key: string) =>

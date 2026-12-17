@@ -33,6 +33,23 @@ export const loadParty = cache(async (id: string) => {
   return (data as unknown as PartyWithPeople | null) ?? null;
 });
 
+/** Who shared the link (the `?from=` username), for "Dana invited you". */
+export const loadInviter = cache(async (username: string | null) => {
+  if (!username) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, username, display_name, avatar_url")
+    .eq("username", username)
+    .maybeSingle();
+  return (
+    (data as Pick<
+      Profile,
+      "id" | "username" | "display_name" | "avatar_url"
+    > | null) ?? null
+  );
+});
+
 /**
  * The one-line pitch a link preview shows under the title, e.g.
  * "Sat, Oct 4 · 6:00 PM CDT · Chicago, IL · 3 spots left · Hosted by Petey".

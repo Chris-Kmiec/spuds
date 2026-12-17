@@ -7,6 +7,8 @@ import {
   formatPrice,
   initials,
   invitePitch,
+  inviterUsername,
+  partyInvitePath,
   safeNext,
   timeZoneLabel,
   utcToZonedFields,
@@ -187,5 +189,21 @@ describe("invitePitch", () => {
   it("matches the urgency to the spots left", () => {
     expect(invitePitch({ ...party, going: 31 })).toContain("1 spot left");
     expect(invitePitch({ ...party, going: 32 })).toContain("waitlist is open");
+  });
+});
+
+describe("invite links", () => {
+  it("carries the sharer's username", () => {
+    expect(partyInvitePath("abc", "dana")).toBe("/events/abc?from=dana");
+    expect(partyInvitePath("abc", null)).toBe("/events/abc");
+  });
+
+  it("only trusts well-formed usernames", () => {
+    expect(inviterUsername("dana_99")).toBe("dana_99");
+    expect(inviterUsername(["dana", "x"])).toBe("dana");
+    expect(inviterUsername(undefined)).toBeNull();
+    expect(inviterUsername("Dana")).toBeNull();
+    expect(inviterUsername("a<b>")).toBeNull();
+    expect(inviterUsername("x".repeat(30))).toBeNull();
   });
 });

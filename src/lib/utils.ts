@@ -188,3 +188,19 @@ export function initials(name: string) {
     .join("")
     .toUpperCase();
 }
+
+/**
+ * A party link that remembers who shared it ("Dana invited you"). Usernames
+ * are public, so nothing private rides along.
+ */
+export function partyInvitePath(eventId: string, username?: string | null) {
+  return username
+    ? `/events/${eventId}?from=${encodeURIComponent(username)}`
+    : `/events/${eventId}`;
+}
+
+/** The `from` param, if it's a well-formed username ([a-z0-9_], 3–24). */
+export function inviterUsername(from: string | string[] | undefined) {
+  const value = Array.isArray(from) ? from[0] : from;
+  return value && /^[a-z0-9_]{3,24}$/.test(value) ? value : null;
+}

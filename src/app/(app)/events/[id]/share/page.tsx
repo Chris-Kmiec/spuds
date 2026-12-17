@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import { invitePitch } from "@/lib/utils";
+import { invitePitch, partyInvitePath } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -25,7 +25,7 @@ export default async function SharePartyPage({
 }) {
   const { id } = await params;
   const query = await searchParams;
-  const { userId } = await getCurrentProfile();
+  const { userId, profile } = await getCurrentProfile();
 
   const supabase = await createClient();
   const { data: party } = await supabase
@@ -97,7 +97,7 @@ export default async function SharePartyPage({
       <SharePanel
         title={party.title}
         pitch={invitePitch({ ...party, going }, isHost ? "host" : "guest")}
-        url={`${origin}/events/${id}`}
+        url={`${origin}${partyInvitePath(id, profile?.username)}`}
       />
 
       <Link href={`/events/${id}`} className="block">

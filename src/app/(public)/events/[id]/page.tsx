@@ -1,5 +1,5 @@
 import { GuestJoinPanel } from "./guest-join-panel";
-import { describeParty, loadParty } from "./load-party";
+import { describeParty, loadInviter, loadParty } from "./load-party";
 import { CancelRsvp } from "./cancel-rsvp";
 import { RsvpPanel } from "./rsvp-panel";
 import { ReviewForm } from "./review-form";
@@ -18,6 +18,8 @@ import {
   formatEventDate,
   formatEventTime,
   formatPrice,
+  inviterUsername,
+  partyInvitePath,
   timeZoneLabel,
 } from "@/lib/utils";
 import {
@@ -47,25 +49,36 @@ import { isCheckInOpen } from "@/lib/attendance";
 import { partyCrew } from "@/lib/crew";
 import { notFound, redirect } from "next/navigation";
 
-type Params = { params: Promise<{ id: string }> };
+type Params = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ join?: string; from?: string }>;
+};
 
 /** What Discord, iMessage and friends show when a party link is pasted. */
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Params): Promise<Metadata> {
   const event = await loadParty((await params).id);
   if (!event) return { title: "Party not found" };
 
+  const inviter = await loadInviter(inviterUsername((await searchParams).from));
   const description = describeParty(event);
+  // "Dana invited you to Smash Night" reads warmer in a group chat.
+  const shareTitle = inviter
+    ? `${inviter.display_name ?? inviter.username} invited you to ${event.title}`
+    : event.title;
   return {
     title: event.title,
     description,
     openGraph: {
-      title: event.title,
+      title: shareTitle,
       description,
       type: "website",
       siteName: "Spuds",
       url: `/events/${event.id}`,
     },
-    twitter: { card: "summary_large_image", title: event.title, description },
+    twitter: { card: "summary_large_image", title: shareTitle, description },
   };
 }
 
@@ -75,16 +88,22 @@ const GUEST_AVATAR_LIMIT = 8;
 export default async function EventDetailPage({
   params,
   searchParams,
-}: Params & { searchParams: Promise<{ join?: string }> }) {
+}: Params) {
   const { id } = await params;
-  const { join } = await searchParams;
+  const { join, from } = await searchParams;
   const supabase = await createClient();
   const { profile: viewer } = await getCurrentProfile();
 
   // Signed in from a shared link but never finished setup: do that first,
   // then come straight back.
   if (viewer && !viewer.onboarded) {
-    redirect(`/onboarding?next=${encodeURIComponent(`/events/${id}`)}`);
+    const back = new URLSearchParams();
+    if (join) back.set("join", join);
+    if (inviterUsername(from)) back.set("from", inviterUsername(from)!);
+    const query = back.toString();
+    redirect(
+      `/onboarding?next=${encodeURIComponent(`/events/${id}${query ? `?${query}` : ""}`)}`
+    );
   }
 
   const event = await loadParty(id);
@@ -106,6 +125,24 @@ export default async function EventDetailPage({
       ? waitlist.findIndex((a) => a.user_id === viewer?.id) + 1
       : null;
   const isHost = viewer?.id === event.host_id;
+  // Who shared the link. Shown to anyone it might still persuade: not the
+  // sharer themselves, and not people already going.
+  const inviter = await loadInviter(inviterUsername(from));
+  const showInviter =
+    inviter &&
+    inviter.id !== viewer?.id &&
+    !isHost &&
+    myRsvp !== "going" &&
+    myRsvp !== "waitlist";
+  const inviterName = inviter
+    ? (inviter.display_name ?? inviter.username)
+    : "";
+  const inviterIsHost = inviter?.id === event.host_id;
+  const inviterGoing =
+    !!inviter &&
+    event.attendees.some(
+      (a) => a.user_id === inviter.id && a.status === "going"
+    );
   const isPast =
     event.status === "completed" ||
     new Date(event.end_time ?? event.start_time) < new Date();
@@ -226,7 +263,10 @@ export default async function EventDetailPage({
               </Link>
             )}
           {!isPast && (
-            <ShareButton path={`/events/${event.id}`} title={event.title} />
+            <ShareButton
+              path={partyInvitePath(event.id, viewer?.username)}
+              title={event.title}
+            />
           )}
         </div>
         <div className="absolute bottom-4 left-4 right-4">
@@ -251,6 +291,24 @@ export default async function EventDetailPage({
       </div>
 
       <div className="space-y-4 px-4 pt-4">
+        {showInviter && inviter && (
+          <Card className="flex items-center gap-3 p-4">
+            <Avatar src={inviter.avatar_url} name={inviterName} />
+            <div className="min-w-0 flex-1">
+              <p className="font-display font-extrabold">
+                {inviterName} invited you
+              </p>
+              <p className="text-sm text-soil-800/60">
+                {inviterIsHost
+                  ? `${inviterName} is hosting. Come play!`
+                  : inviterGoing
+                    ? `${inviterName} is going. Come along!`
+                    : "Thought you'd be into this one."}
+              </p>
+            </div>
+          </Card>
+        )}
+
         {/* when & where */}
         <Card className="space-y-3 p-5">
           <div className="flex items-center gap-3">
@@ -617,6 +675,7 @@ export default async function EventDetailPage({
       {isGuest ? (
         <GuestJoinPanel
           eventId={event.id}
+          from={inviter?.username ?? null}
           spotsLeft={spotsLeft}
           isPast={isPast}
         />

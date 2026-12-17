@@ -8,15 +8,20 @@ import Link from "next/link";
  */
 export function GuestJoinPanel({
   eventId,
+  from,
   spotsLeft,
   isPast,
 }: {
   eventId: string;
+  /** Who shared the link, kept through sign-up so the banner stays. */
+  from: string | null;
   spotsLeft: number;
   isPast: boolean;
 }) {
   const next = encodeURIComponent(
-    isPast ? "/discover" : `/events/${eventId}?join=1`
+    isPast
+      ? "/discover"
+      : `/events/${eventId}?join=1${from ? `&from=${encodeURIComponent(from)}` : ""}`
   );
 
   return (
