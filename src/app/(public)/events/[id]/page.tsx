@@ -1,5 +1,6 @@
 import { GuestJoinPanel } from "./guest-join-panel";
 import { describeParty, loadParty } from "./load-party";
+import { CancelRsvp } from "./cancel-rsvp";
 import { RsvpPanel } from "./rsvp-panel";
 import { ReviewForm } from "./review-form";
 import { ViewTracker } from "./view-tracker";
@@ -577,6 +578,10 @@ export default async function EventDetailPage({
               <MessageCircle className="size-4" /> Open party chat
             </Button>
           </Link>
+        )}
+
+        {!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist") && (
+          <CancelRsvp eventId={event.id} waitlisted={myRsvp === "waitlist"} />
         )}
 
         {/* after-party: follow the people you played with */}
