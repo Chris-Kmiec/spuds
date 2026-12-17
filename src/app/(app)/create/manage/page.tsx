@@ -1,4 +1,5 @@
 import { CancelEventButton } from "./cancel-button";
+import { CheckInList } from "./check-in-list";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,8 +13,9 @@ import {
   rsvpCount,
   rsvpRate,
 } from "@/lib/host-analytics";
-import { formatEventDate, formatEventTime } from "@/lib/utils";
-import { ArrowLeft, Eye, Pencil, Star } from "lucide-react";
+import { attendanceStats, isCheckInOpen } from "@/lib/attendance";
+import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
+import { ArrowLeft, Check, Eye, Pencil, Star } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Host dashboard" };
@@ -56,6 +58,7 @@ export default async function HostDashboardPage() {
     ]),
   );
   const totals = hostAnalytics(events, views);
+  const attendance = attendanceStats(events);
 
   const avgRating = Number(stats?.avg_rating ?? 0);
   const reviewCount = Number(stats?.review_count ?? 0);
@@ -91,11 +94,12 @@ export default async function HostDashboardPage() {
           hint={`${totals.rsvps} RSVPs across ${events.length} ${events.length === 1 ? "party" : "parties"}`}
         />
         <StatCard
-          label="Rating"
-          value={
-            reviewCount > 0
-              ? `${avgRating.toFixed(1)} ★ (${reviewCount})`
-              : "No reviews yet"
+          label="Attendance"
+          value={formatPercent(attendance.rate)}
+          hint={
+            attendance.rate !== null
+              ? `${attendance.showedUp} of ${attendance.expected} guests showed up`
+              : "Check guests in at your parties to track this"
           }
         />
         <StatCard
@@ -105,6 +109,15 @@ export default async function HostDashboardPage() {
             totals.guests > 0
               ? `${totals.repeatGuests} of ${totals.guests} came back for another party`
               : "Guests who come to 2+ of your parties"
+          }
+        />
+        <StatCard
+          label="Rating"
+          className="col-span-2"
+          value={
+            reviewCount > 0
+              ? `${avgRating.toFixed(1)} ★ (${reviewCount})`
+              : "No reviews yet"
           }
         />
       </div>
@@ -132,13 +145,15 @@ function StatCard({
   label,
   value,
   hint,
+  className,
 }: {
   label: string;
   value: string;
   hint?: string;
+  className?: string;
 }) {
   return (
-    <Card className="p-4">
+    <Card className={cn("p-4", className)}>
       <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
         {label}
       </p>
@@ -168,8 +183,12 @@ function Section({
         const waitlist = e.attendees.filter((a) => a.status === "waitlist");
         const viewers = views.get(e.id) ?? 0;
         const rate = rsvpRate(rsvpCount(e.attendees), viewers);
+        const checkIn =
+          going.length > 0 &&
+          e.status !== "cancelled" &&
+          isCheckInOpen(e.start_time, e.end_time);
         return (
-          <Card key={e.id} className="space-y-3 p-5">
+          <Card key={e.id} id={`party-${e.id}`} className="scroll-mt-4 space-y-3 p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Link
@@ -211,7 +230,9 @@ function Section({
               />
             </div>
 
-            {going.length > 0 && (
+            {checkIn && <CheckInList guests={going} />}
+
+            {going.length > 0 && !checkIn && (
               <div className="space-y-2">
                 {going.slice(0, 6).map((a) => (
                   <div key={a.id} className="flex items-center gap-2 text-sm">
@@ -224,6 +245,11 @@ function Section({
                       {a.profile.display_name ?? a.profile.username}
                     </span>
                     {a.guests > 0 && <Badge>+{a.guests}</Badge>}
+                    {a.checked_in_at && (
+                      <Badge tone="positive">
+                        <Check className="size-4" /> Came
+                      </Badge>
+                    )}
                     {a.message && (
                       <span className="truncate text-soil-800/60">
                         “{a.message}”

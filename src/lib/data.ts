@@ -45,6 +45,7 @@ export async function getProfileViewData(
   const [
     { data: gamingProfile },
     { count: eventsAttended },
+    { count: showedUp },
     { count: eventsHosted },
     { count: followers },
     { data: reviews },
@@ -60,6 +61,12 @@ export async function getProfileViewData(
       .select("*", { count: "exact", head: true })
       .eq("user_id", profile.id)
       .eq("status", "going"),
+    // Host-confirmed check-ins. Errors (e.g. column not migrated yet) read as 0.
+    supabase
+      .from("event_attendees")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", profile.id)
+      .not("checked_in_at", "is", null),
     supabase
       .from("events")
       .select("*", { count: "exact", head: true })
@@ -86,6 +93,7 @@ export async function getProfileViewData(
     profile: profile as Profile,
     gamingProfile: gamingProfile as ProfileViewData["gamingProfile"],
     eventsAttended: eventsAttended ?? 0,
+    showedUp: showedUp ?? 0,
     eventsHosted: eventsHosted ?? 0,
     followers: followers ?? 0,
     avgRating: Number(stats?.avg_rating ?? 0),

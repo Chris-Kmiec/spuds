@@ -32,11 +32,13 @@ import {
   ShieldCheck,
   Star,
   Ticket,
+  UserCheck,
   Wrench,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { isCheckInOpen } from "@/lib/attendance";
 import { notFound, redirect } from "next/navigation";
 
 type Params = { params: Promise<{ id: string }> };
@@ -198,6 +200,16 @@ export default async function EventDetailPage({
               <Pencil className="size-4" /> Edit
             </Link>
           )}
+          {isHost &&
+            event.status !== "cancelled" &&
+            isCheckInOpen(event.start_time, event.end_time) && (
+              <Link
+                href={`/create/manage#party-${event.id}`}
+                className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
+              >
+                <UserCheck className="size-4" /> Check in
+              </Link>
+            )}
           {!isPast && (
             <ShareButton path={`/events/${event.id}`} title={event.title} />
           )}

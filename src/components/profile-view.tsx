@@ -3,13 +3,15 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { badgesFor } from "@/lib/constants";
 import type { GamingProfile, Profile, Review } from "@/lib/types";
-import { MapPin, Star } from "lucide-react";
+import { Check, MapPin, Star } from "lucide-react";
 
 export type ProfileViewData = {
   profile: Profile;
   gamingProfile: GamingProfile | null;
   eventsHosted: number;
   eventsAttended: number;
+  /** Parties a host checked this person in at. */
+  showedUp: number;
   followers: number;
   avgRating: number;
   reviews: (Review & { reviewer: Profile })[];
@@ -67,8 +69,14 @@ export function ProfileView({
           )}
         </div>
 
-        {badges.length > 0 && (
+        {(badges.length > 0 || data.showedUp > 0) && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {data.showedUp > 0 && (
+              <Badge tone="positive">
+                <Check className="size-4" /> Showed up to {data.showedUp}{" "}
+                {data.showedUp === 1 ? "party" : "parties"}
+              </Badge>
+            )}
             {badges.map((b) => (
               <Badge key={b.label}>
                 {b.emoji} {b.label}

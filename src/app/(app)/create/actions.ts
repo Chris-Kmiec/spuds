@@ -169,3 +169,20 @@ export async function cancelEvent(eventId: string) {
   revalidatePath("/discover");
   return {};
 }
+
+/** Host marks a confirmed guest as present (or undoes it). Rules live in set_attendance(). */
+export async function setAttendance(attendeeId: string, present: boolean) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_attendance", {
+    p_attendee_id: attendeeId,
+    p_present: present,
+  });
+  if (error) {
+    // Migration 00017 not applied yet.
+    if (error.code === "PGRST202")
+      return { error: "Check-in isn't switched on yet." };
+    return { error: error.message };
+  }
+  revalidatePath("/create/manage");
+  return { checkedInAt: (data as string | null) ?? null };
+}

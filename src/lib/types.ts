@@ -61,6 +61,8 @@ export type Attendee = {
   guests: number;
   message: string | null;
   joined_at: string;
+  /** Set by the host via set_attendance(); null until checked in. */
+  checked_in_at?: string | null;
   profile?: Profile;
 };
 
