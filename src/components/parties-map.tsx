@@ -128,8 +128,16 @@ export function PartiesMap({
       map.fitBounds(bounds, { padding, maxZoom: 14, duration: 0 });
     }
 
+    // The box changes size after first paint (the search band is measured,
+    // the sheet moves, the window turns). Mapbox only listens for window
+    // resizes, so without this its canvas keeps its first size.
+    const container = containerRef.current;
+    const ro = new ResizeObserver(() => map.resize());
+    ro.observe(container);
+
     const markers = markersRef.current;
     return () => {
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
       markers.clear();
