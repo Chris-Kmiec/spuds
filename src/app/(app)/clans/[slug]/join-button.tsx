@@ -22,7 +22,7 @@ export function JoinButton({
   if (isOwner) {
     return (
       <Button variant="outline" disabled>
-        You run this community
+        You lead this clan
       </Button>
     );
   }
@@ -39,7 +39,7 @@ export function JoinButton({
         })
       }
     >
-      {pending ? "…" : isMember ? "Leave" : "Join community"}
+      {pending ? "…" : isMember ? "Leave" : "Join clan"}
     </Button>
   );
 }

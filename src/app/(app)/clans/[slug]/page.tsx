@@ -79,7 +79,7 @@ export default async function CommunityDetailPage({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent" />
         <Link
-          href="/communities"
+          href="/clans"
           className="absolute left-4 top-4 rounded-full bg-white/90 p-2 shadow backdrop-blur"
           aria-label="Back"
         >

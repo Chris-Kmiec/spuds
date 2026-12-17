@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   ),
   title: { default: "Spuds — Find your player two", template: "%s · Spuds" },
   description:
-    "Spuds helps gamers build real-world friendships through shared gaming experiences. Discover gaming parties near you, join communities, and host your own.",
+    "Spuds helps gamers build real-world friendships through shared gaming experiences. Discover gaming parties near you, join clans, and host your own.",
   // Home-screen installs open full-screen, like a native app.
   appleWebApp: { capable: true, title: "Spuds", statusBarStyle: "default" },
   icons: {

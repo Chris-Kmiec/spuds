@@ -30,8 +30,8 @@ can pick up cold. Last updated: 2026-12-08.
 | Host analytics | Unique views per party (`party_views`, migration 00016), RSVP rate, repeat-guest rate, shown overall and per party on `/create/manage`. Views tracked from 2026-12-08 on; the host's own visits and headless browsers (incl. e2e) aren't counted |
 | Attendance check-in | Hosts tick off who came on `/create/manage`, from 1h before start until 7 days after the end (party page shows the host a "Check in" shortcut then). Feeds an Attendance stat on the host dashboard (only parties where the host checked anyone in) and a "Showed up to N parties" badge on profiles. Guests can't check themselves in: `checked_in_at` is only writable through `set_attendance()` (migration 00017, enforced by trigger) |
 | After-party connect | `/events/:id/crew` ("Who did you play with?"): the host + checked-in guests (or all confirmed guests if nobody was checked in), each with Follow / Message, plus "Follow everyone" and a review nudge. Linked from the party page once it starts. An hourly `pg_cron` job (`after-party-nudges`, migration 00019) sends an in-app notification at 10:00 party-local time the day after, once per person per party, only if the crew has 2+ people. Crew rule lives in both `src/lib/crew.ts` and the SQL — keep in sync |
-| Photos | Uploads for party covers, avatars, community banners (Supabase Storage) |
-| Social | Communities, profiles, follows, reviews w/ tags, badges |
+| Photos | Uploads for party covers, avatars, clan banners (Supabase Storage) |
+| Social | Clans (renamed from Communities 2026-12-17; routes `/clans`, old `/communities` links redirect; database tables keep the `communities` names), profiles, follows, reviews w/ tags, badges. A party hosted for a clan shows the clan on its card ("· clan party") and a link card on the party page |
 | Messaging | Realtime party chat + DMs |
 | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
 | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
@@ -43,7 +43,7 @@ can pick up cold. Last updated: 2026-12-08.
    `event` — deliberate, so URLs and tables stayed stable.
 2. **Party types:** Video games · Tabletop games · TV and movies · Sports
    (`sports_party`, game-day watch parties; added 2026-12). Tournament,
-   LAN, Club meetup and "casual" were all removed. Communities cover the
+   LAN, Club meetup and "casual" were all removed. Clans cover the
    recurring-group use case that Club meetup duplicated.
 3. **Casual-first:** skill level was removed from hosting, discovery, and
    party pages entirely.

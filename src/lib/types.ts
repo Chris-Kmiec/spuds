@@ -92,6 +92,9 @@ export type Community = {
   created_at: string;
 };
 
+/** What a party card or page shows about the clan hosting it. */
+export type ClanSummary = Pick<Community, "name" | "slug" | "image_url">;
+
 export type Message = {
   id: string;
   conversation_id: string;

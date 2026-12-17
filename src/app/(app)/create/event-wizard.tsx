@@ -367,7 +367,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
           {communities.length > 0 && (
             <div>
               <p className="mb-2 text-sm font-semibold">
-                Host under a community? (optional)
+                Host for a clan? (optional)
               </p>
               <div className="flex flex-wrap gap-2">
                 <Chip

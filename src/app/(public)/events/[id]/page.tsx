@@ -29,6 +29,7 @@ import {
   Tv,
   MapPin,
   MessageCircle,
+  Shield,
   ShieldCheck,
   Star,
   Ticket,
@@ -399,6 +400,34 @@ export default async function EventDetailPage({
               </div>
             </div>
           </div>
+
+          {event.clan && (
+            <Link
+              href={`/clans/${event.clan.slug}`}
+              className="mt-4 flex items-center gap-3 rounded-2xl bg-cream-100 p-3 transition-colors hover:bg-cream-200"
+            >
+              {event.clan.image_url ? (
+                <img
+                  src={event.clan.image_url}
+                  alt=""
+                  className="size-10 shrink-0 rounded-xl object-cover"
+                />
+              ) : (
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white">
+                  <Shield className="size-5 text-soil-800/50" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
+                  Clan party
+                </p>
+                <p className="truncate font-display font-extrabold">
+                  {event.clan.name}
+                </p>
+              </div>
+              <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
+            </Link>
+          )}
 
           {hostReviews && hostReviews.length > 0 && (
             <div className="mt-4 space-y-3 border-t border-soil-800/5 pt-4">

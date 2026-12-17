@@ -4,7 +4,7 @@ import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import type { EventRow, GamingProfile, Profile } from "@/lib/types";
+import type { EventRow, GamingProfile, Profile, ClanSummary } from "@/lib/types";
 import { Suspense } from "react";
 
 export const metadata = { title: "Discover" };
@@ -12,6 +12,7 @@ export const metadata = { title: "Discover" };
 type RawEvent = EventRow & {
   host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
   attendees: { status: string }[];
+  clan: ClanSummary | null;
 };
 
 function toCard(
@@ -47,7 +48,7 @@ export default async function DiscoverPage({
   let query = supabase
     .from("events")
     .select(
-      "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status)"
+      "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url)"
     )
     .eq("status", "published")
     .gte("start_time", new Date().toISOString())

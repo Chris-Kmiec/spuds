@@ -26,7 +26,7 @@ export default function NewCommunityPage() {
     <div className="space-y-5">
       <header className="flex items-center gap-3 pt-2">
         <Link
-          href="/communities"
+          href="/clans"
           className="rounded-full bg-white p-2 shadow-sm"
           aria-label="Back"
         >
@@ -34,7 +34,7 @@ export default function NewCommunityPage() {
         </Link>
         <div>
           <h1 className="font-display text-2xl font-black">
-            Start a community
+            Start a clan
           </h1>
           <p className="text-sm text-soil-800/60">
             For recurring crews: clubs, scenes, and squads.
@@ -45,13 +45,13 @@ export default function NewCommunityPage() {
       <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Community name — e.g. “Windy City Smash”"
+        placeholder="Clan name — e.g. “Windy City Smash”"
         maxLength={60}
       />
       <Textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        placeholder="What's this community about? Who should join?"
+        placeholder="What's this clan about? Who should join?"
         maxLength={1000}
       />
       <Input
@@ -143,7 +143,7 @@ export default function NewCommunityPage() {
           });
         }}
       >
-        {pending ? "Creating…" : "Create community"}
+        {pending ? "Creating…" : "Create clan"}
       </Button>
     </div>
   );

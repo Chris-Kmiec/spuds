@@ -20,7 +20,7 @@ Core loop: **Discover → Attend → Connect → Return → Host → Grow Commun
 | Events | Detail page with host trust signals (rating, reviews, verification), games & equipment, attendee social proof ("people you follow are going"), RSVP with guests + message, capacity-aware waitlist |
 | Hosting | 5-step create wizard (basics → games → logistics → audience → preview), host dashboard with fill rates, attendee messages, repeat-player count, cancel flow |
 | Messages | Event chats auto-created on publish, members auto-joined on RSVP (DB triggers), realtime chat, DMs from any profile |
-| Community | Communities with join/leave, members, community events; profiles with badges (🌱🎮🏆🔥), follows, 5-star reviews with tags |
+| Community | Clans with join/leave, members, clan parties; profiles with badges (🌱🎮🏆🔥), follows, 5-star reviews with tags |
 
 ## Getting started
 
@@ -78,7 +78,7 @@ src/
     (app)/events/[id]           # detail, RSVP, reviews
     (app)/create (+ /manage)    # host wizard + dashboard
     (app)/messages (+ /[id])    # inbox + realtime chat
-    (app)/communities           # browse, create, detail
+    (app)/clans                 # browse, create, detail
     (app)/profile (+ /[username])
 ```
 

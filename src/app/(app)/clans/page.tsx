@@ -8,7 +8,7 @@ import { Plus, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-export const metadata = { title: "Communities" };
+export const metadata = { title: "Clans" };
 
 type CommunityWithCount = Community & { members: { count: number }[] };
 
@@ -38,12 +38,12 @@ export default async function CommunitiesPage() {
     <div className="space-y-6">
       <header className="flex items-start justify-between pt-2">
         <div>
-          <h1 className="font-display text-3xl font-black">Communities</h1>
+          <h1 className="font-display text-3xl font-black">Clans</h1>
           <p className="text-soil-800/60">
-            Parties make friends. Communities keep them.
+            Parties make friends. Clans keep them.
           </p>
         </div>
-        <Link href="/communities/new">
+        <Link href="/clans/new">
           <Button size="sm">
             <Plus className="size-4" /> Start one
           </Button>
@@ -53,7 +53,7 @@ export default async function CommunitiesPage() {
       {myCommunities.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-display text-lg font-extrabold">
-            Your communities
+            Your clans
           </h2>
           {myCommunities.map((c) => (
             <CommunityCard key={c.id} community={c} isMember />
@@ -68,10 +68,10 @@ export default async function CommunitiesPage() {
         {discover.length === 0 && myCommunities.length === 0 && (
           <Card className="p-8 text-center text-soil-800/60">
             <div className="text-3xl">🏘️</div>
-            <p className="mt-2 font-semibold">No communities yet.</p>
+            <p className="mt-2 font-semibold">No clans yet.</p>
             <p className="mt-1 text-sm">
               <Link
-                href="/communities/new"
+                href="/clans/new"
                 className="font-semibold text-spud-500"
               >
                 Start the first one
@@ -96,7 +96,7 @@ function CommunityCard({
   isMember?: boolean;
 }) {
   return (
-    <Link href={`/communities/${c.slug}`} className="block">
+    <Link href={`/clans/${c.slug}`} className="block">
       <Card className="flex gap-3 overflow-hidden p-3 transition-transform hover:-translate-y-0.5">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-cream-200">
           {c.image_url && (

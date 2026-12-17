@@ -226,12 +226,14 @@ test.describe("core loop", () => {
     await expect(page.locator("main")).toContainText("Hosted");
   });
 
-  test("communities list and detail render", async ({ page }) => {
-    await page.goto("/communities");
+  test("clans list and detail render", async ({ page }) => {
+    await page.goto("/clans");
     await expect(
-      page.getByRole("heading", { name: "Communities", exact: true })
+      page.getByRole("heading", { name: "Clans", exact: true })
     ).toBeVisible();
+    // Old Communities links still land on Clans.
     await page.goto("/communities/windy-city-smash");
+    await expect(page).toHaveURL(/\/clans\/windy-city-smash$/);
     await expect(page.locator("main")).toContainText("Windy City Smash");
     await expect(page.locator("main")).toContainText("members");
   });
@@ -251,7 +253,7 @@ test.describe("mobile layout", () => {
     page,
   }) => {
     await login(page);
-    for (const path of ["/discover", "/communities", "/profile", "/create"]) {
+    for (const path of ["/discover", "/clans", "/profile", "/create"]) {
       await page.goto(path);
       const overflow = await page.evaluate(
         () =>

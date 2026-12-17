@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Spuds — Find your player two",
     short_name: "Spuds",
-    description: "Local gaming parties, communities, and your next player two.",
+    description: "Local gaming parties, clans, and your next player two.",
     start_url: "/discover",
     scope: "/",
     display: "standalone",

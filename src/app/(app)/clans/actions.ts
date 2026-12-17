@@ -27,7 +27,7 @@ export async function createCommunity(input: {
   if (!user) return { error: "Not signed in" };
 
   const name = input.name.trim();
-  if (name.length < 3) return { error: "Community name is too short." };
+  if (name.length < 3) return { error: "Clan name is too short." };
 
   const base = slugify(name);
   if (!base) return { error: "Try a name with letters or numbers." };
@@ -53,8 +53,8 @@ export async function createCommunity(input: {
 
   if (error) return { error: error.message };
 
-  revalidatePath("/communities");
-  redirect(`/communities/${slug}`);
+  revalidatePath("/clans");
+  redirect(`/clans/${slug}`);
 }
 
 export async function joinCommunity(communityId: string, slug: string) {
@@ -70,7 +70,7 @@ export async function joinCommunity(communityId: string, slug: string) {
 
   if (error && error.code !== "23505") return { error: error.message };
 
-  revalidatePath(`/communities/${slug}`);
+  revalidatePath(`/clans/${slug}`);
   return {};
 }
 
@@ -89,6 +89,6 @@ export async function leaveCommunity(communityId: string, slug: string) {
 
   if (error) return { error: error.message };
 
-  revalidatePath(`/communities/${slug}`);
+  revalidatePath(`/clans/${slug}`);
   return {};
 }

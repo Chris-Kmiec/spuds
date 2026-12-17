@@ -5,6 +5,17 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/events/**": ["./assets/og/**"],
   },
+  // Communities were renamed Clans (2026-12); keep old links working.
+  async redirects() {
+    return [
+      { source: "/communities", destination: "/clans", permanent: true },
+      {
+        source: "/communities/:path*",
+        destination: "/clans/:path*",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },

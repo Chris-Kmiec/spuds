@@ -2,14 +2,14 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
-import type { EventRow, Profile } from "@/lib/types";
+import type { ClanSummary, EventRow, Profile } from "@/lib/types";
 import {
   cn,
   distanceMiles,
   formatEventDate,
   formatEventTime,
 } from "@/lib/utils";
-import { CalendarDays, MapPin, Star, Users } from "lucide-react";
+import { CalendarDays, MapPin, Shield, Star, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -17,6 +17,8 @@ export type EventCardData = EventRow & {
   host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
   going: number;
   hostRating?: number | null;
+  /** The clan hosting it, if any. Left out where the clan is obvious. */
+  clan?: ClanSummary | null;
 };
 
 export function EventCard({
@@ -70,6 +72,24 @@ export function EventCard({
           <h3 className="line-clamp-2 font-display text-base font-extrabold leading-snug">
             {event.title}
           </h3>
+
+          {event.clan && (
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-soil-800/70">
+              {event.clan.image_url ? (
+                <img
+                  src={event.clan.image_url}
+                  alt=""
+                  className="size-5 shrink-0 rounded-md object-cover"
+                />
+              ) : (
+                <Shield className="size-4 shrink-0 text-soil-800/40" />
+              )}
+              <span className="truncate">{event.clan.name}</span>
+              <span className="shrink-0 font-normal text-soil-800/50">
+                · clan party
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-1.5">
             {event.games.slice(0, 2).map((g) => (
