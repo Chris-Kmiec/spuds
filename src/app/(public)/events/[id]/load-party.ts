@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Attendee, EventRow, Profile } from "@/lib/types";
 import {
-  areaFromAddress,
   formatEventDate,
   formatEventTime,
   timeZoneLabel,
@@ -38,7 +37,7 @@ export function describeParty(event: PartyWithPeople) {
   return [
     formatEventDate(event.start_time, event.timezone),
     `${formatEventTime(event.start_time, event.timezone)} ${timeZoneLabel(event.start_time, event.timezone)}`,
-    areaFromAddress(event.address) ?? event.location_name,
+    event.area ?? event.location_name,
     spotsLeft > 0
       ? `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`
       : "Waitlist open",

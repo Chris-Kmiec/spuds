@@ -35,7 +35,12 @@ export type EventRow = {
   end_time: string | null;
   timezone: string;
   location_name: string | null;
-  address: string | null;
+  /** Public "City, ST", derived from the private address by the database. */
+  area: string | null;
+  /**
+   * Approximate public pin (150–400 m off). The exact point and the street
+   * address are in PartyLocation, visible only to the host and confirmed guests.
+   */
   latitude: number | null;
   longitude: number | null;
   capacity: number;
@@ -46,6 +51,14 @@ export type EventRow = {
   featured: boolean;
   status: "draft" | "published" | "cancelled" | "completed";
   created_at: string;
+};
+
+/** Row of event_locations: only readable by the host and confirmed guests. */
+export type PartyLocation = {
+  event_id: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type EventWithHost = EventRow & {

@@ -8,12 +8,11 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/data";
+import { getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { eventContentCopy, EVENT_TYPE_LABELS } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, Review } from "@/lib/types";
 import {
-  areaFromAddress,
   formatEventDate,
   formatEventTime,
   formatPrice,
@@ -104,7 +103,7 @@ export default async function EventDetailPage({
     event.status === "completed" ||
     new Date(event.end_time ?? event.start_time) < new Date();
 
-  const [{ data: hostStats }, { data: hostReviews }, { data: conversation }, followsRes, myReviewRes] =
+  const [{ data: hostStats }, { data: hostReviews }, { data: conversation }, followsRes, myReviewRes, location] =
     await Promise.all([
       supabase
         .from("host_stats")
@@ -138,6 +137,9 @@ export default async function EventDetailPage({
             .eq("reviewer_id", viewer.id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
+      // Exact address: the database only returns it to the host and
+      // confirmed guests.
+      viewer ? getPartyLocation(event.id) : Promise.resolve(null),
     ]);
 
   const iFollow = new Set(
@@ -152,7 +154,7 @@ export default async function EventDetailPage({
   const canReview =
     isPast && !isHost && myRsvp === "going" && !myReviewRes.data;
   const hostName = event.host.display_name ?? event.host.username;
-  const area = areaFromAddress(event.address);
+  const area = event.area;
 
   // Profiles are behind sign-in, so guests get the same avatar, unlinked.
   const hostAvatar = (
@@ -264,19 +266,19 @@ export default async function EventDetailPage({
               <p className="font-semibold">
                 {event.location_name ?? area ?? "Location TBA"}
               </p>
-              {isGuest ? (
+              {location?.address ? (
+                <p className="text-sm text-soil-800/60">{location.address}</p>
+              ) : (
                 <>
                   {area && event.location_name && (
                     <p className="text-sm text-soil-800/60">{area}</p>
                   )}
-                  <p className="text-xs text-soil-800/50">
-                    Exact address after you sign in
-                  </p>
+                  {!isHost && myRsvp !== "going" && (
+                    <p className="text-xs text-soil-800/50">
+                      Exact address shared once you&apos;re going
+                    </p>
+                  )}
                 </>
-              ) : (
-                event.address && (
-                  <p className="text-sm text-soil-800/60">{event.address}</p>
-                )
               )}
             </div>
           </div>

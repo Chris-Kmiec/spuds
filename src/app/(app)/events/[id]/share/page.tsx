@@ -31,7 +31,7 @@ export default async function SharePartyPage({
   const { data: party } = await supabase
     .from("events")
     .select(
-      "id, host_id, title, start_time, timezone, location_name, address, capacity, attendees:event_attendees(status)"
+      "id, host_id, title, start_time, timezone, location_name, area, capacity, attendees:event_attendees(status)"
     )
     .eq("id", id)
     .maybeSingle();

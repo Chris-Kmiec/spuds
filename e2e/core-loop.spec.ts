@@ -48,7 +48,7 @@ test.describe("signed out", () => {
 
     // The public sees the area, never the street.
     await expect(main).toContainText("Chicago, IL");
-    await expect(main).toContainText("Exact address after you sign in");
+    await expect(main).toContainText("Exact address shared once you're going");
     await expect(main).not.toContainText("Fullerton");
 
     // Joining goes through sign-up and lands back here, RSVP sheet open.

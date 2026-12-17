@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { badgesFor } from "./constants";
 import {
-  areaFromAddress,
   distanceMiles,
   formatEventDate,
   formatEventTime,
@@ -130,35 +129,6 @@ describe("initials", () => {
   });
 });
 
-/**
- * Logged-out visitors and link previews see a party's area, never its
- * street — some parties are at someone's home.
- */
-describe("areaFromAddress", () => {
-  it("reduces a street address to city and state", () => {
-    expect(areaFromAddress("2410 W Fullerton Ave, Chicago, IL")).toBe(
-      "Chicago, IL"
-    );
-    expect(
-      areaFromAddress("2410 W Fullerton Ave, Chicago, Illinois 60647, United States")
-    ).toBe("Chicago, Illinois");
-    expect(areaFromAddress("12 Oak St, Apt 3, Austin, TX 78701")).toBe(
-      "Austin, TX"
-    );
-  });
-
-  it("keeps an address that is already just a city", () => {
-    expect(areaFromAddress("Chicago, IL 60647")).toBe("Chicago, IL");
-  });
-
-  it("returns null rather than risk leaking a street", () => {
-    expect(areaFromAddress("2410 W Fullerton Ave")).toBeNull();
-    expect(areaFromAddress("2410 W Fullerton Ave, Chicago")).toBeNull();
-    expect(areaFromAddress("")).toBeNull();
-    expect(areaFromAddress(null)).toBeNull();
-  });
-});
-
 describe("safeNext", () => {
   it("allows same-site paths", () => {
     expect(safeNext("/events/abc")).toBe("/events/abc");
@@ -191,7 +161,7 @@ describe("invitePitch", () => {
     start_time: "2026-10-08T23:00:00Z",
     timezone: "America/Chicago",
     location_name: "Logan Arcade",
-    address: "2410 W Fullerton Ave, Chicago, IL",
+    area: "Chicago, IL",
     capacity: 32,
     going: 4,
   };

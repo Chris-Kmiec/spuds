@@ -24,7 +24,14 @@ function toggle(list: string[], value: string) {
     : [...list, value];
 }
 
-export function EditEventForm({ event }: { event: EventRow }) {
+export function EditEventForm({
+  event,
+  address: savedAddress,
+}: {
+  event: EventRow;
+  /** From event_locations; the events row only holds the public area. */
+  address: string | null;
+}) {
   // Always edit in the party's own timezone, so a host in another zone
   // can't accidentally shift the start time just by opening this form.
   const tz = event.timezone || DEFAULT_TZ;
@@ -48,7 +55,7 @@ export function EditEventForm({ event }: { event: EventRow }) {
   const [startTime, setStartTime] = useState(startFields.time);
   const [endTime, setEndTime] = useState(endFields.time);
   const [locationName, setLocationName] = useState(event.location_name ?? "");
-  const [address, setAddress] = useState(event.address ?? "");
+  const [address, setAddress] = useState(savedAddress ?? "");
   const [coords, setCoords] = useState<{
     latitude: number;
     longitude: number;
@@ -233,6 +240,10 @@ export function EditEventForm({ event }: { event: EventRow }) {
       <label className="block space-y-1">
         <span className="text-sm font-semibold">Address</span>
         <Input value={address} onChange={(e) => setAddress(e.target.value)} />
+        <p className="text-xs text-soil-800/50">
+          Only you and confirmed guests see the street address. Everyone else
+          sees the city and an approximate spot on the map.
+        </p>
         <AddressPreview
           address={address}
           venue={locationName}

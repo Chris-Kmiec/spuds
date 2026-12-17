@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { Profile } from "@/lib/types";
+import type { PartyLocation, Profile } from "@/lib/types";
 import { cache } from "react";
 
 import type { ProfileViewData } from "@/components/profile-view";
@@ -100,3 +100,21 @@ export async function getProfileViewData(
     reviews: (reviews ?? []) as ProfileViewData["reviews"],
   };
 }
+
+/**
+ * The exact address and pin of a party, or null when the viewer isn't the
+ * host or a confirmed guest (RLS hides the row; logged-out viewers get a
+ * permission error, which also means "hidden").
+ */
+export const getPartyLocation = cache(async function getPartyLocation(
+  eventId: string
+): Promise<PartyLocation | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("event_locations")
+    .select("event_id, address, latitude, longitude")
+    .eq("event_id", eventId)
+    .maybeSingle();
+  if (error) return null;
+  return (data as PartyLocation | null) ?? null;
+});

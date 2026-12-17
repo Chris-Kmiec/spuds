@@ -1,5 +1,5 @@
 import { EditEventForm } from "./edit-form";
-import { getCurrentProfile } from "@/lib/data";
+import { getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow } from "@/lib/types";
 import { notFound, redirect } from "next/navigation";
@@ -26,5 +26,11 @@ export default async function EditEventPage({
   // Only the host can edit; everyone else goes back to the party.
   if (event.host_id !== userId) redirect(`/events/${id}`);
 
-  return <EditEventForm event={event as EventRow} />;
+  const location = await getPartyLocation(id);
+  return (
+    <EditEventForm
+      event={event as EventRow}
+      address={location?.address ?? null}
+    />
+  );
 }

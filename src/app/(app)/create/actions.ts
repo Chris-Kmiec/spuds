@@ -133,7 +133,8 @@ export async function editEvent(eventId: string, input: EditEventInput) {
       start_time: input.start_time,
       end_time: input.end_time,
       location_name: input.location_name.trim() || null,
-      address: input.address.trim() || null,
+      // Moved into event_locations by a DB trigger; "" clears it.
+      address: input.address.trim(),
       capacity,
       price: Math.max(0, input.price),
       equipment: input.equipment.trim() || null,

@@ -127,33 +127,6 @@ export function distanceMiles(
 }
 
 /**
- * "City, ST" from a street address, for people who can see a party but not
- * its exact location (logged-out visitors, link previews). Returns null
- * rather than guess, so a street can never leak through.
- */
-export function areaFromAddress(address: string | null | undefined) {
-  if (!address) return null;
-  const parts = address
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length && /^(united states|usa|us)$/i.test(parts.at(-1)!)) {
-    parts.pop();
-  }
-  const stripZip = (s: string) => s.replace(/\s*\d{5}(-\d{4})?$/, "").trim();
-
-  if (parts.length >= 3) {
-    const state = stripZip(parts.at(-1)!);
-    return state ? `${parts.at(-2)}, ${state}` : null;
-  }
-  // Already just "City, ST" — safe only if nothing looks like a street number.
-  if (parts.length === 2 && !/\d/.test(parts[0])) {
-    return `${parts[0]}, ${stripZip(parts[1])}`;
-  }
-  return null;
-}
-
-/**
  * The host's ready-to-paste invite, e.g. "Hosting Smash Night at Logan
  * Arcade. Thu, Oct 8 at 6:00 PM CDT. 28 spots open, come through!"
  * Names the venue or the city — never the street, since it goes public.
@@ -163,11 +136,12 @@ export function invitePitch(party: {
   start_time: string;
   timezone: string;
   location_name: string | null;
-  address: string | null;
+  /** Public "City, ST" — never the street, since the invite goes public. */
+  area: string | null;
   capacity: number;
   going: number;
 }) {
-  const where = party.location_name?.trim() || areaFromAddress(party.address);
+  const where = party.location_name?.trim() || party.area;
   const when = `${formatEventDate(party.start_time, party.timezone)} at ${formatEventTime(party.start_time, party.timezone)} ${timeZoneLabel(party.start_time, party.timezone)}`;
   const spots = Math.max(0, party.capacity - party.going);
   const call =

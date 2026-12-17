@@ -53,6 +53,10 @@ can pick up cold. Last updated: 2026-12-08.
    visitor sees the whole party — host, reviews, who's going — except the
    street address (city only) and attendee names (faces only). Previews use
    the same rules.
+8. **Street addresses are private to the host and confirmed guests**, for
+   every party, venue or home (decided 2026-12-17). Everyone else, signed in
+   or not, sees the venue name, the city, and a map pin 150–400 m off. This is
+   enforced in the database, not just the UI (migration 00018).
 7. **Email stays high-signal**: only waitlist promotion, new RSVP to your
    party, new review, and a day-before reminder. Chat messages and follows are
    deliberately in-app only.
@@ -66,6 +70,11 @@ can pick up cold. Last updated: 2026-12-08.
   uses `pg_net` to POST an assembled payload to `/api/email/notify`, which is
   guarded by a shared secret stored in `private.email_config`.
   (pg_net's functions live in the `net` schema, *not* `extensions.net`.)
+- **Party locations are split**: `events` holds only public `area`
+  ("City, ST") and an approximate lat/lng; the street address and exact pin
+  live in `event_locations` (RLS: host + `going` guests). The app still
+  writes `address`/`latitude`/`longitude` to `events` and a trigger moves
+  them across (`''` clears the address). Read them with `getPartyLocation()`.
 - **Reminders** run on a daily Vercel cron and are idempotent per attendee.
 
 ## Tests
@@ -83,15 +92,11 @@ against production after a push to `main`.
 ## Open items / next steps
 
 **Needs the user (dashboard access):**
-- [ ] Run `supabase/migrations/00017_attendance.sql` in the Supabase SQL editor
-      (attendance check-in). Until then the UI shows but checking in says
-      "Check-in isn't switched on yet."
+- [ ] Run `supabase/migrations/00018_private_locations.sql` in the Supabase
+      SQL editor (private addresses). Run it right before or after the code
+      ships: in between, addresses show for nobody.
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder
       cron needs it; everything else already works.
-
-**Open question (product):** the exact address is still visible to *any*
-signed-in user, not just people who RSVP'd. Fine for venues; worth gating
-for parties at someone's home.
 
 **Operational gotchas learned the hard way:**
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —
