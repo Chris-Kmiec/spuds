@@ -146,7 +146,7 @@ export async function editEvent(eventId: string, input: EditEventInput) {
   if (error) return { error: error.message };
 
   revalidatePath(`/events/${eventId}`);
-  revalidatePath("/create/manage");
+  revalidatePath("/profile/hosting");
   revalidatePath("/discover");
   redirect(`/events/${eventId}`);
 }
@@ -166,7 +166,7 @@ export async function cancelEvent(eventId: string) {
 
   if (error) return { error: error.message };
 
-  revalidatePath("/create/manage");
+  revalidatePath("/profile/hosting");
   revalidatePath("/discover");
   return {};
 }
@@ -184,6 +184,6 @@ export async function setAttendance(attendeeId: string, present: boolean) {
       return { error: "Check-in isn't switched on yet." };
     return { error: error.message };
   }
-  revalidatePath("/create/manage");
+  revalidatePath("/profile/hosting");
   return { checkedInAt: (data as string | null) ?? null };
 }

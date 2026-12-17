@@ -4,6 +4,8 @@ import { ProfileView } from "@/components/profile-view";
 import { getCurrentProfile, getProfileViewData } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Profile, ClanSummary } from "@/lib/types";
+import { ChevronRight, LayoutDashboard } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata = { title: "Profile" };
@@ -51,6 +53,24 @@ export default async function MyProfilePage() {
   return (
     <div className="space-y-4 pt-2">
       <ProfileView data={data} actions={<ProfileSettings profile={profile} />} />
+
+      <Link
+        href="/profile/hosting"
+        className="flex items-center gap-3 rounded-card bg-white p-4 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-spud-400/10 text-spud-500">
+          <LayoutDashboard className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display font-extrabold">
+            Host dashboard
+          </span>
+          <span className="block text-sm text-soil-800/60">
+            Your parties, check-in and numbers
+          </span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
+      </Link>
 
       {upcoming.length > 0 && (
         <section className="space-y-3">

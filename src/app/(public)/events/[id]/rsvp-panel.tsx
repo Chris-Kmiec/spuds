@@ -40,7 +40,7 @@ export function RsvpPanel({
           <Button
             className="flex-1"
             variant="outline"
-            onClick={() => router.push("/create/manage")}
+            onClick={() => router.push("/profile/hosting")}
           >
             Manage
           </Button>

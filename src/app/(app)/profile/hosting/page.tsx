@@ -67,7 +67,7 @@ export default async function HostDashboardPage() {
     <div className="space-y-6">
       <header className="flex items-center gap-3 pt-2">
         <Link
-          href="/create"
+          href="/profile"
           className="rounded-full bg-white p-2 shadow-sm"
           aria-label="Back"
         >

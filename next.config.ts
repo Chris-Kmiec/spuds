@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/communities", destination: "/clans", permanent: true },
+      // The host dashboard moved from Create to Profile (2026-12).
+      {
+        source: "/create/manage",
+        destination: "/profile/hosting",
+        permanent: true,
+      },
       {
         source: "/communities/:path*",
         destination: "/clans/:path*",

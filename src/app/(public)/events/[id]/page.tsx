@@ -216,7 +216,7 @@ export default async function EventDetailPage({
             event.status !== "cancelled" &&
             isCheckInOpen(event.start_time, event.end_time) && (
               <Link
-                href={`/create/manage#party-${event.id}`}
+                href={`/profile/hosting#party-${event.id}`}
                 className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
               >
                 <UserCheck className="size-4" /> Check in

@@ -1,10 +1,7 @@
 import { EventWizard } from "./event-wizard";
-import { Button } from "@/components/ui/button";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { Community } from "@/lib/types";
-import { LayoutDashboard } from "lucide-react";
-import Link from "next/link";
 
 export const metadata = { title: "Host a party" };
 
@@ -23,15 +20,6 @@ export default async function CreatePage() {
     .filter(Boolean);
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Link href="/create/manage">
-          <Button variant="outline" size="sm">
-            <LayoutDashboard className="size-4" /> Host dashboard
-          </Button>
-        </Link>
-      </div>
-      <EventWizard communities={communities} />
-    </div>
+    <EventWizard communities={communities} />
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { setAttendance } from "../actions";
+import { setAttendance } from "../../create/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

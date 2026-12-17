@@ -1,6 +1,6 @@
 "use client";
 
-import { cancelEvent } from "../actions";
+import { cancelEvent } from "../../create/actions";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
