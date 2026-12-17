@@ -8,7 +8,7 @@ export type Snap = "peek" | "half" | "full";
 export type SnapHeights = Record<Snap, number>;
 
 /** Just the handle and the "N parties" header stay visible at peek. */
-export const PEEK_HEIGHT = 112;
+export const PEEK_HEIGHT = 76;
 
 export function snapHeights(areaHeight: number, topBarHeight: number): SnapHeights {
   const full = Math.max(PEEK_HEIGHT, areaHeight - topBarHeight);

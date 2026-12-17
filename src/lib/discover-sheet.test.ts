@@ -19,7 +19,7 @@ describe("snapHeights", () => {
 });
 
 describe("settleSnap", () => {
-  const h = snapHeights(700, 120); // 112 / 350 / 580
+  const h = snapHeights(700, 120); // 76 / 350 / 580
   it("settles on the nearest snap when released slowly", () => {
     expect(settleSnap(300, 0, h)).toBe("half");
     expect(settleSnap(500, 0, h)).toBe("full");

@@ -341,16 +341,14 @@ export function DiscoverExplorer({
             className="shrink-0 cursor-grab touch-none select-none px-4 pb-3 pt-2 active:cursor-grabbing"
           >
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-soil-800/15" />
+            {/* Phones: just the count, like Zillow's "25 homes for sale". */}
             <h1 className="font-display text-lg font-extrabold">{title}</h1>
-            {greeting && (
-              <p className="text-xs text-soil-800/50">{greeting}</p>
-            )}
           </div>
           <div
             className={cn(
               "flex-1 overscroll-contain",
               snap === "peek" && dragHeight === null
-                ? "overflow-hidden"
+                ? "invisible overflow-hidden"
                 : "overflow-y-auto",
             )}
           >
