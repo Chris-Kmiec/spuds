@@ -7,6 +7,11 @@ can pick up cold. Last updated: 2026-12-08.
 - **Repo:** https://github.com/Chris-Kmiec/spuds (`main`)
 - **Deploy:** automatic — every push to `main` deploys to production via
   Vercel's GitHub integration (confirmed 2026-10-06). No CLI login needed.
+- **Previews:** every pushed branch also gets a Vercel preview deploy. The
+  exact URL is on the commit's GitHub deployment status
+  (`gh api repos/Chris-Kmiec/spuds/deployments?ref=<branch>`). Previews can't
+  load the map (Mapbox token is restricted to getspuds.com), and Discord login
+  redirects to production unless the preview URL is allow-listed in Supabase.
 
 ---
 
