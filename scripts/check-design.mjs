@@ -15,7 +15,7 @@ const WHITELIST = new Set([
   "src/app/(app)/discover/page.tsx", // greeting + empty states
   "src/app/(app)/discover/discover-explorer.tsx", // empty state
   "src/app/(app)/clans/page.tsx", // empty state
-  "src/app/(app)/create/manage/page.tsx", // empty state
+  "src/app/(app)/profile/hosting/page.tsx", // empty state
   "src/app/(app)/events/[id]/crew/page.tsx", // empty states
 ]);
 
