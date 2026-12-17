@@ -3,6 +3,7 @@
 import { cancelRsvp, rsvp } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import { UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -64,7 +65,9 @@ export function RsvpPanel({
         return;
       }
       setOpen(false);
-      router.refresh();
+      // Straight to inviting friends: the moment they're most excited.
+      if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
+      else router.refresh();
     });
   }
 
@@ -94,9 +97,24 @@ export function RsvpPanel({
                   : "We'll bump you in automatically if a spot opens up."}
               </p>
             </div>
-            <Button variant="outline" onClick={cancel} disabled={pending}>
-              {pending ? "…" : "Can't make it"}
-            </Button>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              {myStatus === "going" && (
+                <Button
+                  size="sm"
+                  onClick={() => router.push(`/events/${eventId}/share`)}
+                >
+                  <UserPlus className="size-4" /> Invite friends
+                </Button>
+              )}
+              <button
+                type="button"
+                onClick={cancel}
+                disabled={pending}
+                className="text-xs font-semibold text-soil-800/50 hover:text-soil-800"
+              >
+                {pending ? "…" : "Can't make it"}
+              </button>
+            </div>
           </div>
         ) : !open ? (
           <Button className="w-full" size="lg" onClick={() => setOpen(true)}>

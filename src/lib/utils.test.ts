@@ -172,6 +172,12 @@ describe("invitePitch", () => {
     );
   });
 
+  it("reads like a friend wrote it when a guest shares", () => {
+    expect(invitePitch(party, "guest")).toBe(
+      "I'm going to Smash Night at Logan Arcade. Thu, Oct 8 at 6:00 PM CDT. 28 spots open, come with me!"
+    );
+  });
+
   it("names the city, never the street, when there's no venue name", () => {
     const pitch = invitePitch({ ...party, location_name: null });
     expect(pitch).toContain("at Chicago, IL.");

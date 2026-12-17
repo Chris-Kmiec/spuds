@@ -140,7 +140,7 @@ export function invitePitch(party: {
   area: string | null;
   capacity: number;
   going: number;
-}) {
+}, voice: "host" | "guest" = "host") {
   const where = party.location_name?.trim() || party.area;
   const when = `${formatEventDate(party.start_time, party.timezone)} at ${formatEventTime(party.start_time, party.timezone)} ${timeZoneLabel(party.start_time, party.timezone)}`;
   const spots = Math.max(0, party.capacity - party.going);
@@ -149,8 +149,11 @@ export function invitePitch(party: {
       ? "It's full, but the waitlist is open."
       : spots === 1
         ? "1 spot left, grab it!"
-        : `${spots} spots open, come through!`;
-  return `Hosting ${party.title}${where ? ` at ${where}` : ""}. ${when}. ${call}`;
+        : voice === "guest"
+          ? `${spots} spots open, come with me!`
+          : `${spots} spots open, come through!`;
+  const lead = voice === "guest" ? "I'm going to" : "Hosting";
+  return `${lead} ${party.title}${where ? ` at ${where}` : ""}. ${when}. ${call}`;
 }
 
 /** Holds the post-OAuth destination across the Discord round trip. */

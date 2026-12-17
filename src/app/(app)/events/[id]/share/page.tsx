@@ -9,40 +9,55 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-export const metadata = { title: "Share your party" };
+export const metadata = { title: "Share this party" };
 
 /**
- * Where a host lands right after publishing, and can return to any time.
- * Parties fill when hosts post them in Discord and group chats, so this is
- * the moment to make that one tap.
+ * Where a host lands right after publishing, and a guest right after they
+ * RSVP; both can come back any time. Parties fill when people post them in
+ * Discord and group chats, so these are the moments to make that one tap.
  */
 export default async function SharePartyPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ new?: string }>;
+  searchParams: Promise<{ new?: string; rsvp?: string }>;
 }) {
   const { id } = await params;
-  const justPublished = (await searchParams).new === "1";
+  const query = await searchParams;
   const { userId } = await getCurrentProfile();
 
   const supabase = await createClient();
   const { data: party } = await supabase
     .from("events")
     .select(
-      "id, host_id, title, start_time, timezone, location_name, area, capacity, attendees:event_attendees(status)"
+      "id, host_id, title, start_time, timezone, location_name, area, capacity, attendees:event_attendees(status, user_id)"
     )
     .eq("id", id)
     .maybeSingle();
   if (!party) notFound();
-  if (party.host_id !== userId) redirect(`/events/${id}`);
+  const attendees = party.attendees as { status: string; user_id: string }[];
+  const isHost = party.host_id === userId;
+  const mine = attendees.find((a) => a.user_id === userId)?.status;
+  // Hosts, and guests who are going or waitlisted, can invite people.
+  if (!isHost && mine !== "going" && mine !== "waitlist")
+    redirect(`/events/${id}`);
+  const justPublished = isHost && query.new === "1";
+  const justJoined = !isHost && query.rsvp === "1" && mine === "going";
 
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  const going = (party.attendees as { status: string }[]).filter(
-    (a) => a.status === "going"
-  ).length;
+  const going = attendees.filter((a) => a.status === "going").length;
+  const heading = justPublished
+    ? "Your party is live"
+    : justJoined
+      ? "You're in!"
+      : isHost
+        ? "Share your party"
+        : "Invite your friends";
+  const blurb = isHost
+    ? "Parties fill up when hosts share them. Drop the invite in your Discord server or group chat."
+    : "Parties are better with your people. Send this to whoever you'd want there, in Discord or your group chat.";
 
   return (
     <div className="space-y-5">
@@ -60,14 +75,9 @@ export default async function SharePartyPage({
       </header>
 
       <div className="text-center">
-        {justPublished && <div className="text-5xl">🎉</div>}
-        <h1 className="mt-3 font-display text-3xl font-black">
-          {justPublished ? "Your party is live" : "Share your party"}
-        </h1>
-        <p className="mx-auto mt-2 max-w-sm text-soil-800/60">
-          Parties fill up when hosts share them. Drop the invite in your
-          Discord server or group chat.
-        </p>
+        {(justPublished || justJoined) && <div className="text-5xl">🎉</div>}
+        <h1 className="mt-3 font-display text-3xl font-black">{heading}</h1>
+        <p className="mx-auto mt-2 max-w-sm text-soil-800/60">{blurb}</p>
       </div>
 
       <Card className="overflow-hidden">
@@ -86,13 +96,13 @@ export default async function SharePartyPage({
 
       <SharePanel
         title={party.title}
-        pitch={invitePitch({ ...party, going })}
+        pitch={invitePitch({ ...party, going }, isHost ? "host" : "guest")}
         url={`${origin}/events/${id}`}
       />
 
       <Link href={`/events/${id}`} className="block">
         <Button variant="ghost" className="w-full">
-          View your party
+          {isHost ? "View your party" : "Back to the party"}
         </Button>
       </Link>
     </div>
