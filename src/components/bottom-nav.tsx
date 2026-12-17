@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
+import {
+  DiscoverSearchBar,
+  DiscoverSearchCompact,
+} from "@/components/discover-search";
 
 const tabs = [
   { href: "/discover", label: "Discover", icon: Compass },
@@ -54,7 +59,10 @@ export function BottomNav() {
   );
 }
 
-/** Tablets and up: the same tabs in a top bar, with the bell. */
+/**
+ * Tablets and up: the same tabs in a top bar, with the bell. On Discover the
+ * search and filters sit in this bar too, so the page has a single header.
+ */
 export function TopNav({ bell }: { bell?: React.ReactNode }) {
   const pathname = usePathname();
 
@@ -67,7 +75,19 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
         >
           Spuds
         </Link>
-        <div className="flex flex-1 items-center justify-end gap-1">
+        {pathname === "/discover" && (
+          <Suspense>
+            {/* Tablets get the phone's single Filters button; the two
+                dropdowns need a laptop-width bar to fit beside the tabs. */}
+            <div className="hidden min-w-0 flex-1 lg:flex">
+              <DiscoverSearchBar />
+            </div>
+            <div className="min-w-0 max-w-sm flex-1 lg:hidden">
+              <DiscoverSearchCompact />
+            </div>
+          </Suspense>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {tabs.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
@@ -75,15 +95,18 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
+                aria-label={label}
+                title={label}
                 className={cn(
-                  "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+                  "flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:px-4",
                   active
                     ? "bg-spud-400/10 text-spud-500"
                     : "text-soil-800/60 hover:bg-soil-800/5 hover:text-soil-800"
                 )}
               >
                 <Icon className="size-5" strokeWidth={active ? 2.4 : 2} />
-                {label}
+                {/* Labels when there's room; icons alone below xl. */}
+                <span className="hidden xl:inline">{label}</span>
               </Link>
             );
           })}

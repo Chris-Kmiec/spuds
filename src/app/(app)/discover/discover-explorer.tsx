@@ -81,18 +81,19 @@ export function DiscoverExplorer({
 
   useLayoutEffect(() => {
     const area = areaRef.current;
+    if (!area) return;
+    // Wide screens have no search band: search lives in the top nav.
     const top = topRef.current;
-    if (!area || !top) return;
     const measure = () => {
       setAreaHeight(area.clientHeight);
-      setTopHeight(top.offsetHeight);
+      setTopHeight(top?.offsetHeight ?? 0);
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(area);
-    ro.observe(top);
+    if (top) ro.observe(top);
     return () => ro.disconnect();
-  }, []);
+  }, [isDesktop]);
 
   const heights = useMemo(
     () => snapHeights(areaHeight, topHeight),
@@ -291,13 +292,15 @@ export function DiscoverExplorer({
         />
       </div>
 
-      {/* search band */}
-      <div
-        ref={topRef}
-        className="absolute inset-x-0 top-0 z-30 border-b border-soil-800/5 bg-cream-50/95 px-4 pb-3 lg:px-6 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-sm shadow-soil-800/5 backdrop-blur"
-      >
-        <div className="mx-auto max-w-xl md:mx-0 md:max-w-none">{topBar}</div>
-      </div>
+      {/* search band (phones; wide screens search from the top nav) */}
+      {!isDesktop && (
+        <div
+          ref={topRef}
+          className="absolute inset-x-0 top-0 z-30 border-b border-soil-800/5 bg-cream-50/95 px-4 pb-3 lg:px-6 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-sm shadow-soil-800/5 backdrop-blur"
+        >
+          <div className="mx-auto max-w-xl">{topBar}</div>
+        </div>
+      )}
 
       {/* the list: bottom sheet on phones, side panel on wide screens */}
       {isDesktop ? (

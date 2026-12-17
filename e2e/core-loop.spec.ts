@@ -111,7 +111,10 @@ test.describe("core loop", () => {
     );
   });
 
-  test("discover shows parties and filters them", async ({ page }) => {
+  test("discover shows parties and filters them", async ({
+    page,
+    isMobile,
+  }) => {
     // The list sheet's header counts what's on the map.
     await expect(
       page.getByRole("heading", { level: 1, name: /\d+ part(y|ies)/ })
@@ -121,7 +124,14 @@ test.describe("core loop", () => {
     const feed = page.locator("main");
     await expect(feed).not.toContainText("Free");
 
-    await page.getByRole("button", { name: "Tabletop games" }).click();
+    // Phones: the filter button in the search box. Wider: the Type menu.
+    if (isMobile) {
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      await page.getByRole("button", { name: "Tabletop games" }).click();
+    } else {
+      await page.getByRole("button", { name: "Type" }).click();
+      await page.getByRole("menuitemradio", { name: "Tabletop games" }).click();
+    }
     await page.waitForURL(/type=board_game/);
     await expect(page.locator("main")).toContainText(
       /part(y|ies) (found|in this area)/

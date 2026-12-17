@@ -1,5 +1,5 @@
 import { DiscoverExplorer } from "./discover-explorer";
-import { DiscoverFilters } from "@/components/discover-filters";
+import { DiscoverSearchCompact } from "@/components/discover-search";
 import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
 import { getCurrentProfile } from "@/lib/data";
@@ -146,16 +146,13 @@ export default async function DiscoverPage({
       initialSnap={params.view === "map" ? "peek" : "half"}
       topBar={
         <Suspense>
-          <DiscoverFilters
+          <DiscoverSearchCompact
             trailing={
-              // Wider screens have the bell in the top nav.
               profile && (
-                <div className="md:hidden">
-                  <NotificationBell
-                    userId={profile.id}
-                    initialUnread={unreadCount ?? 0}
-                  />
-                </div>
+                <NotificationBell
+                  userId={profile.id}
+                  initialUnread={unreadCount ?? 0}
+                />
               )
             }
           />
