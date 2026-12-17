@@ -47,8 +47,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} ${jakarta.variable} antialiased`}>
+    // The font variables go on <html>: the theme's --font-sans/--font-display
+    // are declared on :root and resolve there, so on <body> they'd be unset
+    // and every page would fall back to the system font.
+    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
+      <body className="antialiased">
         {children}
       </body>
     </html>
