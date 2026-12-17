@@ -46,7 +46,7 @@ export function NotificationBell({
     <Link
       href="/notifications"
       aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ""}`}
-      className="relative rounded-full bg-white p-2.5 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
+      className="relative block shrink-0 rounded-full bg-white p-2.5 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
       onClick={() => setUnread(0)}
     >
       <Bell className="size-5 text-soil-800/70" />
