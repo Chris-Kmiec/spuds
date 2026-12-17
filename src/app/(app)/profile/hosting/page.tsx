@@ -1,3 +1,4 @@
+import { Mascot } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
@@ -121,7 +122,7 @@ export default async function HostDashboardPage() {
 
       {events.length === 0 && (
         <Card className="p-8 text-center text-soil-800/60">
-          <div className="text-3xl">🎪</div>
+          <Mascot className="mx-auto size-16" />
           <p className="mt-2 font-semibold">You haven&apos;t hosted yet.</p>
           <p className="mt-1 text-sm">
             <Link href="/create" className="font-semibold text-spud-500">

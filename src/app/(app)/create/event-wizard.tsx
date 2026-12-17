@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { AddressPreview } from "@/components/ui/address-preview";
-import { ImageUpload } from "@/components/ui/image-upload";
+import { CoverPicker } from "@/components/cover-picker";
+import { PartyCover } from "@/components/party-cover";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import {
-  DEFAULT_EVENT_IMAGES,
   EVENT_TYPES,
   eventContentCopy,
   PLATFORMS,
@@ -29,7 +29,6 @@ import {
   formatPrice,
   zonedToUtcIso,
 } from "@/lib/utils";
-import Image from "next/image";
 import { useState, useTransition } from "react";
 
 function toggle(list: string[], value: string) {
@@ -46,8 +45,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
   // Basics
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState(DEFAULT_EVENT_IMAGES[0]);
-  const [usingUpload, setUsingUpload] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
   const [eventType, setEventType] = useState<string>("gaming_party");
   // Games
   const [games, setGames] = useState<string[]>([]);
@@ -229,47 +227,13 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               ))}
             </div>
           </div>
-          <div>
-            <p className="mb-2 text-sm font-semibold">Cover image</p>
-            <ImageUpload
-              bucket="event-images"
-              value={usingUpload ? imageUrl : null}
-              onUploaded={(url) => {
-                setImageUrl(url);
-                setUsingUpload(true);
-              }}
-              label="Upload your party photo"
-            />
-            <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-soil-800/50">
-              Or pick one
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {DEFAULT_EVENT_IMAGES.map((url) => (
-                <button
-                  key={url}
-                  type="button"
-                  onClick={() => {
-                    setImageUrl(url);
-                    setUsingUpload(false);
-                  }}
-                  className={cn(
-                    "relative h-20 overflow-hidden rounded-xl border-4 transition-colors",
-                    !usingUpload && imageUrl === url
-                      ? "border-spud-400"
-                      : "border-transparent"
-                  )}
-                >
-                  <Image
-                    src={url}
-                    alt="Cover option"
-                    fill
-                    sizes="150px"
-                    className="object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
+          <CoverPicker
+            imageUrl={imageUrl}
+            onChange={setImageUrl}
+            title={title}
+            eventType={eventType}
+            games={games}
+          />
         </div>
       )}
 
@@ -508,12 +472,9 @@ export function EventWizard({ communities }: { communities: Community[] }) {
       {step === 4 && (
         <Card className="overflow-hidden">
           <div className="relative h-40 bg-cream-200">
-            <Image
-              src={imageUrl}
-              alt="Cover"
-              fill
+            <PartyCover
+              party={{ id: "preview", title, event_type: eventType, games, image_url: imageUrl || null }}
               sizes="640px"
-              className="object-cover"
             />
           </div>
           <div className="space-y-3 p-5">

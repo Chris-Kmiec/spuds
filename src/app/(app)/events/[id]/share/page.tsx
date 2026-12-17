@@ -1,3 +1,4 @@
+import { Celebration } from "@/components/celebration";
 import { SharePanel } from "./share-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -75,7 +76,7 @@ export default async function SharePartyPage({
       </header>
 
       <div className="text-center">
-        {(justPublished || justJoined) && <div className="text-5xl">🎉</div>}
+        {(justPublished || justJoined) && <Celebration />}
         <h1 className="mt-3 font-display text-3xl font-extrabold">{heading}</h1>
         <p className="mx-auto mt-2 max-w-sm text-soil-800/60">{blurb}</p>
       </div>

@@ -104,6 +104,11 @@ status words, Plus Jakarta Sans headings, dark mode via swapped role colours
 in `globals.css` (see DESIGN.md), party page as sections with a sticky desktop
 booking box, dashboard as rows with a per-party page at
 `/profile/hosting/[id]`, and skeleton `loading.tsx` routes.
+Phase 3 (brand): Spud the mascot and the logo (`components/brand.tsx`), new
+app icons in `public/icons/`, generated party covers instead of stock photos
+(`components/party-cover.tsx`, `lib/cover.ts`; the host form's
+`cover-picker.tsx`), a landing page led by real upcoming parties, and a
+confetti "You're in!" moment after RSVP.
 
 **Operational gotchas learned the hard way:**
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —
@@ -121,9 +126,6 @@ booking box, dashboard as rows with a per-party page at
   It only touches the fixed seed UUIDs, never real parties.
 
 **Candidate next features (no keys needed):**
-- [ ] Design Phase 3 (from the design audit): logo mark and mascot, generated
-      per-type party covers, landing page built around real parties, an
-      "You're in!" celebration moment
 - [ ] Add to calendar; "your people are going" alerts; clan tags
 
 **Candidate next features (need a key/account):**

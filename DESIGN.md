@@ -22,9 +22,15 @@ If everything is colored, color stops communicating. Default to neutral.
 - **One system: lucide.** Two sizes only — `size-4` inline/metadata, `size-5` feature rows.
 - **No emoji in UI chrome**: headers, buttons, badges, labels, nav, list rows.
 - Emoji are allowed in exactly two places:
-  1. **Empty states / confirmation moments** — one large emoji as illustration (the 🥔 is the mascot).
+  1. **Empty states / confirmation moments** — prefer `<Mascot />` (Spud, `components/brand.tsx`); a single large emoji is still allowed as illustration.
   2. **Reputation badges** (🌱🎮🏆🔥) — they are product content from the spec, not chrome.
 - A single 👋 in a personal greeting is copy, not chrome. Everything else: no.
+
+## Brand
+
+- **Spud** (`<Mascot />`, mood `happy` or `cheer`) is the mascot: a potato in a pink headset, one SVG, fixed colours in both themes. Use it for empty states, the "You're in!" celebration (`components/celebration.tsx`) and app icons — never as decoration in chrome.
+- **Logo** (`<Logo />`) = Spud + "Spuds" in the display face. Use it, never the plain word, wherever the brand is shown.
+- **No stock photos.** A party without its own photo gets a generated cover (`<PartyCover />`, `lib/cover.ts`): a per-type gradient seeded by the title, the type's icon, and the main game as the headline. Old Unsplash URLs are treated as "no photo". The link-preview image draws the same cover.
 
 ## Type scale (four steps, nothing in between)
 

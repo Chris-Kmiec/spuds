@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand";
 import { signup, type AuthState } from "../actions";
 import { DiscordButton } from "../discord-button";
 import { Button } from "@/components/ui/button";
@@ -19,11 +20,8 @@ function SignupForm() {
 
   return (
     <Card className="w-full max-w-sm p-8">
-      <Link
-        href="/"
-        className="font-display text-3xl font-extrabold text-spud-400"
-      >
-        Spuds
+      <Link href="/" aria-label="Spuds home">
+        <Logo markClassName="size-10" />
       </Link>
       <h1 className="mt-6 text-2xl font-extrabold">Join the party</h1>
       <p className="mt-1 text-sm text-soil-800/60">

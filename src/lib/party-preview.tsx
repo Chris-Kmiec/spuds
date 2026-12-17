@@ -1,4 +1,5 @@
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
+import { coverHeadline, coverPalette, usesGeneratedCover } from "@/lib/cover";
 import { partyIconSvg } from "@/lib/party-icons";
 import {
   formatEventDate,
@@ -28,7 +29,9 @@ const ink = (a: number) => `rgba(39, 39, 39, ${a})`;
 const PINK = "#d6335a";
 
 type PreviewParty = {
+  id: string;
   title: string;
+  games: string[] | null;
   event_type: string;
   start_time: string;
   timezone: string;
@@ -73,7 +76,7 @@ async function loadPreviewParty(id: string) {
   const { data } = await supabase
     .from("events")
     .select(
-      "title, event_type, start_time, timezone, location_name, area, capacity, image_url, host:profiles!events_host_id_fkey(display_name, username, avatar_url), attendees:event_attendees(status)"
+      "id, title, event_type, games, start_time, timezone, location_name, area, capacity, image_url, host:profiles!events_host_id_fkey(display_name, username, avatar_url), attendees:event_attendees(status)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -81,16 +84,16 @@ async function loadPreviewParty(id: string) {
 }
 
 export async function renderPartyPreview(id: string) {
-  const [party, nunito900, nunito800, inter400, inter600] = await Promise.all([
+  const [party, jakarta800, jakarta700, inter400, inter600] = await Promise.all([
     loadPreviewParty(id),
-    font("nunito-latin-900-normal.woff"),
-    font("nunito-latin-800-normal.woff"),
+    font("plus-jakarta-sans-latin-800-normal.woff"),
+    font("plus-jakarta-sans-latin-700-normal.woff"),
     font("inter-latin-400-normal.woff"),
     font("inter-latin-600-normal.woff"),
   ]);
   const fonts = [
-    { name: "Nunito", data: nunito900, weight: 900 as const },
-    { name: "Nunito", data: nunito800, weight: 800 as const },
+    { name: "Jakarta", data: jakarta800, weight: 800 as const },
+    { name: "Jakarta", data: jakarta700, weight: 700 as const },
     { name: "Inter", data: inter400, weight: 400 as const },
     { name: "Inter", data: inter600, weight: 600 as const },
   ];
@@ -110,14 +113,14 @@ export async function renderPartyPreview(id: string) {
             fontFamily: "Inter",
           }}
         >
-          <div style={{ fontFamily: "Nunito", fontWeight: 900, fontSize: 56, color: PINK }}>
+          <div style={{ fontFamily: "Jakarta", fontWeight: 800, fontSize: 56, color: PINK }}>
             Spuds
           </div>
           <div
             style={{
               marginTop: 24,
-              fontFamily: "Nunito",
-              fontWeight: 900,
+              fontFamily: "Jakarta",
+              fontWeight: 800,
               fontSize: 88,
               color: INK,
             }}
@@ -131,7 +134,7 @@ export async function renderPartyPreview(id: string) {
   }
 
   const [cover, avatar] = await Promise.all([
-    imageData(party.image_url),
+    usesGeneratedCover(party.image_url) ? null : imageData(party.image_url),
     imageData(party.host.avatar_url),
   ]);
 
@@ -142,6 +145,11 @@ export async function renderPartyPreview(id: string) {
   const title =
     party.title.length > 70 ? `${party.title.slice(0, 68).trimEnd()}…` : party.title;
   const titleSize = title.length <= 28 ? 72 : title.length <= 48 ? 60 : 50;
+  const palette = coverPalette(party.event_type, party.title);
+  const headline = coverHeadline(party.games, party.title);
+  const coverIconSrc = `data:image/svg+xml;utf8,${encodeURIComponent(
+    partyIconSvg(party.event_type, { size: 420, stroke: palette.accent, strokeWidth: 1.5 })
+  )}`;
   const iconSrc = (px: number, color: string, stroke = 2) =>
     `data:image/svg+xml;utf8,${encodeURIComponent(
       partyIconSvg(party.event_type, { size: px, stroke: color, strokeWidth: stroke })
@@ -168,7 +176,7 @@ export async function renderPartyPreview(id: string) {
             padding: "56px 64px",
           }}
         >
-          <div style={{ fontFamily: "Nunito", fontWeight: 900, fontSize: 40, color: PINK }}>
+          <div style={{ fontFamily: "Jakarta", fontWeight: 800, fontSize: 40, color: PINK }}>
             Spuds
           </div>
 
@@ -195,8 +203,8 @@ export async function renderPartyPreview(id: string) {
             <div
               style={{
                 marginTop: 20,
-                fontFamily: "Nunito",
-                fontWeight: 900,
+                fontFamily: "Jakarta",
+                fontWeight: 800,
                 fontSize: titleSize,
                 lineHeight: 1.05,
               }}
@@ -233,7 +241,7 @@ export async function renderPartyPreview(id: string) {
                     borderRadius: 999,
                     background: "#ffe3ea",
                     color: "#a3203f",
-                    fontFamily: "Nunito",
+                    fontFamily: "Jakarta",
                     fontWeight: 800,
                     fontSize: 22,
                   }}
@@ -271,15 +279,44 @@ export async function renderPartyPreview(id: string) {
           <div
             style={{
               display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              position: "relative",
               width: 460,
               height: 630,
-              background: "#f8e8c8",
+              overflow: "hidden",
+              backgroundImage: `linear-gradient(135deg, ${palette.from}, ${palette.to})`,
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={iconSrc(200, ink(0.35), 1.5)} width={200} height={200} alt="" />
+            <img
+              src={coverIconSrc}
+              width={420}
+              height={420}
+              alt=""
+              style={{ position: "absolute", right: -40, bottom: -60, opacity: 0.3, transform: "rotate(-12deg)" }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                left: 36,
+                right: 36,
+                bottom: 40,
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <div style={{ width: 48, height: 6, borderRadius: 3, background: palette.accent, marginBottom: 14 }} />
+              <div
+                style={{
+                  fontFamily: "Jakarta",
+                  fontWeight: 800,
+                  fontSize: headline.length <= 14 ? 60 : headline.length <= 26 ? 48 : 38,
+                  lineHeight: 1.05,
+                  color: "#ffffff",
+                }}
+              >
+                {headline}
+              </div>
+            </div>
           </div>
         )}
       </div>

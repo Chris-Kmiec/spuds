@@ -1,9 +1,17 @@
+import { Logo, Mascot } from "@/components/brand";
+import { EventCard, type EventCardData } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
-import { MapPin, PartyPopper, Users } from "lucide-react";
+import { MessageCircle, Repeat, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+type Row = Omit<EventCardData, "going"> & { attendees: { status: string }[] };
+
+/**
+ * The front door. Leads with real parties, not a pitch: what's coming up is
+ * the best explanation of what Spuds is.
+ */
 export default async function LandingPage() {
   const supabase = await createClient();
   const {
@@ -12,64 +20,151 @@ export default async function LandingPage() {
 
   if (user) redirect("/discover");
 
+  const { data } = await supabase
+    .from("events")
+    .select(
+      "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
+    )
+    .eq("status", "published")
+    .gte("start_time", new Date().toISOString())
+    .order("start_time", { ascending: true })
+    .limit(6);
+
+  const parties: EventCardData[] = ((data ?? []) as unknown as Row[]).map(
+    ({ attendees, ...e }) => ({
+      ...e,
+      going: attendees.filter((a) => a.status === "going").length,
+    })
+  );
+  const city = mostCommon(parties.map((p) => p.area).filter(Boolean) as string[]);
+
   return (
-    <main className="min-h-dvh bg-cream-100">
-      <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 py-8">
-        <header className="flex items-center justify-between">
-          <span className="font-display text-2xl font-extrabold text-spud-400">
-            Spuds
-          </span>
+    <main className="min-h-dvh bg-cream-50">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 lg:px-8">
+        <Logo />
+        <nav className="flex items-center gap-2">
           <Link href="/login">
             <Button variant="ghost" size="sm">
               Log in
             </Button>
           </Link>
-        </header>
+          <Link href="/signup" className="hidden sm:block">
+            <Button size="sm">Sign up</Button>
+          </Link>
+        </nav>
+      </header>
 
-        <section className="flex flex-1 flex-col justify-center py-16">
-          <div className="mb-6 text-5xl">🥔</div>
-          <h1 className="font-display text-5xl font-extrabold leading-tight text-soil-800">
+      {/* hero */}
+      <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-12 pt-6 sm:pt-12 lg:grid-cols-[1fr_auto] lg:px-8 lg:pb-20">
+        <div>
+          <Mascot className="mb-5 size-20 lg:hidden" />
+          <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
             Find your <span className="text-spud-400">player two</span>.
           </h1>
-          <p className="mt-4 max-w-md text-lg text-soil-800/70">
-            Spuds helps gamers build real-world friendships through shared
-            gaming experiences. Discover parties near you, meet your people,
-            and host nights they&apos;ll come back for.
+          <p className="mt-5 max-w-lg text-lg text-soil-800/70">
+            Game nights, tabletop, watch parties and game-day hangs near you,
+            hosted by players you can check out first.
           </p>
-
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup">
+            <Link href="/signup?next=/discover">
               <Button size="lg" className="w-full sm:w-auto">
-                Get started
+                Find parties near you
               </Button>
             </Link>
-            <Link href="/login">
+            <Link href="/signup?next=/create">
               <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                I have an account
+                Host a party
               </Button>
             </Link>
           </div>
+        </div>
+        <Mascot className="hidden size-72 lg:block" title="Spud, the Spuds mascot" />
+      </section>
 
-          <div className="mt-12 grid grid-cols-3 gap-3 text-center text-sm font-semibold text-soil-800/70">
-            <div className="rounded-card bg-surface p-4 shadow-sm">
-              <MapPin className="mx-auto size-6 text-spud-400" />
-              <div className="mt-2">Discover parties nearby</div>
-            </div>
-            <div className="rounded-card bg-surface p-4 shadow-sm">
-              <Users className="mx-auto size-6 text-spud-400" />
-              <div className="mt-2">Meet trusted players</div>
-            </div>
-            <div className="rounded-card bg-surface p-4 shadow-sm">
-              <PartyPopper className="mx-auto size-6 text-spud-400" />
-              <div className="mt-2">Host your own nights</div>
-            </div>
+      {/* real parties */}
+      {parties.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 pb-16 lg:px-8">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight">
+              Coming up{city ? ` in ${city.split(",")[0]}` : ""}
+            </h2>
+            <Link
+              href="/signup?next=/discover"
+              className="shrink-0 text-sm font-semibold text-spud-500"
+            >
+              See them all
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {parties.map((p) => (
+              <EventCard key={p.id} event={p} />
+            ))}
           </div>
         </section>
+      )}
 
-        <footer className="pb-4 text-center text-xs text-soil-800/40">
-          getspuds.com · Discover → Attend → Connect → Return → Host
-        </footer>
-      </div>
+      {/* how it works, briefly */}
+      <section className="border-t border-soil-800/10 bg-surface">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:grid-cols-3 lg:px-8">
+          {[
+            {
+              icon: ShieldCheck,
+              title: "Know who's hosting",
+              body: "Every host has a profile, reviews from people who showed up, and a record of parties hosted.",
+            },
+            {
+              icon: MessageCircle,
+              title: "Meet the group first",
+              body: "RSVP and you're in the party chat, so you know someone when you walk in.",
+            },
+            {
+              icon: Repeat,
+              title: "Find your regulars",
+              body: "Follow the people you played with, join a clan, and make it a weekly thing.",
+            },
+          ].map(({ icon: Icon, title, body }) => (
+            <div key={title}>
+              <Icon className="size-6 text-spud-400" />
+              <h3 className="mt-3 font-display text-lg font-bold">{title}</h3>
+              <p className="mt-1 text-soil-800/70">{body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* host pitch */}
+      <section className="mx-auto max-w-6xl px-5 py-16 lg:px-8">
+        <div className="flex flex-col items-start gap-6 rounded-card bg-spud-50 p-8 sm:flex-row sm:items-center sm:p-10">
+          <div className="flex-1">
+            <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Got a couch and a console?
+            </h2>
+            <p className="mt-2 max-w-xl text-soil-800/70">
+              Hosting takes two minutes. Your street address stays private
+              until people are confirmed, and repeating parties set themselves
+              up every week.
+            </p>
+          </div>
+          <Link href="/signup?next=/create">
+            <Button size="lg">Host a party</Button>
+          </Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-soil-800/10">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 text-sm text-soil-800/60 lg:px-8">
+          <Logo markClassName="size-6" className="text-soil-800/70" />
+          <span>getspuds.com</span>
+        </div>
+      </footer>
     </main>
   );
+}
+
+function mostCommon(values: string[]) {
+  const counts = new Map<string, number>();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  let best: string | null = null;
+  for (const [v, n] of counts) if (!best || n > (counts.get(best) ?? 0)) best = v;
+  return best;
 }

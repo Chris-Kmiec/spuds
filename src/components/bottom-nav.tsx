@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import {
   Compass,
@@ -69,11 +70,8 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
   return (
     <nav className="fixed inset-x-0 top-0 z-40 hidden h-(--top-nav-h) border-b border-soil-800/5 bg-surface/90 backdrop-blur md:block">
       <div className="flex h-full items-center gap-6 px-4 lg:px-6">
-        <Link
-          href="/discover"
-          className="font-display text-2xl font-extrabold tracking-tight"
-        >
-          Spuds
+        <Link href="/discover" aria-label="Spuds home">
+          <Logo />
         </Link>
         {pathname === "/discover" && (
           <Suspense>

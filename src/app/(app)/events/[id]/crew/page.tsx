@@ -1,3 +1,4 @@
+import { Mascot } from "@/components/brand";
 import { CrewList } from "./crew-list";
 import { Card } from "@/components/ui/card";
 import { partyCrew, type CrewAttendee } from "@/lib/crew";
@@ -69,7 +70,7 @@ export default async function PartyCrewPage({
       <div className="space-y-6">
         {header}
         <Card className="p-8 text-center text-soil-800/60">
-          <div className="text-3xl">🥔</div>
+          <Mascot className="mx-auto size-16" />
           <p className="mt-2 font-semibold">
             {!started
               ? "This opens once the party starts."

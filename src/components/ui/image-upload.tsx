@@ -21,7 +21,8 @@ export function ImageUpload({
   bucket: UploadBucket;
   value?: string | null;
   onUploaded: (url: string) => void;
-  shape?: "wide" | "square";
+  /** "compact" is a one-line button with no preview. */
+  shape?: "wide" | "square" | "compact";
   label?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -46,11 +47,11 @@ export function ImageUpload({
         disabled={uploading}
         className={cn(
           "relative flex w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-soil-800/15 bg-cream-50 transition-colors hover:border-spud-300 disabled:opacity-60",
-          shape === "wide" ? "aspect-[16/9]" : "aspect-square",
+          shape === "wide" ? "aspect-[16/9]" : shape === "compact" ? "h-11" : "aspect-square",
           shape === "square" && "mx-auto max-w-40"
         )}
       >
-        {value && !uploading && (
+        {value && !uploading && shape !== "compact" && (
           <Image
             src={value}
             alt="Uploaded preview"
@@ -61,7 +62,8 @@ export function ImageUpload({
         )}
         <div
           className={cn(
-            "z-10 flex flex-col items-center gap-1 text-sm font-semibold text-soil-800/60",
+            "z-10 flex items-center gap-1 text-sm font-semibold text-soil-800/60",
+            shape === "compact" ? "flex-row gap-2" : "flex-col",
             value && !uploading && "rounded-lg bg-surface/85 px-3 py-2 backdrop-blur"
           )}
         >

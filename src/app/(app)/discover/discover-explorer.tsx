@@ -1,5 +1,7 @@
 "use client";
 
+import { Mascot } from "@/components/brand";
+import { PartyCover } from "@/components/party-cover";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { PartiesMap } from "@/components/parties-map";
 import { Avatar } from "@/components/ui/avatar";
@@ -16,7 +18,6 @@ import {
 } from "@/lib/discover-sheet";
 import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
 import { CalendarDays, MapPin, Users, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -241,7 +242,7 @@ export function DiscoverExplorer({
 
       {count === 0 ? (
         <Card className="p-8 text-center text-soil-800/60">
-          <div className="text-3xl">🥔</div>
+          <Mascot className="mx-auto size-16" />
           <p className="mt-2 font-semibold">
             {bounds ? "No parties in this area yet." : "No parties match — yet."}
           </p>
@@ -396,15 +397,7 @@ function SelectedParty({
       </button>
       <Link href={`/events/${party.id}`} className="flex gap-3 p-3">
         <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-cream-200">
-          {party.image_url && (
-            <Image
-              src={party.image_url}
-              alt=""
-              fill
-              sizes="96px"
-              className="object-cover"
-            />
-          )}
+          <PartyCover party={party} sizes="96px" />
         </div>
         <div className="min-w-0 flex-1 pr-6">
           <Badge>{EVENT_TYPE_LABELS[party.event_type] ?? "Party"}</Badge>

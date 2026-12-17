@@ -1,4 +1,6 @@
+import { Logo } from "@/components/brand";
 import { GuestJoinPanel } from "./guest-join-panel";
+import { PartyCover } from "@/components/party-cover";
 import { describeParty, loadInviter, loadParty } from "./load-party";
 import { CancelRsvp } from "./cancel-rsvp";
 import { RsvpPanel } from "./rsvp-panel";
@@ -42,7 +44,6 @@ import {
   Wrench,
 } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { isCheckInOpen } from "@/lib/attendance";
 import { partyCrew } from "@/lib/crew";
@@ -300,23 +301,19 @@ export default async function EventDetailPage({
 
       {/* photo */}
       <div className="relative h-64 w-full overflow-hidden bg-cream-200 sm:h-80 lg:mt-2 lg:h-[420px] lg:rounded-card">
-        {event.image_url && (
-          <Image
-            src={event.image_url}
-            alt={event.title}
-            fill
-            sizes="(max-width: 1024px) 100vw, 1152px"
-            className="object-cover"
-            priority
-          />
-        )}
+        <PartyCover
+          party={event}
+          sizes="(max-width: 1024px) 100vw, 1152px"
+          priority
+        />
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
         {isGuest ? (
           <Link
             href="/"
-            className="absolute left-4 top-4 rounded-xl bg-surface/90 px-3 py-1.5 font-display text-lg font-extrabold text-spud-400 shadow backdrop-blur"
+            className="absolute left-4 top-4 rounded-xl bg-surface/90 py-1 pl-1.5 pr-3 shadow backdrop-blur"
+            aria-label="Spuds home"
           >
-            Spuds
+            <Logo markClassName="size-7" />
           </Link>
         ) : (
           <Link

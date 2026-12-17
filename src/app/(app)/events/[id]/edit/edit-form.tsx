@@ -4,7 +4,7 @@ import { editEvent } from "@/app/(app)/create/actions";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { AddressPreview } from "@/components/ui/address-preview";
-import { ImageUpload } from "@/components/ui/image-upload";
+import { CoverPicker } from "@/components/cover-picker";
 import { Input, Textarea } from "@/components/ui/input";
 import { eventContentCopy, PLATFORMS } from "@/lib/constants";
 import type { EventRow } from "@/lib/types";
@@ -45,9 +45,6 @@ export function EditEventForm({
   const [title, setTitle] = useState(event.title);
   const [description, setDescription] = useState(event.description ?? "");
   const [imageUrl, setImageUrl] = useState(event.image_url ?? "");
-  const [uploadedImage, setUploadedImage] = useState<string | null>(
-    event.image_url
-  );
   const [games, setGames] = useState<string[]>(event.games);
   const [customGame, setCustomGame] = useState("");
   const [platforms, setPlatforms] = useState<string[]>(event.platforms);
@@ -137,18 +134,13 @@ export function EditEventForm({
         />
       </label>
 
-      <div>
-        <p className="mb-2 text-sm font-semibold">Cover image</p>
-        <ImageUpload
-          bucket="event-images"
-          value={uploadedImage}
-          onUploaded={(url) => {
-            setImageUrl(url);
-            setUploadedImage(url);
-          }}
-          label="Upload a new photo"
-        />
-      </div>
+      <CoverPicker
+        imageUrl={imageUrl}
+        onChange={setImageUrl}
+        title={title}
+        eventType={event.event_type}
+        games={games}
+      />
 
       <div>
         <p className="mb-2 text-sm font-semibold">{copy.question}</p>

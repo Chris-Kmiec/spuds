@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -23,9 +24,7 @@ export default async function UnsubscribePage({
   return (
     <main className="flex min-h-dvh items-center justify-center bg-cream-100 p-4">
       <Card className="w-full max-w-sm p-8 text-center">
-        <span className="font-display text-3xl font-extrabold text-spud-400">
-          Spuds
-        </span>
+        <Logo className="justify-center" markClassName="size-10" />
         <h1 className="mt-6 text-xl font-extrabold">
           {ok ? "You're unsubscribed" : "We couldn't find that link"}
         </h1>

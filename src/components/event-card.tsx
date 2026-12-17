@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/ui/avatar";
+import { PartyCover } from "@/components/party-cover";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
@@ -11,7 +12,6 @@ import {
   formatEventTime,
 } from "@/lib/utils";
 import { CalendarDays, MapPin, Shield, Star, Users } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 
 export type EventCardData = EventRow & {
@@ -54,15 +54,7 @@ export function EventCard({
     >
       <Card className="overflow-hidden transition-transform hover:-translate-y-0.5">
         <div className="relative h-36 w-full bg-cream-200">
-          {event.image_url && (
-            <Image
-              src={event.image_url}
-              alt={event.title}
-              fill
-              sizes="(max-width: 640px) 100vw, 320px"
-              className="object-cover"
-            />
-          )}
+          <PartyCover party={event} sizes="(max-width: 640px) 100vw, 320px" />
           <div className="absolute left-3 top-3 flex gap-2">
             <Badge className="bg-surface/90 text-soil-800/70 backdrop-blur">
               {EVENT_TYPE_LABELS[event.event_type]}
