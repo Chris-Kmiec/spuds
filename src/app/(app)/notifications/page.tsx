@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { Bell, Repeat, Star, Ticket, UserPlus, Users } from "lucide-react";
+import { Bell, Repeat, Star, Ticket, UserCheck, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -19,6 +19,7 @@ const typeIcon = {
   new_follow: UserPlus,
   after_party: Users,
   party_repeat: Repeat,
+  friend_going: UserCheck,
 } as const;
 
 export default async function NotificationsPage() {
@@ -53,7 +54,7 @@ export default async function NotificationsPage() {
           <Bell className="mx-auto size-8 text-spud-300" />
           <p className="mt-2 font-semibold">Nothing yet.</p>
           <p className="mt-1 text-sm">
-            RSVPs, reviews, and new followers will show up here.
+            RSVPs, reviews, new followers, and parties your friends are going to will show up here.
           </p>
         </Card>
       ) : (

@@ -127,7 +127,8 @@ export type Notification = {
     | "new_review"
     | "new_follow"
     | "after_party"
-    | "party_repeat";
+    | "party_repeat"
+    | "friend_going";
   event_id: string | null;
   body: string;
   link: string;
