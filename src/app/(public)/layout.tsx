@@ -1,4 +1,4 @@
-import { BottomNav } from "@/components/bottom-nav";
+import { AppNav } from "@/components/app-nav";
 import { getCurrentProfile } from "@/lib/data";
 
 /**
@@ -15,11 +15,11 @@ export default async function PublicLayout({
   return (
     <div className="min-h-dvh bg-cream-50">
       <main
-        className={`mx-auto max-w-xl px-4 pt-4 ${userId ? "pb-nav" : "pb-safe"}`}
+        className={`mx-auto max-w-xl px-4 ${userId ? "pb-nav pt-top-nav" : "pb-safe pt-4"}`}
       >
         {children}
       </main>
-      {userId && <BottomNav />}
+      {userId && <AppNav />}
     </div>
   );
 }

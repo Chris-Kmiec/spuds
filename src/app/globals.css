@@ -32,6 +32,22 @@
 :root {
   /* Height of the fixed bottom nav, excluding the safe-area inset it adds. */
   --nav-h: 4.375rem;
+  /* Height of the fixed top nav (wide screens only). */
+  --top-nav-h: 0rem;
+}
+
+/* Tablets and up: the tabs move from the bottom to a top bar. Keep the
+   breakpoint in sync with md: and DESKTOP in discover-explorer.tsx. */
+@media (min-width: 768px) {
+  :root {
+    --nav-h: 0rem;
+    --top-nav-h: 4rem;
+  }
+}
+
+/* Page top padding that clears the top nav on wide screens. */
+.pt-top-nav {
+  padding-top: calc(var(--top-nav-h) + 1rem);
 }
 
 /* App-like taps: no double-tap zoom (a quick double tap on a card would
@@ -97,7 +113,10 @@ h3 {
   margin-bottom: calc(-1 * (var(--nav-h) + 1.5rem + env(safe-area-inset-bottom)));
 }
 .chat-scroll {
-  height: calc(100dvh - 5.25rem - var(--nav-h) - env(safe-area-inset-bottom));
+  height: calc(
+    100dvh - 5.25rem - var(--nav-h) - var(--top-nav-h) -
+      env(safe-area-inset-bottom)
+  );
 }
 
 /* Hide scrollbars on horizontal card rails while keeping scroll */
@@ -128,6 +147,10 @@ h3 {
 }
 .spuds-marker:hover {
   transform: scale(1.08);
+}
+.spuds-marker.is-hovered {
+  transform: scale(1.18);
+  z-index: 2;
 }
 .spuds-marker.is-selected {
   transform: scale(1.18);

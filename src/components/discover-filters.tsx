@@ -34,8 +34,8 @@ export function DiscoverFilters({ trailing }: { trailing?: React.ReactNode }) {
   const activeWhen = params.get("when");
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
+    <div className="space-y-3 lg:flex lg:items-center lg:gap-3 lg:space-y-0">
+      <div className="flex items-center gap-2 lg:w-[26rem] lg:shrink-0">
         <div className="relative flex-1">
           <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-soil-800/40" />
           <Input
@@ -50,7 +50,7 @@ export function DiscoverFilters({ trailing }: { trailing?: React.ReactNode }) {
         {trailing}
       </div>
 
-      <div className="scroll-rail flex gap-2 overflow-x-auto pb-1">
+      <div className="scroll-rail flex gap-2 overflow-x-auto pb-1 lg:min-w-0 lg:flex-1 lg:pb-0">
         {[
           { value: "weekday", label: "Weekdays" },
           { value: "weekend", label: "Weekends" },

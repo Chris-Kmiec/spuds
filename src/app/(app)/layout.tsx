@@ -1,4 +1,4 @@
-import { BottomNav } from "@/components/bottom-nav";
+import { AppNav } from "@/components/app-nav";
 import { getCurrentProfile } from "@/lib/data";
 import { redirect } from "next/navigation";
 
@@ -14,8 +14,8 @@ export default async function AppLayout({
 
   return (
     <div className="min-h-dvh bg-cream-50">
-      <main className="pb-nav mx-auto max-w-xl px-4 pt-4">{children}</main>
-      <BottomNav />
+      <main className="pb-nav pt-top-nav mx-auto max-w-xl px-4">{children}</main>
+      <AppNav />
     </div>
   );
 }

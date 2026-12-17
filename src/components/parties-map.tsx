@@ -28,6 +28,8 @@ export function PartiesMap({
   selectedId,
   onSelect,
   onViewChange,
+  highlightedId = null,
+  onHover,
   bottomInset = 0,
   className,
 }: {
@@ -37,6 +39,10 @@ export function PartiesMap({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onViewChange?: (bounds: Bounds) => void;
+  /** Pin to light up, e.g. while its card is hovered in the list. */
+  highlightedId?: string | null;
+  /** Hovering a pin (mouse only); null when the pointer leaves it. */
+  onHover?: (id: string | null) => void;
   bottomInset?: number;
   className?: string;
 }) {
@@ -47,6 +53,8 @@ export function PartiesMap({
   // Latest callbacks/inset without rebuilding the map on every render.
   const onSelectRef = useRef(onSelect);
   const onViewChangeRef = useRef(onViewChange);
+  const onHoverRef = useRef(onHover);
+  onHoverRef.current = onHover;
   const insetRef = useRef(bottomInset);
   onSelectRef.current = onSelect;
   onViewChangeRef.current = onViewChange;
@@ -100,6 +108,8 @@ export function PartiesMap({
         e.stopPropagation(); // don't let the map's click clear it
         onSelectRef.current(p.id);
       });
+      el.addEventListener("mouseenter", () => onHoverRef.current?.(p.id));
+      el.addEventListener("mouseleave", () => onHoverRef.current?.(null));
       markersRef.current.set(p.id, el);
       new mapboxgl.Marker({ element: el })
         .setLngLat([p.longitude!, p.latitude!])
@@ -133,6 +143,12 @@ export function PartiesMap({
       duration: 250,
     });
   }, [bottomInset]);
+
+  useEffect(() => {
+    markersRef.current.forEach((el, id) => {
+      el.classList.toggle("is-hovered", id === highlightedId);
+    });
+  }, [highlightedId, parties]);
 
   // Reflect the selection on the pins, and bring the chosen one into view.
   useEffect(() => {

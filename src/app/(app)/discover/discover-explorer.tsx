@@ -104,6 +104,8 @@ export function DiscoverExplorer({
   const sheetHeight = dragHeight ?? heights[snap];
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Desktop: hovering a card lights up its pin, and the other way round.
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
 
   const mapParties = useMemo(
@@ -202,16 +204,37 @@ export function DiscoverExplorer({
   const where = bounds ? "in this area" : filtering ? "found" : "coming up";
   const title = `${count} ${count === 1 ? "party" : "parties"} ${where}`;
 
+  const card = (e: EventCardData, layout: "list" | "rail" = "list") =>
+    isDesktop ? (
+      <div
+        key={e.id}
+        onMouseEnter={() => setHoveredId(e.id)}
+        onMouseLeave={() => setHoveredId(null)}
+        className={cn(
+          "rounded-card transition-shadow",
+          hoveredId === e.id && "ring-2 ring-spud-400",
+        )}
+      >
+        <EventCard event={e} viewer={viewer} layout={layout} />
+      </div>
+    ) : (
+      <EventCard key={e.id} event={e} viewer={viewer} layout={layout} />
+    );
+  // Phones stack cards; the wide panel lays them out two-up when there's room.
+  const grid = isDesktop ? "grid gap-4 @[36rem]:grid-cols-2" : "space-y-4";
+
   const list = (
-    <div className="space-y-5 px-4 pb-6">
+    <div className="space-y-5 px-4 pb-6 lg:px-6">
       {forYou.length > 0 && !filtering && (
         <section>
           <h2 className="mb-3 font-display text-lg font-extrabold">For you</h2>
-          <div className="scroll-rail -mx-4 flex gap-3 overflow-x-auto px-4 pb-2">
-            {forYou.map((e) => (
-              <EventCard key={e.id} event={e} viewer={viewer} layout="rail" />
-            ))}
-          </div>
+          {isDesktop ? (
+            <div className={grid}>{forYou.slice(0, 4).map((e) => card(e))}</div>
+          ) : (
+            <div className="scroll-rail -mx-4 flex gap-3 overflow-x-auto px-4 pb-2">
+              {forYou.map((e) => card(e, "rail"))}
+            </div>
+          )}
         </section>
       )}
 
@@ -234,9 +257,7 @@ export function DiscoverExplorer({
           {forYou.length > 0 && !filtering && (
             <h2 className="font-display text-lg font-extrabold">All upcoming</h2>
           )}
-          {visible.map((e) => (
-            <EventCard key={e.id} event={e} viewer={viewer} />
-          ))}
+          <div className={grid}>{visible.map((e) => card(e))}</div>
         </section>
       )}
       {footnote}
@@ -246,13 +267,13 @@ export function DiscoverExplorer({
   return (
     <div
       ref={areaRef}
-      className="above-nav fixed inset-x-0 top-0 overflow-hidden bg-cream-100"
+      className="above-nav fixed inset-x-0 top-(--top-nav-h) overflow-hidden bg-cream-100"
     >
       {/* the map starts below the search band, so pins never hide behind it */}
       <div
         className={cn(
           "absolute bottom-0 right-0",
-          isDesktop ? "left-[26rem]" : "left-0",
+          isDesktop ? "left-[max(26rem,42%)]" : "left-0",
         )}
         style={{ top: topHeight }}
       >
@@ -263,6 +284,8 @@ export function DiscoverExplorer({
           selectedId={selectedId}
           onSelect={onSelect}
           onViewChange={setBounds}
+          highlightedId={hoveredId}
+          onHover={isDesktop ? setHoveredId : undefined}
           bottomInset={isDesktop ? 0 : Math.min(heights[snap], heights.half)}
           className="size-full"
         />
@@ -271,24 +294,26 @@ export function DiscoverExplorer({
       {/* search band */}
       <div
         ref={topRef}
-        className="absolute inset-x-0 top-0 z-30 border-b border-soil-800/5 bg-cream-50/95 px-4 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-sm shadow-soil-800/5 backdrop-blur"
+        className="absolute inset-x-0 top-0 z-30 border-b border-soil-800/5 bg-cream-50/95 px-4 pb-3 lg:px-6 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-sm shadow-soil-800/5 backdrop-blur"
       >
-        <div className="mx-auto max-w-xl md:max-w-none">{topBar}</div>
+        <div className="mx-auto max-w-xl md:mx-0 md:max-w-none">{topBar}</div>
       </div>
 
       {/* the list: bottom sheet on phones, side panel on wide screens */}
       {isDesktop ? (
         <aside
-          className="absolute bottom-0 left-0 z-20 flex w-[26rem] flex-col border-r border-soil-800/5 bg-cream-50"
+          className="absolute bottom-0 left-0 z-20 flex w-[max(26rem,42%)] flex-col border-r border-soil-800/5 bg-cream-50"
           style={{ top: topHeight }}
         >
-          <div className="px-4 pb-3 pt-4">
+          <div className="px-4 pb-3 pt-4 lg:px-6">
             <h1 className="font-display text-lg font-extrabold">{title}</h1>
             {greeting && (
               <p className="text-xs text-soil-800/50">{greeting}</p>
             )}
           </div>
-          <div className="flex-1 overflow-y-auto overscroll-contain">{list}</div>
+          <div className="@container flex-1 overflow-y-auto overscroll-contain">
+            {list}
+          </div>
         </aside>
       ) : (
         <section
@@ -337,7 +362,7 @@ export function DiscoverExplorer({
           className={cn(
             "absolute z-20 animate-[spuds-sheet_.18s_ease-out]",
             isDesktop
-              ? "bottom-4 left-[27rem] right-4 max-w-md"
+              ? "bottom-4 left-[calc(max(26rem,42%)+1rem)] max-w-md"
               : "inset-x-2 mx-auto max-w-xl",
           )}
           style={isDesktop ? undefined : { bottom: sheetHeight + 8 }}

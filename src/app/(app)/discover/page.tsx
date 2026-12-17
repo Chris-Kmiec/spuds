@@ -148,11 +148,14 @@ export default async function DiscoverPage({
         <Suspense>
           <DiscoverFilters
             trailing={
+              // Wider screens have the bell in the top nav.
               profile && (
-                <NotificationBell
-                  userId={profile.id}
-                  initialUnread={unreadCount ?? 0}
-                />
+                <div className="md:hidden">
+                  <NotificationBell
+                    userId={profile.id}
+                    initialUnread={unreadCount ?? 0}
+                  />
+                </div>
               )
             }
           />

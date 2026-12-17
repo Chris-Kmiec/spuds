@@ -21,7 +21,7 @@ can pick up cold. Last updated: 2026-12-08.
 | --- | --- |
 | Auth | Email/password **+ Discord OAuth**. Email confirmation is OFF (instant signup). |
 | Onboarding | 5-step gaming identity → games, platforms, play style, availability, location |
-| Discover | Map-first (redesigned 2026-12-17, modelled on Zillow's app): full-screen map, a fixed search band (search, bell, Weekdays/Weekends + party-type chips), and the list in a bottom sheet that snaps peek / half / full (drag or tap the handle). The list follows the map — "N parties in this area" — with a "For you" rail (featured + your games) on top. Tapping a pin drops the sheet and shows that party's card. Wide screens get a left list panel instead of the sheet. `discover-explorer.tsx`; snap/viewport maths in `lib/discover-sheet.ts` |
+| Discover | Map-first (redesigned 2026-12-17, modelled on Zillow's app): full-screen map, a fixed search band (search, bell, Weekdays/Weekends + party-type chips), and the list in a bottom sheet that snaps peek / half / full (drag or tap the handle). The list follows the map — "N parties in this area" — with a "For you" rail (featured + your games) on top. Tapping a pin drops the sheet and shows that party's card. From 768px up there's no sheet: a list panel (42% wide, two-up card grid when it fits) sits left of the map, and hovering a card or pin highlights the other. `discover-explorer.tsx`; snap/viewport maths in `lib/discover-sheet.ts` |
 | Map pins | Mapbox, type-specific pins (gamepad / dice / TV / trophy). On previews the map stays blank (token is restricted to getspuds.com) and the list shows every party |
 | Parties | Detail page, RSVP with guests + message, capacity-aware waitlist |
 | Sharing | **Party pages are public** (no account needed), rich Discord/iMessage previews (`lib/party-preview.tsx`), Share button; sign-up/Discord/onboarding all return to the party with the RSVP sheet open. Publishing lands hosts on `/events/:id/share` (preview card + ready-to-paste invite); "Invite people" brings them back |
@@ -33,6 +33,7 @@ can pick up cold. Last updated: 2026-12-08.
 | Photos | Uploads for party covers, avatars, community banners (Supabase Storage) |
 | Social | Communities, profiles, follows, reviews w/ tags, badges |
 | Messaging | Realtime party chat + DMs |
+| Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, tabs, notification bell) instead. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
 | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
 | Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
 

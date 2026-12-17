@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 /**
  * Bell with a live unread count. Seeded from the server, then kept current
@@ -18,10 +18,13 @@ export function NotificationBell({
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [unread, setUnread] = useState(initialUnread);
+  // A page can show two bells (top nav + Discover's search band, one hidden
+  // by CSS), so each needs its own channel name.
+  const instance = useId();
 
   useEffect(() => {
     const channel = supabase
-      .channel(`notifications:${userId}`)
+      .channel(`notifications:${userId}:${instance}`)
       .on(
         "postgres_changes",
         {
@@ -37,7 +40,7 @@ export function NotificationBell({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, userId]);
+  }, [supabase, userId, instance]);
 
   return (
     <Link
