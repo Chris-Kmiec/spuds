@@ -2,12 +2,16 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import { Check, Copy, Link2, Share } from "lucide-react";
+import { Check, Link2, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 
 /**
- * The host's ready-to-paste invite. The link goes on its own last line so
- * Discord and iMessage unfurl it into the preview card above.
+ * The ready-to-send invite. The link goes on its own last line so chat
+ * apps unfurl it into the preview card above.
+ *
+ * Two actions only: Share opens the device's own share sheet (iOS,
+ * Android, or the browser's), and Copy link. Where there's no share sheet,
+ * Share copies the whole invite instead.
  */
 export function SharePanel({
   title,
@@ -19,13 +23,12 @@ export function SharePanel({
   url: string;
 }) {
   const [message, setMessage] = useState(`${pitch}\n${url}`);
-  const [copied, setCopied] = useState<"message" | "link" | null>(null);
-  // Only offer the system share sheet where one exists (phones, mostly).
+  const [copied, setCopied] = useState<"invite" | "link" | null>(null);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare(typeof navigator.share === "function"), []);
 
-  async function copy(what: "message" | "link") {
-    const text = what === "message" ? message : url;
+  async function copy(what: "invite" | "link") {
+    const text = what === "invite" ? message : url;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(what);
@@ -36,11 +39,13 @@ export function SharePanel({
   }
 
   async function share() {
+    if (!canShare) return copy("invite");
     try {
       // The message already ends with the link, so it isn't passed twice.
       await navigator.share({ title, text: message });
-    } catch {
-      // Dismissing the share sheet is fine.
+    } catch (e) {
+      // Dismissing the share sheet is fine; anything else falls back.
+      if ((e as Error).name !== "AbortError") await copy("invite");
     }
   }
 
@@ -56,40 +61,29 @@ export function SharePanel({
         />
       </label>
 
-      <Button className="w-full" size="lg" onClick={() => copy("message")}>
-        {copied === "message" ? (
+      <Button className="w-full" size="lg" onClick={share}>
+        {copied === "invite" ? (
           <>
-            <Check className="size-5" /> Copied. Now paste it in Discord
+            <Check className="size-5" /> Invite copied
           </>
         ) : (
           <>
-            <Copy className="size-5" /> Copy invite
+            <Share className="size-5" /> Share
           </>
         )}
       </Button>
 
-      <div className="flex gap-2">
-        {canShare && (
-          <Button variant="outline" className="flex-1" onClick={share}>
-            <Share className="size-4" /> Share
-          </Button>
+      <Button variant="outline" className="w-full" onClick={() => copy("link")}>
+        {copied === "link" ? (
+          <>
+            <Check className="size-4" /> Link copied
+          </>
+        ) : (
+          <>
+            <Link2 className="size-4" /> Copy link
+          </>
         )}
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={() => copy("link")}
-        >
-          {copied === "link" ? (
-            <>
-              <Check className="size-4" /> Link copied
-            </>
-          ) : (
-            <>
-              <Link2 className="size-4" /> Copy link only
-            </>
-          )}
-        </Button>
-      </div>
+      </Button>
     </div>
   );
 }

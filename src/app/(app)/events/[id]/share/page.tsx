@@ -56,8 +56,8 @@ export default async function SharePartyPage({
         ? "Share your party"
         : "Invite your friends";
   const blurb = isHost
-    ? "Parties fill up when hosts share them. Drop the invite in your Discord server or group chat."
-    : "Parties are better with your people. Send this to whoever you'd want there, in Discord or your group chat.";
+    ? "Parties fill up when hosts share them. Send the invite to everyone you'd want there."
+    : "Parties are better with your people. Send this to whoever you'd want there.";
 
   return (
     <div className="space-y-5">
