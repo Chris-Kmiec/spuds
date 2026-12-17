@@ -34,6 +34,19 @@ test.describe("signed out", () => {
     await expect(page.getByPlaceholder("Email")).toBeVisible();
   });
 
+  test("a party can be added to a calendar without signing in", async ({
+    request,
+  }) => {
+    const res = await request.get(`/events/${SMASH}/calendar.ics`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("text/calendar");
+    const ics = await res.text();
+    expect(ics).toContain("BEGIN:VEVENT");
+    expect(ics).toContain(`UID:${SMASH}@getspuds.com`);
+    // Signed out: the city only, never the street address.
+    expect(ics).not.toMatch(/Fullerton/);
+  });
+
   test("private pages redirect to login", async ({ page }) => {
     await page.goto("/create");
     await expect(page).toHaveURL(/\/login/);

@@ -13,8 +13,9 @@ const PUBLIC_PATHS = [
 
 // A party page and its link-preview image are how Spuds spreads: links get
 // pasted into Discord and group chats, where neither the crawler nor most
-// friends are signed in. /events/:id/edit stays private.
-const PUBLIC_PARTY = /^\/events\/[^/]+(\/opengraph-image[^/]*)?$/;
+// friends are signed in. So is the calendar file (the exact address is only
+// in it for signed-in host and confirmed guests). /events/:id/edit stays private.
+const PUBLIC_PARTY = /^\/events\/[^/]+(\/opengraph-image[^/]*|\/calendar\.ics)?$/;
 
 function isPublic(pathname: string) {
   return (

@@ -1,8 +1,10 @@
 import { Celebration } from "@/components/celebration";
+import { AddToCalendar } from "@/components/add-to-calendar";
+import { googleCalendarUrl } from "@/lib/calendar";
 import { SharePanel } from "./share-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/data";
+import { getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { invitePitch, partyInvitePath } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
@@ -32,7 +34,7 @@ export default async function SharePartyPage({
   const { data: party } = await supabase
     .from("events")
     .select(
-      "id, host_id, title, start_time, timezone, location_name, area, capacity, attendees:event_attendees(status, user_id)"
+      "id, host_id, title, description, start_time, end_time, timezone, location_name, area, capacity, attendees:event_attendees(status, user_id)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -100,6 +102,17 @@ export default async function SharePartyPage({
         pitch={invitePitch({ ...party, going }, isHost ? "host" : "guest")}
         url={`${origin}${partyInvitePath(id, profile?.username)}`}
       />
+
+      {justJoined && (
+        <AddToCalendar
+          full
+          eventId={id}
+          googleUrl={googleCalendarUrl({
+            ...party,
+            place: (await getPartyLocation(id))?.address ?? party.area,
+          })}
+        />
+      )}
 
       <Link href={`/events/${id}`} className="block">
         <Button variant="ghost" className="w-full">

@@ -47,6 +47,8 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isCheckInOpen } from "@/lib/attendance";
+import { AddToCalendar } from "@/components/add-to-calendar";
+import { googleCalendarUrl } from "@/lib/calendar";
 import { isLiveNow, isPartyModeOpen, livePhase } from "@/lib/live";
 import { partyCrew } from "@/lib/crew";
 import { notFound, redirect } from "next/navigation";
@@ -236,6 +238,15 @@ export default async function EventDetailPage({
       ? `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`
       : "Full, waitlist open";
 
+  const calendarUrl = googleCalendarUrl({
+    id: event.id,
+    title: event.title,
+    description: event.description,
+    start_time: event.start_time,
+    end_time: event.end_time,
+    location_name: event.location_name,
+    place: location?.address ?? area,
+  });
   const facts = (
     <div className="space-y-4">
       <Fact icon={CalendarDays}>
@@ -253,6 +264,9 @@ export default async function EventDetailPage({
             <Repeat className="size-3.5" />
             {describeRepeat(event.series.frequency, event.start_time, event.timezone)}
           </p>
+        )}
+        {!isPast && event.status !== "cancelled" && (
+          <AddToCalendar eventId={event.id} googleUrl={calendarUrl} className="mt-1.5" />
         )}
       </Fact>
       <Fact icon={MapPin}>
