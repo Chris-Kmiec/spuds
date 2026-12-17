@@ -53,6 +53,9 @@ export type EventRow = {
   created_at: string;
   /** Set when the party repeats; see PartySeries. */
   series_id: string | null;
+  /** Party mode (migration 00021): what's on right now, set by the host. */
+  now_playing?: string | null;
+  now_playing_at?: string | null;
 };
 
 /** A repeating party's schedule (migration 00020). */
@@ -67,6 +70,8 @@ export type PartyLocation = {
   address: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** How to get in (door code, buzzer). Migration 00021. */
+  arrival_note?: string | null;
 };
 
 export type EventWithHost = EventRow & {

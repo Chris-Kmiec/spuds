@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { badgesFor } from "./constants";
 import {
+  timeAgo,
   distanceMiles,
   formatEventDate,
   formatEventTime,
@@ -205,5 +206,14 @@ describe("invite links", () => {
     expect(inviterUsername("Dana")).toBeNull();
     expect(inviterUsername("a<b>")).toBeNull();
     expect(inviterUsername("x".repeat(30))).toBeNull();
+  });
+});
+
+describe("timeAgo", () => {
+  const now = new Date("2026-12-19T02:00:00Z");
+  it("reads like a person", () => {
+    expect(timeAgo("2026-12-19T01:59:40Z", now)).toBe("just now");
+    expect(timeAgo("2026-12-19T01:55:00Z", now)).toBe("5 min ago");
+    expect(timeAgo("2026-12-18T23:30:00Z", now)).toBe("2 hr ago");
   });
 });

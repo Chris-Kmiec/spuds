@@ -30,6 +30,7 @@ import {
   Dices,
   Gamepad2,
   Pencil,
+  Radio,
   Repeat,
   Trophy,
   Tv,
@@ -46,6 +47,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isCheckInOpen } from "@/lib/attendance";
+import { isLiveNow, isPartyModeOpen, livePhase } from "@/lib/live";
 import { partyCrew } from "@/lib/crew";
 import { notFound, redirect } from "next/navigation";
 
@@ -196,6 +198,13 @@ export default async function EventDetailPage({
   const reviewCount = Number(hostStats?.review_count ?? 0);
   const hostedCount = Number(hostStats?.events_hosted ?? 0);
   const canChat = isHost || myRsvp === "going";
+  const partyModeOpen =
+    canChat &&
+    event.status !== "cancelled" &&
+    isPartyModeOpen(event.start_time, event.end_time);
+  const liveNow =
+    event.status === "published" && isLiveNow(event.start_time, event.end_time);
+  const nowPlaying = liveNow ? (event.now_playing ?? null) : null;
   const canReview =
     isPast && !isHost && myRsvp === "going" && !myReviewRes.data;
   const hostName = event.host.display_name ?? event.host.username;
@@ -334,6 +343,7 @@ export default async function EventDetailPage({
             </Link>
           )}
           {isHost &&
+            !partyModeOpen &&
             event.status !== "cancelled" &&
             isCheckInOpen(event.start_time, event.end_time) && (
               <Link
@@ -372,7 +382,42 @@ export default async function EventDetailPage({
             <h1 className="mt-1 font-display text-[28px] font-extrabold leading-tight tracking-tight lg:text-4xl">
               {event.title}
             </h1>
+            {liveNow && (
+              <div className="mt-2 text-sm">
+                <p className="flex items-center gap-2 font-semibold text-spud-500">
+                  <span className="relative flex size-2.5 shrink-0" aria-hidden>
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-spud-400 opacity-75" />
+                    <span className="relative inline-flex size-2.5 rounded-full bg-spud-400" />
+                  </span>
+                  Happening now
+                </p>
+                {nowPlaying && (
+                  <p className="mt-0.5 pl-[18px] text-soil-800/70">
+                    Now playing <span className="font-semibold text-soil-800">{nowPlaying}</span>
+                  </p>
+                )}
+              </div>
+            )}
           </header>
+
+          {partyModeOpen && (
+            <Link
+              href={`/events/${event.id}/live`}
+              className="mt-5 flex items-center gap-3 rounded-2xl bg-spud-400 p-4 text-white shadow-sm shadow-spud-400/20 transition-colors hover:bg-spud-500"
+            >
+              <Radio className="size-6 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-display font-extrabold">Party mode</span>
+                <span className="block text-sm text-white/85">
+                  {livePhase(event.start_time, event.end_time).label}.{" "}
+                  {isHost
+                    ? "Check people in, set what's playing, post the door note."
+                    : "Directions, the door note, who's here and the chat."}
+                </span>
+              </span>
+              <ChevronRight className="size-5 shrink-0" />
+            </Link>
+          )}
 
           {showInviter && inviter && (
             <div className="mt-5 flex items-center gap-3 rounded-2xl bg-spud-50 p-4">
@@ -682,6 +727,7 @@ export default async function EventDetailPage({
                 waitlistPosition={waitlistPosition}
                 isHost={isHost}
                 isPast={isPast}
+                partyMode={partyModeOpen}
                 autoOpen={
                   join === "1" && myRsvp !== "going" && myRsvp !== "waitlist"
                 }

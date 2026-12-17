@@ -1,4 +1,5 @@
 import { DiscoverExplorer } from "./discover-explorer";
+import { notEndedFilter } from "@/lib/live";
 import { DiscoverSearchCompact } from "@/components/discover-search";
 import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
@@ -52,7 +53,8 @@ export default async function DiscoverPage({
       "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
     )
     .eq("status", "published")
-    .gte("start_time", new Date().toISOString())
+    // Still listed while it's on (with a Live badge), until it ends.
+    .or(notEndedFilter())
     .order("start_time", { ascending: true })
     .limit(60);
 

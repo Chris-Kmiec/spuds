@@ -1,4 +1,5 @@
 import { Logo, Mascot } from "@/components/brand";
+import { notEndedFilter } from "@/lib/live";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +27,8 @@ export default async function LandingPage() {
       "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
     )
     .eq("status", "published")
-    .gte("start_time", new Date().toISOString())
+    // Still listed while it's on (with a Live badge), until it ends.
+    .or(notEndedFilter())
     .order("start_time", { ascending: true })
     .limit(6);
 

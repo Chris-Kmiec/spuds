@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/ui/avatar";
+import { isLiveNow } from "@/lib/live";
 import { PartyCover } from "@/components/party-cover";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -56,6 +57,12 @@ export function EventCard({
         <div className="relative h-36 w-full bg-cream-200">
           <PartyCover party={event} sizes="(max-width: 640px) 100vw, 320px" />
           <div className="absolute left-3 top-3 flex gap-2">
+            {event.status === "published" && isLiveNow(event.start_time, event.end_time) && (
+              <Badge className="flex items-center gap-1.5 bg-spud-400 text-white">
+                <span className="size-1.5 rounded-full bg-white" aria-hidden />
+                Live
+              </Badge>
+            )}
             <Badge className="bg-surface/90 text-soil-800/70 backdrop-blur">
               {EVENT_TYPE_LABELS[event.event_type]}
             </Badge>

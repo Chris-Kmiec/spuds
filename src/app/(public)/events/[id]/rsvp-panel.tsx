@@ -3,7 +3,7 @@
 import { rsvp } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import { UserPlus } from "lucide-react";
+import { Radio, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -14,6 +14,7 @@ export function RsvpPanel({
   waitlistPosition,
   isHost,
   isPast,
+  partyMode = false,
   autoOpen = false,
 }: {
   eventId: string;
@@ -22,6 +23,8 @@ export function RsvpPanel({
   waitlistPosition: number | null;
   isHost: boolean;
   isPast: boolean;
+  /** Party mode is open: the main button takes you there instead. */
+  partyMode?: boolean;
   /** Open straight to the RSVP sheet (arriving back from sign-up). */
   autoOpen?: boolean;
 }) {
@@ -32,7 +35,7 @@ export function RsvpPanel({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  if (isPast) return null;
+  if (isPast && !partyMode) return null;
 
   if (isHost) {
     return (
@@ -45,12 +48,21 @@ export function RsvpPanel({
           >
             Manage
           </Button>
-          <Button
-            className="flex-1"
-            onClick={() => router.push(`/events/${eventId}/share`)}
-          >
-            Invite people
-          </Button>
+          {partyMode ? (
+            <Button
+              className="flex-1"
+              onClick={() => router.push(`/events/${eventId}/live`)}
+            >
+              <Radio className="size-4" /> Party mode
+            </Button>
+          ) : (
+            <Button
+              className="flex-1"
+              onClick={() => router.push(`/events/${eventId}/share`)}
+            >
+              Invite people
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -86,18 +98,28 @@ export function RsvpPanel({
               </p>
               <p className="text-xs text-soil-800/60">
                 {myStatus === "going"
-                  ? "Your party chat is open for you."
+                  ? partyMode
+                    ? "Directions, door note and who's here."
+                    : "Your party chat is open for you."
                   : "We'll bump you in automatically if a spot opens up."}
               </p>
             </div>
-            {myStatus === "going" && (
-              <Button
-                className="shrink-0"
-                onClick={() => router.push(`/events/${eventId}/share`)}
-              >
-                <UserPlus className="size-4" /> Invite friends
-              </Button>
-            )}
+            {myStatus === "going" &&
+              (partyMode ? (
+                <Button
+                  className="shrink-0"
+                  onClick={() => router.push(`/events/${eventId}/live`)}
+                >
+                  <Radio className="size-4" /> Party mode
+                </Button>
+              ) : (
+                <Button
+                  className="shrink-0"
+                  onClick={() => router.push(`/events/${eventId}/share`)}
+                >
+                  <UserPlus className="size-4" /> Invite friends
+                </Button>
+              ))}
           </div>
         ) : !open ? (
           <Button className="w-full" size="lg" onClick={() => setOpen(true)}>

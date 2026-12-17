@@ -40,6 +40,9 @@ test.describe("signed out", () => {
     // The after-party crew page is for people who were there.
     await page.goto(`/events/${SMASH}/crew`);
     await expect(page).toHaveURL(/\/login/);
+    // So is party mode.
+    await page.goto(`/events/${SMASH}/live`);
+    await expect(page).toHaveURL(/\/login/);
   });
 
   test("a shared party link works without an account", async ({ page }) => {
