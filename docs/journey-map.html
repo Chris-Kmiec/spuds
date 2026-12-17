@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spuds journey map</title>
+<meta name="claude:search" content="A three-layer journey map for Spuds, a local game-night app: the gamer's journey on top, the host's journey matched stage by stage beneath it, and every screen for each stage at the bottom. It scrolls sideways like a service blueprint, with each screen drawn as a small phone wireframe and marked live, on preview or not built yet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--lw:calc(132px + max(5vw,16px) - 16px);
+--bg:light-dark(#fffbf2,#141012);--surface:light-dark(#fff,#1e191b);--ink:light-dark(#272727,#f3ece4);--mute:light-dark(#27272799,#f3ece499);
+--line:light-dark(#2727271a,#f3ece41f);--pink:light-dark(#d6335a,#ff6b8a);--pinkbg:light-dark(#fde8ee,#3a1a24);--green:light-dark(#1f7a3a,#6fd38b);--greenbg:light-dark(#e3f5e8,#16301f);
+--violet:light-dark(#5b3fbf,#c4b2ff);--violetbg:light-dark(#efeaff,#251c3d);--wire:light-dark(#2727271f,#f3ece42a);--wire2:light-dark(#27272738,#f3ece44d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.top{padding:clamp(24px,4vw,48px) max(5vw,16px) 20px;display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;gap:16px;align-items:center}
+.brand svg{width:64px;height:64px;flex:none}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-width:96px}
+.stat b{display:block;font:800 26px/1.1 "Plus Jakarta Sans",sans-serif}
+.stat span{font-size:13px;color:var(--mute)}
+.bar{padding:0 max(5vw,16px) 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{font:600 14px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;min-height:40px;padding:0 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pink);color:#fff}
+.seg button:focus-visible,.nav button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-left:auto}
+.legend span{display:flex;gap:6px;align-items:center}
+.nav{display:flex;gap:6px}
+.nav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:18px;cursor:pointer}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.live{background:var(--green)}.dot.preview{background:var(--pink)}.dot.idea{border:1.5px dashed var(--mute)}.dot.blocked{background:#d89b16}
+.wrap{overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:var(--lw);padding-bottom:28px;scrollbar-width:thin}
+.map{display:grid;gap:0;width:max-content;padding-right:max(5vw,16px)}
+.lab{position:sticky;left:0;z-index:3;background:var(--bg);padding:16px 14px 16px max(5vw,16px);border-right:1px solid var(--line);width:var(--lw)}
+.map{grid-template-columns:var(--lw) repeat(var(--n),300px)}
+.lab h2{font-size:17px;line-height:1.2}
+.lab p{font-size:13px;color:var(--mute);margin:4px 0 0}
+.lab i{display:block;width:28px;height:4px;border-radius:2px;margin-bottom:10px}
+.cell{padding:12px 8px;scroll-snap-align:start;border-left:1px dashed var(--line)}
+.stage{padding:14px 10px 10px}
+.stage small{font-size:13px;color:var(--pink);font-weight:600}
+.stage h3{font-size:20px;line-height:1.15;margin-top:2px}
+.lane{border-top:1px solid var(--line)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px;height:100%}
+.gamer .card{box-shadow:inset 0 3px 0 var(--pink)}
+.host .card{box-shadow:inset 0 3px 0 var(--violet)}
+.card h4{font:700 16px/1.25 "Plus Jakarta Sans",sans-serif;margin:0}
+.card .goal{font-size:13px;color:var(--mute);margin:3px 0 8px}
+.card ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.card li{counter-increment:s;display:grid;grid-template-columns:20px 1fr;gap:6px;font-size:14px;line-height:1.4;padding:3px 0}
+.card li::before{content:counter(s);font:600 12px Inter,sans-serif;color:var(--mute);background:var(--bg);border-radius:6px;height:20px;display:grid;place-items:center}
+.feel{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.feel b{color:var(--ink);font-weight:600}
+.screens{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.scr{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:7px}
+.scr.idea{border-style:dashed;background:transparent}
+.scr.hide{display:none}
+.ph{aspect-ratio:9/15;border-radius:10px;border:1.5px solid var(--wire2);background:var(--bg);overflow:hidden;position:relative;padding:7px 6px;display:flex;flex-direction:column;gap:4px}
+.ph.mail{aspect-ratio:4/3}
+.scr .nm{font-size:13px;font-weight:600;line-height:1.25}
+.scr .rt{font-size:13px;color:var(--mute);overflow-wrap:anywhere;line-height:1.25}
+.meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.who{font-size:13px;font-weight:600;border-radius:6px;padding:0 6px;line-height:20px}
+.who.g{background:var(--pinkbg);color:var(--pink)}.who.h{background:var(--violetbg);color:var(--violet)}.who.b{background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+/* wireframe parts */
+.w{background:var(--wire);border-radius:3px;height:5px;flex:none}
+.w.t{height:8px;width:70%;background:var(--wire2)}.w.s{width:45%}.w.m{width:80%}
+.w.btn{height:11px;border-radius:4px;background:var(--pink);opacity:.85;margin-top:auto}
+.w.out{height:11px;border-radius:4px;background:none;border:1.5px solid var(--wire2)}
+.w.cov{height:34%;border-radius:6px;background:linear-gradient(135deg,#4b2a8a,#7a3a9a);opacity:.85}
+.w.in{height:12px;border-radius:4px;background:var(--surface);border:1.5px solid var(--wire2)}
+.w.av{width:16px;height:16px;border-radius:50%}
+.row{display:flex;gap:4px;align-items:center}.row .w{flex:1}
+.map-bg{position:absolute;inset:0;background:repeating-linear-gradient(0deg,var(--wire) 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,var(--wire) 0 1px,transparent 1px 14px)}
+.pin{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--surface);border-radius:10px 10px 0 0;border-top:1.5px solid var(--wire2);padding:8px 6px;display:flex;flex-direction:column;gap:4px}
+.bub{border-radius:6px;height:12px;background:var(--wire)}.bub.me{background:var(--pink);opacity:.5;align-self:flex-end}
+.ring{width:26px;height:26px;border-radius:50%;background:var(--pinkbg);border:2px solid var(--pink);align-self:center;margin:10% 0 4px}
+.livedot{width:7px;height:7px;border-radius:50%;background:var(--pink)}
+.foot{padding:8px max(5vw,16px) 40px;color:var(--mute);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:600px){:root{--lw:104px}.map{grid-template-columns:var(--lw) repeat(var(--n),264px)}.lab{padding-left:12px}.legend{margin-left:0}}
+@media (prefers-reduced-motion:no-preference){.wrap{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 120 120" role="img" aria-label="Spud, the Spuds mascot">
+      <ellipse cx="60" cy="68" rx="38" ry="42" fill="#f2c98a" stroke="#272727" stroke-width="5"/>
+      <circle cx="47" cy="66" r="5" fill="#272727"/><circle cx="73" cy="66" r="5" fill="#272727"/>
+      <path d="M50 82 Q60 90 70 82" fill="none" stroke="#272727" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="40" cy="78" r="5" fill="#ff9cb2"/><circle cx="80" cy="78" r="5" fill="#ff9cb2"/>
+      <path d="M22 58 C20 6, 100 6, 98 58" fill="none" stroke="#272727" stroke-width="12" stroke-linecap="round"/>
+      <path d="M22 58 C20 6, 100 6, 98 58" fill="none" stroke="#d6335a" stroke-width="5" stroke-linecap="round"/>
+      <rect x="12" y="50" width="18" height="28" rx="8" fill="#d6335a" stroke="#272727" stroke-width="4"/>
+      <rect x="90" y="50" width="18" height="28" rx="8" fill="#d6335a" stroke="#272727" stroke-width="4"/>
+    </svg>
+    <div>
+      <h1>Spuds journey map</h1>
+      <p class="sub">From finding a party to coming back next week. The gamer's journey on top, the host's matched to it below, and every screen underneath.</p>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="bar">
+  <div class="seg" role="group" aria-label="Show screens for">
+    <button id="f-all" aria-pressed="true" data-f="all">All screens</button>
+    <button id="f-g" aria-pressed="false" data-f="g">Gamer</button>
+    <button id="f-h" aria-pressed="false" data-f="h">Host</button>
+  </div>
+  <div class="nav">
+    <button id="prev" aria-label="Previous stage">&#8592;</button>
+    <button id="next" aria-label="Next stage">&#8594;</button>
+  </div>
+  <div class="legend">
+    <span><i class="dot live"></i>Live on getspuds.com</span>
+    <span><i class="dot preview"></i>Built, on preview</span>
+    <span><i class="dot blocked"></i>Built, waiting on a key</span>
+    <span><i class="dot idea"></i>Not built yet</span>
+  </div>
+</div>
+
+<div class="wrap" id="wrap"><div class="map" id="map"></div></div>
+
+<footer class="foot">
+  <span>Updated Dec 17, 2026. Matches branch claude/practical-ride-8bfu8y.</span>
+  <span>G = gamer, H = host, Both = everyone signed in.</span>
+</footer>
+
+<script>
+{
+const stages = [
+  { t: "Join", n: "Hear about Spuds",
+    g: { h: "Lands from a friend's link", goal: "Get from a pasted link to a real account", s: ["Sees a party preview card in a group chat", "Opens it: \"Dana invited you\", the cover, who's going", "Signs up with Discord or email", "Picks their games and city in onboarding"], f: "Curious. Needs to trust it fast." },
+    h: { h: "Decides to host", goal: "See hosting as easy and safe", s: ["Lands on getspuds.com: \"Got a couch and a console?\"", "Signs up, same as a gamer", "Taps the Host tab"], f: "Wary of strangers at home: the private address answers that." } },
+  { t: "Find", n: "Find or create",
+    g: { h: "Finds a party nearby", goal: "Something good this week, close by", s: ["Discover: map behind a bottom sheet", "\"10 parties in this area\", For you picks", "Search, When and Type filters", "Live badge on parties happening now"], f: "Browsing. The map makes it feel local." },
+    h: { h: "Creates the party", goal: "Publish in two minutes", s: ["Basics: title, type, games", "When: date, time, repeat weekly", "Where: venue and private address", "Cover: generated, or their own photo", "Publish"], f: "Wants it to look good without effort." } },
+  { t: "Decide", n: "Decide or promote",
+    g: { h: "Checks it out", goal: "Is this worth showing up for?", s: ["Party page: cover, time, area, price", "Host profile, reviews, parties hosted", "Who's going, friends going, clan", "Address stays hidden until they RSVP"], f: "Sizing up the host and the crowd." },
+    h: { h: "Shares the party", goal: "Fill the spots", s: ["\"Your party is live\" share screen", "Link preview card as friends will see it", "Share sheet or Copy link"], f: "Hoping people actually come." } },
+  { t: "Commit", n: "RSVP or manage",
+    g: { h: "RSVPs and invites", goal: "Lock in a spot, bring friends", s: ["Join: bringing anyone? note to host", "\"You're in!\" with confetti", "Share the invite in their own voice", "Add to calendar", "Waitlisted guests move up automatically"], f: "Excited. Peak moment to invite friends." },
+    h: { h: "Manages the guest list", goal: "Know who's coming", s: ["Gets \"Dana is coming\" by app and email", "Host dashboard: one row per party", "Manage page: guests, views, RSVP rate", "Edit or cancel if plans change"], f: "Reassured as the count climbs." } },
+  { t: "Before", n: "Get ready",
+    g: { h: "Gets ready", goal: "Know someone before walking in", s: ["Party chat opens on RSVP", "Reminder the day before", "Calendar reminder an hour before"], f: "Nervous about not knowing anyone." },
+    h: { h: "Preps the night", goal: "Set expectations, smooth arrival", s: ["Chats with guests", "Writes the door note in party mode", "Edits details if needed"], f: "Busy. Wants fewer \"where do I go?\" texts." } },
+  { t: "During", n: "At the party",
+    g: { h: "Arrives and plays", goal: "Get in the door, find the group", s: ["Party mode opens an hour before", "Directions and the door note", "One tap: On my way or Running late", "Sees who's here and what's playing"], f: "Relieved once they're through the door." },
+    h: { h: "Runs the party", goal: "Welcome people, keep it moving", s: ["Party mode: check people in as they arrive", "Sets Now playing", "Watches the chat for stragglers"], f: "Juggling. Needs one screen, not five." } },
+  { t: "After", n: "The next morning",
+    g: { h: "Connects with the crew", goal: "Keep the people they played with", s: ["10am nudge: \"Who did you play with?\"", "Crew page: follow everyone in one tap", "Message someone", "Review the host"], f: "Warm. The moment friendships stick." },
+    h: { h: "Sees how it went", goal: "Feel it was worth it", s: ["Reviews arrive", "Attendance and repeat-guest numbers", "Profile shows parties hosted"], f: "Proud, or wondering what to change." } },
+  { t: "Return", n: "Come back",
+    g: { h: "Becomes a regular", goal: "Make it a weekly thing", s: ["\"Dana is going to Smash Night\" alerts", "Joins a clan", "\"Save your spot\" for next week's party"], f: "Belongs. Spuds is where their people are." },
+    h: { h: "Hosts again", goal: "Run a regular night with less work", s: ["Repeating party creates next week's itself", "Past guests get invited automatically", "Grows a clan around the night"], f: "Building a scene, not one evening." } },
+];
+
+// Screens: kind picks the wireframe. who: g, h or b. st: live, preview, blocked, idea.
+const screens = [
+  ["Join", "Landing page", "/", "b", "landing", "live"],
+  ["Join", "Party page from an invite", "/events/:id?from=dana", "g", "party", "live"],
+  ["Join", "Link preview card", "In iMessage and Discord", "b", "preview", "live"],
+  ["Join", "Sign up and log in", "/signup, /login", "b", "form", "live"],
+  ["Join", "Onboarding", "/onboarding", "b", "chips", "live"],
+  ["Find", "Discover", "/discover", "g", "map", "live"],
+  ["Find", "Filters panel", "Phone search row", "g", "chips", "live"],
+  ["Find", "Host a party, 5 steps", "/create", "h", "form", "live"],
+  ["Find", "Cover picker", "Step 4 of /create", "h", "cover", "live"],
+  ["Decide", "Party page", "/events/:id", "g", "party", "live"],
+  ["Decide", "Host profile", "/profile/:username", "g", "profile", "live"],
+  ["Decide", "Clan page", "/clans/:slug", "g", "list", "live"],
+  ["Decide", "Share your party", "/events/:id/share", "h", "share", "live"],
+  ["Commit", "RSVP sheet", "On the party page", "g", "sheet", "live"],
+  ["Commit", "You're in!", "/events/:id/share?rsvp=1", "g", "success", "live"],
+  ["Commit", "Add to calendar", "Menu and .ics file", "g", "menu", "preview"],
+  ["Commit", "New RSVP email", "To the host", "h", "mail", "live"],
+  ["Commit", "Host dashboard", "/profile/hosting", "h", "list", "live"],
+  ["Commit", "Manage party", "/profile/hosting/:id", "h", "stats", "live"],
+  ["Commit", "Edit party", "/events/:id/edit", "h", "form", "live"],
+  ["Before", "Party chat", "/messages/:id", "b", "chat", "live"],
+  ["Before", "Messages", "/messages", "b", "list", "live"],
+  ["Before", "Day-before reminder", "Email", "g", "mail", "blocked"],
+  ["Before", "Starting soon nudge", "Push or in-app", "g", "notif", "idea"],
+  ["During", "Party mode, guest", "/events/:id/live", "g", "live", "preview"],
+  ["During", "Party mode, host", "/events/:id/live", "h", "live", "preview"],
+  ["During", "Live badge and Now playing", "Discover and party page", "g", "map", "preview"],
+  ["After", "After-party nudge", "Notifications", "b", "notif", "live"],
+  ["After", "Who did you play with?", "/events/:id/crew", "b", "crew", "live"],
+  ["After", "Review the host", "On the party page", "g", "form", "live"],
+  ["After", "Your numbers", "/profile/hosting", "h", "stats", "live"],
+  ["Return", "Friend going alert", "Notifications", "g", "notif", "preview"],
+  ["Return", "Save your spot", "Notifications", "g", "notif", "live"],
+  ["Return", "Clans", "/clans", "b", "list", "live"],
+  ["Return", "Repeat settings", "/profile/hosting/:id", "h", "stats", "live"],
+  ["Return", "Your profile", "/profile", "b", "profile", "live"],
+  ["Return", "Clan tags like [CSC]", "Cards and profiles", "b", "profile", "idea"],
+  ["Commit", "Paid parties", "Payments", "h", "form", "idea"],
+];
+
+const W = (c) => `<div class="w ${c}"></div>`;
+const rows = (n, c = "m") => Array.from({ length: n }, (_, i) => `<div class="row"><div class="w av" style="background:var(--wire2)"></div>${W(i % 2 ? "s" : c)}</div>`).join("");
+const wire = {
+  landing: () => `<div class="ring" style="margin-top:6%"></div>${W("t")}${W("m")}${W("s")}${W("btn")}${W("out")}<div class="w cov" style="height:22%;margin-top:4px"></div>`,
+  party: () => `<div class="w cov"></div>${W("t")}${W("s")}${W("m")}${W("m")}${W("s")}${W("btn")}`,
+  preview: () => `<div class="row" style="height:40%"><div style="flex:1;display:flex;flex-direction:column;gap:4px">${W("t")}${W("m")}${W("s")}</div><div class="w cov" style="height:100%;flex:1"></div></div>`,
+  form: () => `${W("t")}${W("s")}${W("in")}${W("s")}${W("in")}${W("s")}${W("in")}${W("btn")}`,
+  chips: () => `${W("t")}<div class="row">${W("out")}${W("out")}</div><div class="row">${W("out")}${W("out")}${W("out")}</div><div class="row">${W("out")}${W("out")}</div>${W("btn")}`,
+  map: () => `<div class="map-bg"></div><i class="pin" style="left:22%;top:20%"></i><i class="pin" style="left:62%;top:14%"></i><i class="pin" style="left:44%;top:34%"></i><div class="sheet">${W("t")}<div class="w cov" style="height:40%"></div>${W("s")}</div>`,
+  cover: () => `${W("t")}<div class="w cov" style="height:40%"></div>${W("out")}${W("s")}${W("btn")}`,
+  profile: () => `<div class="ring"></div>${W("t")}${W("s")}<div class="row">${W("out")}${W("out")}</div>${W("m")}${W("m")}`,
+  list: () => `${W("t")}${rows(5)}`,
+  share: () => `${W("t")}<div class="w cov" style="height:30%"></div>${W("in")}${W("btn")}${W("out")}`,
+  sheet: () => `<div class="w cov" style="height:22%"></div>${W("s")}<div class="sheet" style="height:55%">${W("s")}<div class="row">${W("out")}${W("out")}${W("out")}</div>${W("in")}${W("btn")}</div>`,
+  success: () => `<div class="ring"></div>${W("t")}${W("s")}<div class="w cov" style="height:22%"></div>${W("btn")}${W("out")}`,
+  menu: () => `${W("t")}${W("m")}<div style="border:1.5px solid var(--wire2);border-radius:6px;padding:5px;display:flex;flex-direction:column;gap:5px;margin-top:20%">${W("m")}${W("s")}</div>`,
+  mail: () => `${W("s")}${W("t")}${W("m")}${W("m")}<div class="w btn" style="width:50%;margin-top:6px"></div>`,
+  stats: () => `${W("t")}<div class="row" style="height:18%"><div class="w" style="height:100%"></div><div class="w" style="height:100%"></div><div class="w" style="height:100%"></div></div>${rows(3)}${W("out")}`,
+  chat: () => `${W("t")}<div class="bub" style="width:60%"></div><div class="bub me" style="width:50%"></div><div class="bub" style="width:70%"></div><div class="bub me" style="width:40%"></div>${W("in")}`,
+  live: () => `<div class="row"><i class="livedot"></i>${W("s")}</div>${W("t")}<div class="w" style="height:16%;background:var(--pinkbg)"></div><div class="row">${W("btn")}${W("out")}</div>${W("s")}<div class="row">${'<div class="w av" style="background:var(--wire2)"></div>'.repeat(4)}</div>${W("m")}`,
+  crew: () => `${W("t")}${W("btn")}${rows(4, "s")}`,
+  notif: () => `${W("t")}${rows(4)}`,
+};
+const label = { live: "Live", preview: "On preview", blocked: "Needs a key", idea: "Not built" };
+const whoName = { g: "G", h: "H", b: "Both" };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const card = (x) => `<div class="card"><h4>${esc(x.h)}</h4><p class="goal">${esc(x.goal)}</p><ol>${x.s.map((s) => `<li>${esc(s)}</li>`).join("")}</ol><p class="feel"><b>Feeling:</b> ${esc(x.f)}</p></div>`;
+const tile = ([, nm, rt, who, kind, st]) => `<div class="scr ${st === "idea" ? "idea" : ""}" data-who="${who}"><div class="ph ${kind === "mail" ? "mail" : ""}" aria-hidden="true">${wire[kind]()}</div><div class="nm">${esc(nm)}</div><div class="rt">${esc(rt)}</div><div class="meta"><span class="who ${who}">${whoName[who]}</span><i class="dot ${st}" title="${label[st]}"></i><span class="rt">${label[st]}</span></div></div>`;
+
+const map = document.getElementById("map");
+map.style.setProperty("--n", stages.length);
+const cells = (fn) => stages.map((s, i) => `<div class="cell" data-i="${i}">${fn(s)}</div>`).join("");
+map.innerHTML =
+  `<div class="lab"></div>` + cells((s) => `<div class="stage"><small>${esc(s.t)}</small><h3>${esc(s.n)}</h3></div>`) +
+  `<div class="lab lane"><i style="background:var(--pink)"></i><h2>Gamer</h2><p>Finds, goes, comes back</p></div>` + stages.map((s) => `<div class="cell lane gamer">${card(s.g)}</div>`).join("") +
+  `<div class="lab lane"><i style="background:var(--violet)"></i><h2>Host</h2><p>Creates, runs, repeats</p></div>` + stages.map((s) => `<div class="cell lane host">${card(s.h)}</div>`).join("") +
+  `<div class="lab lane"><i style="background:var(--ink)"></i><h2>Screens</h2><p>For both lanes</p></div>` + stages.map((s) => `<div class="cell lane"><div class="screens">${screens.filter((x) => x[0] === s.t).map(tile).join("")}</div></div>`).join("");
+
+const count = (st) => screens.filter((x) => x[5] === st).length;
+document.getElementById("stats").innerHTML = [
+  [screens.length, "screens"], [count("live"), "live"], [count("preview") + count("blocked"), "built, not live"], [count("idea"), "not built yet"],
+].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+
+const btns = document.querySelectorAll(".seg button");
+btns.forEach((b) => b.addEventListener("click", () => {
+  btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const f = b.dataset.f;
+  document.querySelectorAll(".scr").forEach((el) => el.classList.toggle("hide", f !== "all" && el.dataset.who !== f && el.dataset.who !== "b"));
+}));
+
+const wrap = document.getElementById("wrap");
+const step = (d) => wrap.scrollBy({ left: d * 300, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+document.getElementById("prev").addEventListener("click", () => step(-1));
+document.getElementById("next").addEventListener("click", () => step(1));
+addEventListener("keydown", (e) => { if (e.target.closest && e.target.closest("input,textarea")) return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+
+addEventListener("claude:export", (e) => e.detail.setRows("#map", screens.map(([stage, nm, rt, who, , st]) => ({ Stage: stage, Screen: nm, Where: rt, For: { g: "Gamer", h: "Host", b: "Both" }[who], Status: label[st] }))));
+}
+</script>
+</body>
+</html>

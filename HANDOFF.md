@@ -113,6 +113,13 @@ app icons in `public/icons/`, generated party covers instead of stock photos
 `cover-picker.tsx`), a landing page led by real upcoming parties, and a
 confetti "You're in!" moment after RSVP.
 
+**Journey map:** `docs/journey-map.html` is the source of the user's
+three-layer journey map artifact (gamer lane, host lane, screens), at
+https://claude.ai/artifact/3zvc5V8mDAcbS3P3ScMYxC (slug
+1848b513-99fc-472d-a630-5fa0f4cb044d). When a feature ships, moves to
+preview or a screen is added, update the `stages` / `screens` arrays and the
+"Updated" date, then republish it.
+
 **Operational gotchas learned the hard way:**
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —
   it coincided with a bluescreen. Verify UI with headless Playwright instead.
