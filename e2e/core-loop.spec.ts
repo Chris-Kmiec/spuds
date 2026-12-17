@@ -197,7 +197,9 @@ test.describe("core loop", () => {
 
     const invite = page.getByRole("textbox");
     await expect(invite).toHaveValue(/^Hosting Smash Ultimate Weekly/);
-    await expect(invite).toHaveValue(new RegExp(`/events/${SMASH}$`));
+    await expect(invite).toHaveValue(
+      new RegExp(`/events/${SMASH}\\?from=potato_petey$`)
+    );
     await expect(invite).not.toHaveValue(/Fullerton/);
 
     const preview = await page.request.get(`/events/${SMASH}/share/preview`);
