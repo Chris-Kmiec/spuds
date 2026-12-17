@@ -33,6 +33,9 @@ test.describe("signed out", () => {
   test("private pages redirect to login", async ({ page }) => {
     await page.goto("/create");
     await expect(page).toHaveURL(/\/login/);
+    // The after-party crew page is for people who were there.
+    await page.goto(`/events/${SMASH}/crew`);
+    await expect(page).toHaveURL(/\/login/);
   });
 
   test("a shared party link works without an account", async ({ page }) => {
@@ -94,6 +97,19 @@ test.describe("signed out", () => {
 
 test.describe("core loop", () => {
   test.beforeEach(async ({ page }) => login(page));
+
+  test("the after-party crew page waits for the party to start", async ({
+    page,
+  }) => {
+    // Demo parties are always in the future (refreshed nightly).
+    await page.goto(`/events/${SMASH}/crew`);
+    await expect(
+      page.getByRole("heading", { name: "Who did you play with?" })
+    ).toBeVisible();
+    await expect(page.locator("main")).toContainText(
+      "This opens once the party starts."
+    );
+  });
 
   test("discover shows parties and filters them", async ({ page }) => {
     await expect(page.getByRole("heading", { name: /Hey / })).toBeVisible();

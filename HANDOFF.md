@@ -29,6 +29,7 @@ can pick up cold. Last updated: 2026-12-08.
 | Hosting | Create wizard, **edit party**, host dashboard w/ attendees + stats, cancel |
 | Host analytics | Unique views per party (`party_views`, migration 00016), RSVP rate, repeat-guest rate, shown overall and per party on `/create/manage`. Views tracked from 2026-12-08 on; the host's own visits and headless browsers (incl. e2e) aren't counted |
 | Attendance check-in | Hosts tick off who came on `/create/manage`, from 1h before start until 7 days after the end (party page shows the host a "Check in" shortcut then). Feeds an Attendance stat on the host dashboard (only parties where the host checked anyone in) and a "Showed up to N parties" badge on profiles. Guests can't check themselves in: `checked_in_at` is only writable through `set_attendance()` (migration 00017, enforced by trigger) |
+| After-party connect | `/events/:id/crew` ("Who did you play with?"): the host + checked-in guests (or all confirmed guests if nobody was checked in), each with Follow / Message, plus "Follow everyone" and a review nudge. Linked from the party page once it starts. An hourly `pg_cron` job (`after-party-nudges`, migration 00019) sends an in-app notification at 10:00 party-local time the day after, once per person per party, only if the crew has 2+ people. Crew rule lives in both `src/lib/crew.ts` and the SQL — keep in sync |
 | Photos | Uploads for party covers, avatars, community banners (Supabase Storage) |
 | Social | Communities, profiles, follows, reviews w/ tags, badges |
 | Messaging | Realtime party chat + DMs |
@@ -92,9 +93,8 @@ against production after a push to `main`.
 ## Open items / next steps
 
 **Needs the user (dashboard access):**
-- [ ] Run `supabase/migrations/00018_private_locations.sql` in the Supabase
-      SQL editor (private addresses). Run it right before or after the code
-      ships: in between, addresses show for nobody.
+- [ ] Run `supabase/migrations/00019_after_party.sql` in the Supabase SQL
+      editor (after-party nudges). Additive; safe to run before the code ships.
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder
       cron needs it; everything else already works.
 

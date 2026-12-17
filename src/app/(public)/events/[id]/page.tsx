@@ -21,6 +21,7 @@ import {
 import {
   ArrowLeft,
   CalendarDays,
+  ChevronRight,
   Dices,
   Gamepad2,
   Pencil,
@@ -32,12 +33,14 @@ import {
   Star,
   Ticket,
   UserCheck,
+  Users,
   Wrench,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { isCheckInOpen } from "@/lib/attendance";
+import { partyCrew } from "@/lib/crew";
 import { notFound, redirect } from "next/navigation";
 
 type Params = { params: Promise<{ id: string }> };
@@ -154,6 +157,12 @@ export default async function EventDetailPage({
   const canReview =
     isPast && !isHost && myRsvp === "going" && !myReviewRes.data;
   const hostName = event.host.display_name ?? event.host.username;
+  const crew = partyCrew(event, viewer?.id ?? null);
+  const showCrew =
+    crew.isMember &&
+    crew.others.length > 0 &&
+    event.status !== "cancelled" &&
+    new Date(event.start_time) <= new Date();
   const area = event.area;
 
   // Profiles are behind sign-in, so guests get the same avatar, unlinked.
@@ -529,13 +538,33 @@ export default async function EventDetailPage({
           </Link>
         )}
 
+        {/* after-party: follow the people you played with */}
+        {showCrew && (
+          <Link href={`/events/${event.id}/crew`} className="block">
+            <Card className="flex items-center gap-3 p-4 hover:ring-2 hover:ring-spud-400">
+              <div className="rounded-xl bg-soil-800/5 p-2.5">
+                <Users className="size-5 text-soil-800/60" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold">Who did you play with?</p>
+                <p className="text-xs text-soil-800/50">
+                  Follow the crew so you can find them next time
+                </p>
+              </div>
+              <ChevronRight className="size-5 text-soil-800/40" />
+            </Card>
+          </Link>
+        )}
+
         {/* review after the event */}
         {canReview && (
-          <ReviewForm
-            eventId={event.id}
-            hostId={event.host_id}
-            hostName={hostName}
-          />
+          <div id="review" className="scroll-mt-4">
+            <ReviewForm
+              eventId={event.id}
+              hostId={event.host_id}
+              hostName={hostName}
+            />
+          </div>
         )}
       </div>
 

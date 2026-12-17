@@ -115,3 +115,31 @@ export async function startDm(targetId: string) {
 
   redirect(`/messages/${conv.id}`);
 }
+
+/**
+ * Follow several people at once (after-party "Follow everyone"). Never
+ * unfollows, and skips people already followed, so it's safe to repeat.
+ */
+export async function followMany(targetIds: string[]) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Not signed in" };
+
+  const rows = [...new Set(targetIds)]
+    .filter((id) => id !== user.id)
+    .map((id) => ({ follower_id: user.id, following_id: id }));
+  if (rows.length === 0) return {};
+
+  const { error } = await supabase
+    .from("follows")
+    .upsert(rows, {
+      onConflict: "follower_id,following_id",
+      ignoreDuplicates: true,
+    });
+  if (error) return { error: error.message };
+
+  revalidatePath("/profile");
+  return {};
+}

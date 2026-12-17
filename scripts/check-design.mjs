@@ -15,6 +15,7 @@ const WHITELIST = new Set([
   "src/app/(app)/discover/page.tsx", // greeting + empty states
   "src/app/(app)/communities/page.tsx", // empty state
   "src/app/(app)/create/manage/page.tsx", // empty state
+  "src/app/(app)/events/[id]/crew/page.tsx", // empty states
 ]);
 
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;

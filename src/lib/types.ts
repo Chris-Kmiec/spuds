@@ -105,7 +105,12 @@ export type Notification = {
   id: string;
   user_id: string;
   actor_id: string | null;
-  type: "waitlist_promoted" | "new_rsvp" | "new_review" | "new_follow";
+  type:
+    | "waitlist_promoted"
+    | "new_rsvp"
+    | "new_review"
+    | "new_follow"
+    | "after_party";
   event_id: string | null;
   body: string;
   link: string;
