@@ -2,15 +2,21 @@ import { Logo, Mascot } from "@/components/brand";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
-import { MessageCircle, Repeat, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Gamepad2, KeyRound, MapPin, MessageCircle, ShieldCheck, Trophy } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 type Row = Omit<EventCardData, "going"> & { attendees: { status: string }[] };
 
+// Gaming first: these lead the "Coming up" grid; watch parties follow.
+const GAME_TYPES = new Set(["gaming_party", "board_game"]);
+
 /**
- * The front door. Leads with real parties, not a pitch: what's coming up is
- * the best explanation of what Spuds is.
+ * The front door. Hero copy comes from the product brief
+ * (spuds_product_description, "Branding & Copy Blocks"), tilted toward
+ * gaming. Then real parties, games first: what's coming up is the best
+ * explanation of what Spuds is.
  */
 export default async function LandingPage() {
   const supabase = await createClient();
@@ -28,13 +34,22 @@ export default async function LandingPage() {
     .eq("status", "published")
     .gte("start_time", new Date().toISOString())
     .order("start_time", { ascending: true })
-    .limit(6);
+    .limit(24);
 
-  const parties: EventCardData[] = ((data ?? []) as unknown as Row[]).map(
+  const upcoming: EventCardData[] = ((data ?? []) as unknown as Row[]).map(
     ({ attendees, ...e }) => ({
       ...e,
       going: attendees.filter((a) => a.status === "going").length,
     })
+  );
+  // Stable sort: game nights first, each group still soonest-first.
+  const parties = [
+    ...upcoming.filter((p) => GAME_TYPES.has(p.event_type)),
+    ...upcoming.filter((p) => !GAME_TYPES.has(p.event_type)),
+  ].slice(0, 6);
+  const games = topGames(
+    upcoming.filter((p) => GAME_TYPES.has(p.event_type)).flatMap((p) => p.games),
+    8
   );
   const city = mostCommon(parties.map((p) => p.area).filter(Boolean) as string[]);
 
@@ -58,17 +73,21 @@ export default async function LandingPage() {
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-12 pt-6 sm:pt-12 lg:grid-cols-[1fr_auto] lg:px-8 lg:pb-20">
         <div>
           <Mascot className="mb-5 size-20 lg:hidden" />
+          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-soil-800/50">
+            Find your player two
+          </p>
           <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-            Find your <span className="text-spud-400">player two</span>.
+            Find IRL <span className="text-spud-400">game nights</span> and
+            watch parties near you.
           </h1>
           <p className="mt-5 max-w-lg text-lg text-soil-800/70">
-            Game nights, tabletop, watch parties and game-day hangs near you,
-            hosted by players you can check out first.
+            Couch co-op, Smash brackets, LAN nights and board games, plus the
+            esports finals on the big screen. Meet players like you, nearby.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/signup?next=/discover">
               <Button size="lg" className="w-full sm:w-auto">
-                Find parties near you
+                Browse parties
               </Button>
             </Link>
             <Link href="/signup?next=/create">
@@ -77,6 +96,17 @@ export default async function LandingPage() {
               </Button>
             </Link>
           </div>
+          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-soil-800/60">
+            {[
+              { icon: ShieldCheck, text: "Hosts with profiles and reviews" },
+              { icon: KeyRound, text: "Address shared only after RSVP" },
+              { icon: MessageCircle, text: "Party chat before you go" },
+            ].map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-1.5">
+                <Icon className="size-4" /> {text}
+              </li>
+            ))}
+          </ul>
         </div>
         <Mascot className="hidden size-72 lg:block" title="Spud, the Spuds mascot" />
       </section>
@@ -100,32 +130,49 @@ export default async function LandingPage() {
               <EventCard key={p.id} event={p} />
             ))}
           </div>
+          {games.length > 0 && (
+            <div className="mt-8">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-soil-800/60">
+                <Gamepad2 className="size-4" /> On the schedule
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {games.map((g) => (
+                  <Badge key={g}>{g}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
       {/* how it works, briefly */}
       <section className="border-t border-soil-800/10 bg-surface">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:grid-cols-3 lg:px-8">
+          <h2 className="font-display text-2xl font-extrabold tracking-tight sm:col-span-3">
+            How it works
+          </h2>
           {[
             {
-              icon: ShieldCheck,
-              title: "Know who's hosting",
-              body: "Every host has a profile, reviews from people who showed up, and a record of parties hosted.",
+              icon: MapPin,
+              title: "Find a game night",
+              body: "Discover local parties by game, platform and vibe, from casual couch co-op to competitive brackets.",
             },
             {
-              icon: MessageCircle,
-              title: "Meet the group first",
-              body: "RSVP and you're in the party chat, so you know someone when you walk in.",
+              icon: KeyRound,
+              title: "RSVP and you're in",
+              body: "Get the address once you're going, and say hi in the party chat so you know someone when you walk in.",
             },
             {
-              icon: Repeat,
-              title: "Find your regulars",
-              body: "Follow the people you played with, join a clan, and make it a weekly thing.",
+              icon: Trophy,
+              title: "Play together IRL",
+              body: "Then rate the night, follow the people you played with, and make it a weekly thing.",
             },
-          ].map(({ icon: Icon, title, body }) => (
+          ].map(({ icon: Icon, title, body }, i) => (
             <div key={title}>
               <Icon className="size-6 text-spud-400" />
-              <h3 className="mt-3 font-display text-lg font-bold">{title}</h3>
+              <h3 className="mt-3 font-display text-lg font-bold">
+                {i + 1}. {title}
+              </h3>
               <p className="mt-1 text-soil-800/70">{body}</p>
             </div>
           ))}
@@ -159,6 +206,16 @@ export default async function LandingPage() {
       </footer>
     </main>
   );
+}
+
+/** The most-scheduled games across upcoming game nights. */
+function topGames(all: string[], n: number) {
+  const counts = new Map<string, number>();
+  for (const g of all) counts.set(g, (counts.get(g) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([g]) => g);
 }
 
 function mostCommon(values: string[]) {

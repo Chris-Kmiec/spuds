@@ -23,12 +23,12 @@ test.describe("signed out", () => {
   }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "player two"
+      "game nights"
     );
     // Real upcoming parties lead the page, not explainer tiles.
     await expect(page.getByRole("heading", { name: /Coming up/ })).toBeVisible();
     await page
-      .getByRole("link", { name: "Find parties near you" })
+      .getByRole("link", { name: "Browse parties" })
       .click();
     await expect(page.getByRole("button", { name: /Discord/ })).toBeVisible();
     await expect(page.getByPlaceholder("Email")).toBeVisible();
