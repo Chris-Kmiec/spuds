@@ -154,6 +154,12 @@ applied then. Before relying on a migration, check the live schema.
   It only touches the fixed seed UUIDs, never real parties.
 
 **Candidate next features (no keys needed):**
+- [ ] **Make the map feel alive** (asked for 2026-12-19): when parties are
+      near you, the map should feel like something's happening. Ideas:
+      pins that pulse for parties starting soon or happening now, "Tonight"
+      and "Live now" pin states, going-count or friend-avatar bubbles on
+      pins, a "3 parties near you tonight" chip, heat/glow around busy
+      areas, fly-to the nearest party on first load.
 - [ ] Add to calendar; "your people are going" alerts; clan tags
 
 **Candidate next features (need a key/account):**
