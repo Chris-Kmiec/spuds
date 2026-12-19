@@ -117,6 +117,20 @@ app icons in `public/icons/`, generated party covers instead of stock photos
 `cover-picker.tsx`), a landing page led by real upcoming parties, and a
 confetti "You're in!" moment after RSVP.
 
+**Database functions are locked down (2026-12-19, migration 00023).**
+Supabase grants EXECUTE on every new public function to `anon` and
+`authenticated`, so each one is callable from the public API. Until 00023,
+anyone could call `create_notification` and make Spuds email any user a
+link of their choosing. Rule now: a function is callable from the API only
+if the app calls it with `supabase.rpc()` **and** it checks the caller
+itself. **When you add a function, revoke EXECUTE from public/anon (and
+authenticated unless the app calls it).** Deliberately public:
+`record_party_view`, `unsubscribe_by_token`, `is_conversation_participant`
+(used in RLS). Signed-in only: `host_party_views`, `set_attendance`,
+`set_party_repeat`. Still open on Supabase's scan: `host_stats` is a
+security-definer view (public ratings, intended), and leaked-password
+protection is off (dashboard toggle: Auth settings).
+
 **Migrations are applied by hand** (Supabase's migration history is
 empty). 00015 and 00016 were found missing in production on 2026-12-19 and
 applied then. Before relying on a migration, check the live schema.
