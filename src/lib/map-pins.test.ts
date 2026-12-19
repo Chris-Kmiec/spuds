@@ -89,3 +89,13 @@ describe("nearby summary", () => {
     expect(nearbySummary([party({ id: "far", latitude: 45 })], me, NOW)).toBeNull();
   });
 });
+
+describe("map pill", () => {
+  it("labels only live, today and tomorrow", async () => {
+    const { mapPill } = await import("./map-pins");
+    expect(mapPill(party({ id: "a", start_time: h(-1) }), NOW)).toBe("Live");
+    expect(mapPill(party({ id: "a", start_time: h(2) }), NOW)).toBe("8 PM");
+    expect(mapPill(party({ id: "a", start_time: h(19) }), NOW)).toBe("Tmrw");
+    expect(mapPill(party({ id: "a", start_time: h(24 * 3) }), NOW)).toBeNull();
+  });
+});

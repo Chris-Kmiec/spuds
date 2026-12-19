@@ -19,8 +19,8 @@ import {
 import {
   fullness,
   isLive,
+  mapPill,
   nearbySummary,
-  pinLabel,
   pulsingIds,
 } from "@/lib/map-pins";
 import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
@@ -141,7 +141,7 @@ export function DiscoverExplorer({
       event_type: p.event_type,
       going: p.going,
       fullness: fullness(p),
-      label: pinClock === null ? null : pinLabel(p, pinClock),
+      label: pinClock === null ? null : mapPill(p, pinClock),
       live: pinClock !== null && isLive(p, pinClock),
       pulse: pulse.has(p.id),
     }));

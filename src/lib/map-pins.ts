@@ -164,3 +164,18 @@ export function nearbySummary(
   }`;
   return { kind: "next", when, targetId: next.id };
 }
+
+/**
+ * The pill actually drawn on the map: only for parties that are live,
+ * today or tomorrow, so the soonest stand out and clustered pins don't
+ * bury each other in labels.
+ */
+export function mapPill(
+  p: Pick<PinParty, "start_time" | "end_time" | "timezone">,
+  now: number
+): string | null {
+  const start = new Date(p.start_time).getTime();
+  if (!isLive(p, now) && start - now > 36 * 3600_000) return null;
+  const label = pinLabel(p, now);
+  return label && /^(Live|Tmrw|\d)/.test(label) ? label : null;
+}
