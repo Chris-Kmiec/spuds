@@ -5,10 +5,17 @@ export type Profile = {
   avatar_url: string | null;
   bio: string | null;
   location: string | null;
-  latitude: number | null;
-  longitude: number | null;
   onboarded: boolean;
   created_at: string;
+};
+
+/**
+ * The signed-in user's own profile plus their private fields (home
+ * coordinates live in profile_private, which only they can read).
+ */
+export type MyProfile = Profile & {
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type GamingProfile = {

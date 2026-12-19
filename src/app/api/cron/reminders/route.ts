@@ -63,9 +63,9 @@ export async function GET(request: Request) {
 
     const [{ data: profiles }, { data: alreadySent }] = await Promise.all([
       supabase
-        .from("profiles")
-        .select("id, email_opt_in, unsubscribe_token")
-        .in("id", userIds),
+        .from("profile_private")
+        .select("id:user_id, email_opt_in, unsubscribe_token")
+        .in("user_id", userIds),
       supabase
         .from("party_reminders")
         .select("user_id")

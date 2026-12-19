@@ -38,12 +38,19 @@ export async function saveOnboarding(input: {
     .from("profiles")
     .update({
       location: input.location || null,
-      latitude: input.latitude,
-      longitude: input.longitude,
       onboarded: true,
     })
     .eq("id", user.id);
   if (pError) return { error: pError.message };
+
+  // Coordinates are private: only this user can read them back.
+  const { error: privError } = await supabase
+    .from("profile_private")
+    .upsert(
+      { user_id: user.id, latitude: input.latitude, longitude: input.longitude },
+      { onConflict: "user_id" }
+    );
+  if (privError) return { error: privError.message };
 
   revalidatePath("/", "layout");
   redirect(safeNext(next));

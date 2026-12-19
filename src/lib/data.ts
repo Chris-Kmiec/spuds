@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { PartyLocation, Profile } from "@/lib/types";
+import type { MyProfile, PartyLocation, Profile } from "@/lib/types";
 import { cache } from "react";
 
 import type { ProfileViewData } from "@/components/profile-view";
@@ -10,7 +10,7 @@ import type { ProfileViewData } from "@/components/profile-view";
  */
 export const getCurrentProfile = cache(async function getCurrentProfile(): Promise<{
   userId: string | null;
-  profile: Profile | null;
+  profile: MyProfile | null;
 }> {
   const supabase = await createClient();
   const {
@@ -19,13 +19,25 @@ export const getCurrentProfile = cache(async function getCurrentProfile(): Promi
 
   if (!user) return { userId: null, profile: null };
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const [{ data: profile }, { data: mine }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase
+      .from("profile_private")
+      .select("latitude, longitude")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
 
-  return { userId: user.id, profile: (profile as Profile) ?? null };
+  return {
+    userId: user.id,
+    profile: profile
+      ? {
+          ...profile,
+          latitude: mine?.latitude ?? null,
+          longitude: mine?.longitude ?? null,
+        }
+      : null,
+  };
 });
 
 /** Everything a profile page needs, by username. */

@@ -78,6 +78,13 @@ can pick up cold. Last updated: 2026-12-08.
   live in `event_locations` (RLS: host + `going` guests). The app still
   writes `address`/`latitude`/`longitude` to `events` and a trigger moves
   them across (`''` clears the address). Read them with `getPartyLocation()`.
+- **Private profile fields** (2026-12-19): home coordinates, `email_opt_in`
+  and `unsubscribe_token` live in `profile_private` (RLS: only the user).
+  `profiles` stays public for names/avatars. `getCurrentProfile()` merges
+  your own coordinates in (`MyProfile`); email functions read the private
+  table. Unsubscribe tokens were re-issued on the move (the old ones had
+  been public). Migration 00021 is applied; **00022 (drops the old columns
+  from `profiles`) runs only after the 00021 app code is live.**
 - **Reminders** run on a daily Vercel cron and are idempotent per attendee.
 
 ## Tests
@@ -109,6 +116,10 @@ app icons in `public/icons/`, generated party covers instead of stock photos
 (`components/party-cover.tsx`, `lib/cover.ts`; the host form's
 `cover-picker.tsx`), a landing page led by real upcoming parties, and a
 confetti "You're in!" moment after RSVP.
+
+**Migrations are applied by hand** (Supabase's migration history is
+empty). 00015 and 00016 were found missing in production on 2026-12-19 and
+applied then. Before relying on a migration, check the live schema.
 
 **Operational gotchas learned the hard way:**
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —
