@@ -37,6 +37,7 @@ can pick up cold. Last updated: 2026-12-08.
 | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
 | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
 | Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
+| Report and block | Report a party ("Report this party" at the bottom of the party page) or a person (profile "More" menu): reason + optional details, optional "Also block them". Reports go to `public.reports` (write-only for users, 10 a day each) and email `REPORTS_EMAIL` if set on Vercel; review them in the Supabase table editor and set `status`. Blocks (`public.blocks`, migration 00024) work both ways: the database refuses RSVPs to each other's parties, DMs and follows; blocking drops follows and takes the blocked person off the blocker's upcoming guest lists; the app hides each other's parties (Discover, clans), DMs and party-chat messages via `blocked_user_ids()`. Unblock from the same menu. `components/safety.tsx`, `lib/safety-actions.ts` |
 
 ## Product decisions (don't undo these without asking)
 
@@ -102,6 +103,8 @@ against production after a push to `main`.
 ## Open items / next steps
 
 **Needs the user (dashboard access):**
+- [ ] Add `REPORTS_EMAIL` to Vercel (where report alerts go). Without it
+      reports are still saved, just not emailed.
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder
       cron needs it; everything else already works.
 

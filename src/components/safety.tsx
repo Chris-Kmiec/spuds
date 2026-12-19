@@ -70,7 +70,7 @@ export function ReportSheet({
         aria-modal="true"
         aria-labelledby="report-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:max-w-md sm:rounded-3xl"
+        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 text-left pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:max-w-md sm:rounded-3xl"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 id="report-title" className="font-display text-xl font-extrabold">
