@@ -55,6 +55,22 @@ export async function POST(request: Request) {
         link,
       };
       break;
+    case "join_request":
+      email = {
+        kind: "join_request",
+        guestName: payload.actor_name ?? "Someone",
+        partyTitle: payload.party_title ?? "your party",
+        link,
+      };
+      break;
+    case "request_approved":
+      email = {
+        kind: "request_approved",
+        partyTitle: payload.party_title ?? "your party",
+        when: payload.when ?? "",
+        link,
+      };
+      break;
     case "new_review":
       email = {
         kind: "new_review",

@@ -8,8 +8,13 @@ export type AnalyticsParty = { id: string; attendees: AnalyticsAttendee[] };
 
 /** Anyone who said yes, including the waitlist. Cancelled RSVPs don't count. */
 export function rsvpCount(attendees: AnalyticsAttendee[]) {
+  // A request to join (answered or not) is an RSVP too: the viewer acted.
   return attendees.filter(
-    (a) => a.status === "going" || a.status === "waitlist",
+    (a) =>
+      a.status === "going" ||
+      a.status === "waitlist" ||
+      a.status === "requested" ||
+      a.status === "declined",
   ).length;
 }
 

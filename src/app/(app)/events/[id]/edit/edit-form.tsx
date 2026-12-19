@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { AddressPreview } from "@/components/ui/address-preview";
 import { CoverPicker } from "@/components/cover-picker";
+import { PlacePicker } from "@/components/place-picker";
 import { Input, Textarea } from "@/components/ui/input";
 import { eventContentCopy, PLATFORMS } from "@/lib/constants";
-import type { EventRow } from "@/lib/types";
+import type { EventRow, JoinPolicy, PlaceType } from "@/lib/types";
 import {
   DEFAULT_TZ,
   timeZoneLabel,
@@ -51,6 +52,12 @@ export function EditEventForm({
   const [date, setDate] = useState(startFields.date);
   const [startTime, setStartTime] = useState(startFields.time);
   const [endTime, setEndTime] = useState(endFields.time);
+  const [placeType, setPlaceType] = useState<PlaceType>(
+    event.place_type ?? "venue"
+  );
+  const [joinPolicy, setJoinPolicy] = useState<JoinPolicy>(
+    event.join_policy ?? "auto"
+  );
   const [locationName, setLocationName] = useState(event.location_name ?? "");
   const [address, setAddress] = useState(savedAddress ?? "");
   const [coords, setCoords] = useState<{
@@ -93,6 +100,8 @@ export function EditEventForm({
         price,
         equipment,
         rules,
+        place_type: placeType,
+        join_policy: joinPolicy,
       });
       if (result?.error) setError(result.error);
     });
@@ -222,8 +231,16 @@ export function EditEventForm({
         />
       </label>
 
+      <PlacePicker
+        place={placeType}
+        policy={joinPolicy}
+        onPlace={setPlaceType}
+        onPolicy={setJoinPolicy}
+      />
       <label className="block space-y-1">
-        <span className="text-sm font-semibold">Venue</span>
+        <span className="text-sm font-semibold">
+          {placeType === "home" ? "Place name" : "Venue"}
+        </span>
         <Input
           value={locationName}
           onChange={(e) => setLocationName(e.target.value)}

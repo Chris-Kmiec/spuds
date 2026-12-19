@@ -64,6 +64,13 @@ can pick up cold. Last updated: 2026-12-08.
    party, new review, and a day-before reminder. Chat messages and follows are
    deliberately in-app only.
 
+9. **Parties at someone's home always need the host's approval**
+   (decided 2026-12-19). Venue parties let the host choose; existing
+   parties count as venue + instant join. Requests and declines are only
+   visible to the guest and the host. A request and an approval each send
+   an email (the host has to act; the guest needs the address); a decline
+   stays in-app. Spec: `docs/design/host-approval.md`.
+
 ## Architecture notes worth knowing
 
 - **DB triggers own the workflows**: signup creates a profile (OAuth-aware,
@@ -93,6 +100,21 @@ GitHub Actions runs lint + unit + build on every push/PR, and the e2e suite
 against production after a push to `main`.
 
 ## Open items / next steps
+
+**Host approval — built on branch `feature/host-approval`, not live yet:**
+- Migration `00021_host_approval.sql`: `events.place_type` (home/venue),
+  `events.join_policy` (auto/approve, home ⇒ approve by constraint),
+  attendee statuses `requested` / `declined`, `respond_to_request()` (the
+  only way to approve or decline), a trigger that turns a guest's own
+  "going" into "requested" on approval parties, tighter select policy,
+  new notification types, emails, and repeating parties keep the rules.
+  Tested against a local Postgres with the earlier migrations.
+- To ship: (1) run 00021 in the Supabase SQL editor (additive, safe
+  before the code), (2) check the preview deploy, (3) merge to `main`.
+  The create/edit forms write the new columns, so the migration must go
+  first.
+- Open questions: auto-approve guests from last time on repeating home
+  parties? Expire unanswered requests at start time?
 
 **Needs the user (dashboard access):**
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder

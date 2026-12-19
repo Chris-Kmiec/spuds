@@ -8,6 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { AddressPreview } from "@/components/ui/address-preview";
 import { CoverPicker } from "@/components/cover-picker";
 import { PartyCover } from "@/components/party-cover";
+import { PlacePicker } from "@/components/place-picker";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import {
@@ -20,7 +21,8 @@ import {
   REPEAT_OPTIONS,
   type RepeatFrequency,
 } from "@/lib/repeat";
-import type { Community } from "@/lib/types";
+import { joinPolicyFor } from "@/lib/join-policy";
+import type { Community, JoinPolicy, PlaceType } from "@/lib/types";
 import {
   cn,
   DEFAULT_TZ,
@@ -55,6 +57,8 @@ export function EventWizard({ communities }: { communities: Community[] }) {
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("19:00");
   const [endTime, setEndTime] = useState("");
+  const [placeType, setPlaceType] = useState<PlaceType | null>(null);
+  const [joinPolicy, setJoinPolicy] = useState<JoinPolicy>("auto");
   const [locationName, setLocationName] = useState("");
   const [address, setAddress] = useState("");
   const [coords, setCoords] = useState<{
@@ -105,7 +109,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
   const canContinue = [
     title.trim().length >= 3,
     games.length > 0,
-    !!date && !!startTime && locationName.trim().length > 0,
+    !!date && !!startTime && !!placeType && locationName.trim().length > 0,
     true,
     true,
   ][step];
@@ -120,7 +124,12 @@ export function EventWizard({ communities }: { communities: Community[] }) {
     [
       date ? null : "a date",
       startTime ? null : "a start time",
-      locationName.trim() ? null : "a venue name",
+      placeType ? null : "where the party is",
+      locationName.trim()
+        ? null
+        : placeType === "home"
+          ? "a place name"
+          : "a venue name",
     ]
       .filter(Boolean)
       .join(", ") || null,
@@ -161,6 +170,8 @@ export function EventWizard({ communities }: { communities: Community[] }) {
         rules,
         community_id: communityId,
         repeat,
+        place_type: placeType ?? "venue",
+        join_policy: joinPolicy,
       });
       if (result?.error) setError(result.error);
     });
@@ -353,11 +364,19 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               </p>
             )}
           </div>
-          <Field label="Venue name">
+          <PlacePicker
+            place={placeType}
+            policy={joinPolicy}
+            onPlace={setPlaceType}
+            onPolicy={setJoinPolicy}
+          />
+          <Field label={placeType === "home" ? "Place name" : "Venue name"}>
             <Input
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
-              placeholder="Logan Arcade, or My place"
+              placeholder={
+                placeType === "home" ? "Dana's apartment" : "Logan Arcade"
+              }
             />
           </Field>
           <div className="space-y-1.5">
@@ -497,6 +516,12 @@ export function EventWizard({ communities }: { communities: Community[] }) {
                 {description}
               </p>
             )}
+            {placeType &&
+              joinPolicyFor(placeType, joinPolicy) === "approve" && (
+                <p className="text-sm text-soil-800/70">
+                  Guests request to join. You approve each one.
+                </p>
+              )}
             <p className="rounded-xl bg-cream-100 px-3 py-2 text-xs text-soil-800/60">
               Publishing opens your group chat automatically. You can cancel the
               party any time from your host dashboard.

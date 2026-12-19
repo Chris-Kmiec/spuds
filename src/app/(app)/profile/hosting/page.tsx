@@ -8,6 +8,7 @@ import { formatPercent, hostAnalytics } from "@/lib/host-analytics";
 import { attendanceStats, isCheckInOpen } from "@/lib/attendance";
 import { formatEventDate, formatEventTime } from "@/lib/utils";
 import { ArrowLeft, ChevronRight, Star } from "lucide-react";
+import { pendingRequests } from "@/lib/join-policy";
 import Link from "next/link";
 
 export const metadata = { title: "Host dashboard" };
@@ -193,6 +194,10 @@ function Section({
             e.status !== "cancelled" &&
             isCheckInOpen(e.start_time, e.end_time);
           const label = statusLabel(e);
+          const toReview =
+            label === "Live" || label === "Happening now"
+              ? pendingRequests(e.attendees)
+              : 0;
           return (
             <li key={e.id}>
               <Link
@@ -227,10 +232,16 @@ function Section({
                     </span>
                   </div>
                 </div>
-                {checkIn && (
+                {toReview > 0 ? (
                   <span className="shrink-0 rounded-full bg-spud-400 px-3 py-1 text-xs font-semibold text-white">
-                    Check in
+                    {toReview} to review
                   </span>
+                ) : (
+                  checkIn && (
+                    <span className="shrink-0 rounded-full bg-spud-400 px-3 py-1 text-xs font-semibold text-white">
+                      Check in
+                    </span>
+                  )
                 )}
                 <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
               </Link>

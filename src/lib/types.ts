@@ -53,7 +53,13 @@ export type EventRow = {
   created_at: string;
   /** Set when the party repeats; see PartySeries. */
   series_id: string | null;
+  /** Where it happens. Home parties always need the host's approval. */
+  place_type: PlaceType;
+  join_policy: JoinPolicy;
 };
+
+export type PlaceType = "home" | "venue";
+export type JoinPolicy = "auto" | "approve";
 
 /** A repeating party's schedule (migration 00020). */
 export type PartySeries = {
@@ -74,11 +80,22 @@ export type EventWithHost = EventRow & {
   attendees: { count: number }[];
 };
 
+/**
+ * going/waitlist = confirmed or queued; requested = waiting on the host
+ * (approval parties); declined = the host said no (final for that party).
+ */
+export type RsvpStatus =
+  | "going"
+  | "waitlist"
+  | "cancelled"
+  | "requested"
+  | "declined";
+
 export type Attendee = {
   id: string;
   event_id: string;
   user_id: string;
-  status: "going" | "waitlist" | "cancelled";
+  status: RsvpStatus;
   guests: number;
   message: string | null;
   joined_at: string;
@@ -122,7 +139,10 @@ export type Notification = {
     | "new_review"
     | "new_follow"
     | "after_party"
-    | "party_repeat";
+    | "party_repeat"
+    | "join_request"
+    | "request_approved"
+    | "request_declined";
   event_id: string | null;
   body: string;
   link: string;

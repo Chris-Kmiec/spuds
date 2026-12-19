@@ -13,43 +13,64 @@ export async function rsvp(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in" };
 
-  // Capacity check → waitlist when full
-  const [{ data: event }, { count: going }] = await Promise.all([
-    supabase
-      .from("events")
-      .select("capacity, status, host_id")
-      .eq("id", eventId)
-      .single(),
-    supabase
-      .from("event_attendees")
-      .select("*", { count: "exact", head: true })
-      .eq("event_id", eventId)
-      .eq("status", "going"),
-  ]);
+  // Capacity check → waitlist when full. On approval parties it's a request
+  // instead; the database enforces that too (migration 00021).
+  const [{ data: event }, { count: going }, { data: existing }] =
+    await Promise.all([
+      supabase
+        .from("events")
+        // "*" rather than naming join_policy, so RSVPs keep working on a
+        // database that hasn't had migration 00021 yet.
+        .select("*")
+        .eq("id", eventId)
+        .single(),
+      supabase
+        .from("event_attendees")
+        .select("*", { count: "exact", head: true })
+        .eq("event_id", eventId)
+        .eq("status", "going"),
+      supabase
+        .from("event_attendees")
+        .select("status")
+        .eq("event_id", eventId)
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]);
 
   if (!event || event.status !== "published")
     return { error: "This party isn't open for RSVPs." };
   if (event.host_id === user.id)
     return { error: "You're the host — you're already going!" };
+  if (existing?.status === "declined")
+    return { error: "The host couldn't fit you in this time." };
 
-  const status = (going ?? 0) >= event.capacity ? "waitlist" : "going";
+  const status =
+    (event.join_policy ?? "auto") === "approve"
+      ? "requested"
+      : (going ?? 0) >= event.capacity
+        ? "waitlist"
+        : "going";
 
-  const { error } = await supabase.from("event_attendees").upsert(
-    {
-      event_id: eventId,
-      user_id: user.id,
-      status,
-      guests: Math.max(0, Math.min(4, input.guests)),
-      message: input.message.trim() || null,
-    },
-    { onConflict: "event_id,user_id" }
-  );
+  const { data: saved, error } = await supabase
+    .from("event_attendees")
+    .upsert(
+      {
+        event_id: eventId,
+        user_id: user.id,
+        status,
+        guests: Math.max(0, Math.min(4, input.guests)),
+        message: input.message.trim() || null,
+      },
+      { onConflict: "event_id,user_id" }
+    )
+    .select("status")
+    .single();
 
   if (error) return { error: error.message };
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/messages");
-  return { status };
+  return { status: (saved?.status as string | undefined) ?? status };
 }
 
 export async function cancelRsvp(eventId: string) {

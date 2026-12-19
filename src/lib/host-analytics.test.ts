@@ -14,6 +14,12 @@ describe("rsvpCount", () => {
       2,
     );
   });
+
+  it("counts requests to join, answered or not", () => {
+    expect(
+      rsvpCount([a("1", "requested"), a("2", "declined"), a("3", "cancelled")]),
+    ).toBe(2);
+  });
 });
 
 describe("rsvpRate", () => {

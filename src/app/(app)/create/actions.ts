@@ -1,6 +1,8 @@
 "use server";
 
+import { joinPolicyFor } from "@/lib/join-policy";
 import type { RepeatFrequency } from "@/lib/repeat";
+import type { JoinPolicy, PlaceType } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -28,6 +30,9 @@ export type NewEventInput = {
   rules: string;
   community_id: string | null;
   repeat: RepeatFrequency | null;
+  place_type: PlaceType;
+  /** Ignored for home parties, which always need approval. */
+  join_policy: JoinPolicy;
 };
 
 export async function createEvent(input: NewEventInput) {
@@ -66,6 +71,8 @@ export async function createEvent(input: NewEventInput) {
       equipment: input.equipment.trim() || null,
       rules: input.rules.trim() || null,
       community_id: input.community_id,
+      place_type: input.place_type,
+      join_policy: joinPolicyFor(input.place_type, input.join_policy),
       status: "published",
     })
     .select("id")
@@ -103,6 +110,8 @@ export type EditEventInput = {
   price: number;
   equipment: string;
   rules: string;
+  place_type: PlaceType;
+  join_policy: JoinPolicy;
 };
 
 export async function editEvent(eventId: string, input: EditEventInput) {
@@ -150,6 +159,8 @@ export async function editEvent(eventId: string, input: EditEventInput) {
       price: Math.max(0, input.price),
       equipment: input.equipment.trim() || null,
       rules: input.rules.trim() || null,
+      place_type: input.place_type,
+      join_policy: joinPolicyFor(input.place_type, input.join_policy),
     })
     .eq("id", eventId)
     .eq("host_id", user.id); // RLS also enforces this
@@ -218,4 +229,21 @@ export async function setPartyRepeat(
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/discover");
   return {};
+}
+
+/** Host approves or declines a request to join. Rules live in respond_to_request(). */
+export async function respondToRequest(attendeeId: string, approve: boolean) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("respond_to_request", {
+    p_attendee_id: attendeeId,
+    p_approve: approve,
+  });
+  if (error) {
+    // Migration 00021 not applied yet.
+    if (error.code === "PGRST202")
+      return { error: "Requests aren't switched on yet." };
+    return { error: error.message };
+  }
+  revalidatePath("/profile/hosting", "layout");
+  return { status: data as "going" | "waitlist" | "declined" };
 }

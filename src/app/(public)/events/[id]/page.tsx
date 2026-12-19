@@ -47,6 +47,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isCheckInOpen } from "@/lib/attendance";
 import { partyCrew } from "@/lib/crew";
+import { pendingRequests } from "@/lib/join-policy";
 import { notFound, redirect } from "next/navigation";
 
 type Params = {
@@ -125,6 +126,10 @@ export default async function EventDetailPage({
       ? waitlist.findIndex((a) => a.user_id === viewer?.id) + 1
       : null;
   const isHost = viewer?.id === event.host_id;
+  const joinPolicy = event.join_policy ?? "auto";
+  const canWithdraw =
+    myRsvp === "going" || myRsvp === "waitlist" || myRsvp === "requested";
+  const requestsToReview = isHost ? pendingRequests(event.attendees) : 0;
   // Who shared the link. Shown to anyone it might still persuade: not the
   // sharer themselves, and not people already going.
   const inviter = await loadInviter(inviterUsername(from));
@@ -133,7 +138,8 @@ export default async function EventDetailPage({
     inviter.id !== viewer?.id &&
     !isHost &&
     myRsvp !== "going" &&
-    myRsvp !== "waitlist";
+    myRsvp !== "waitlist" &&
+    myRsvp !== "requested";
   const inviterName = inviter
     ? (inviter.display_name ?? inviter.username)
     : "";
@@ -259,7 +265,9 @@ export default async function EventDetailPage({
             )}
             {!isHost && myRsvp !== "going" && (
               <p className="text-sm text-soil-800/60">
-                Exact address shared once you&apos;re going
+                {joinPolicy === "approve"
+                  ? "Exact address shared once the host approves you"
+                  : "Exact address shared once you're going"}
               </p>
             )}
           </>
@@ -272,6 +280,11 @@ export default async function EventDetailPage({
         <p className="text-sm text-soil-800/60">
           {formatPrice(event.price)} · {event.capacity} spots in total
         </p>
+        {joinPolicy === "approve" && (
+          <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-soil-800/70">
+            <ShieldCheck className="size-3.5" /> Host approves each guest
+          </p>
+        )}
       </Fact>
     </div>
   );
@@ -636,7 +649,7 @@ export default async function EventDetailPage({
           )}
 
           {(canChat && conversation) ||
-          (!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist")) ? (
+          (!isHost && !isPast && canWithdraw) ? (
             <Section>
               <div className="space-y-2">
                 {canChat && conversation && (
@@ -646,11 +659,9 @@ export default async function EventDetailPage({
                     </Button>
                   </Link>
                 )}
-                {!isHost &&
-                  !isPast &&
-                  (myRsvp === "going" || myRsvp === "waitlist") && (
-                    <CancelRsvp eventId={event.id} waitlisted={myRsvp === "waitlist"} />
-                  )}
+                {!isHost && !isPast && canWithdraw && (
+                  <CancelRsvp eventId={event.id} kind={myRsvp} />
+                )}
               </div>
             </Section>
           ) : null}
@@ -671,6 +682,7 @@ export default async function EventDetailPage({
               <GuestJoinPanel
                 eventId={event.id}
                 from={inviter?.username ?? null}
+                joinPolicy={joinPolicy}
                 spotsLeft={spotsLeft}
                 isPast={isPast}
               />
@@ -678,12 +690,19 @@ export default async function EventDetailPage({
               <RsvpPanel
                 eventId={event.id}
                 myStatus={myRsvp}
+                joinPolicy={joinPolicy}
+                hostName={hostName}
+                pendingRequests={requestsToReview}
                 spotsLeft={spotsLeft}
                 waitlistPosition={waitlistPosition}
                 isHost={isHost}
                 isPast={isPast}
                 autoOpen={
-                  join === "1" && myRsvp !== "going" && myRsvp !== "waitlist"
+                  join === "1" &&
+                  myRsvp !== "going" &&
+                  myRsvp !== "waitlist" &&
+                  myRsvp !== "requested" &&
+                  myRsvp !== "declined"
                 }
               />
             )}

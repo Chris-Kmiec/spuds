@@ -1,6 +1,7 @@
 import { CancelEventButton } from "../cancel-button";
 import { CheckInList } from "../check-in-list";
 import { RepeatControl } from "../repeat-control";
+import { RequestList } from "../request-list";
 import { statusLabel, type HostedEvent } from "../status";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +47,25 @@ export default async function ManagePartyPage({
     )?.viewers ?? 0;
   const going = e.attendees.filter((a) => a.status === "going");
   const waitlist = e.attendees.filter((a) => a.status === "waitlist");
+  const requests = e.attendees
+    .filter((a) => a.status === "requested")
+    .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
+
+  // Trust signal for each request: parties they've been checked in at.
+  const showedUp: Record<string, number> = {};
+  if (requests.length > 0) {
+    const { data: checkIns } = await supabase
+      .from("event_attendees")
+      .select("user_id")
+      .in(
+        "user_id",
+        requests.map((r) => r.user_id)
+      )
+      .not("checked_in_at", "is", null);
+    for (const row of (checkIns ?? []) as { user_id: string }[]) {
+      showedUp[row.user_id] = (showedUp[row.user_id] ?? 0) + 1;
+    }
+  }
   const rate = rsvpRate(rsvpCount(e.attendees), Number(viewers));
   const label = statusLabel(e);
   const upcoming = label === "Live";
@@ -113,6 +133,22 @@ export default async function ManagePartyPage({
           </Link>
         )}
       </div>
+
+      {/* requests to join (approval parties) */}
+      {(requests.length > 0 || e.join_policy === "approve") &&
+        (upcoming || label === "Happening now") && (
+        <section>
+          <h2 className="mb-1 font-display text-lg font-bold">
+            Requests ({requests.length})
+          </h2>
+          <p className="mb-3 text-sm text-soil-800/60">
+            {e.place_type === "home"
+              ? "This party is at your place, so you approve each guest before they see the address."
+              : "You approve each guest before they see the address."}
+          </p>
+          <RequestList requests={requests} showedUp={showedUp} />
+        </section>
+      )}
 
       {/* guests */}
       <section>

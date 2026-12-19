@@ -2,14 +2,20 @@
 
 import { rsvp } from "./actions";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
-import { UserPlus } from "lucide-react";
+import { joinLabel } from "@/lib/join-policy";
+import type { JoinPolicy, RsvpStatus } from "@/lib/types";
+import { Search, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 export function RsvpPanel({
   eventId,
   myStatus,
+  joinPolicy,
+  hostName,
+  pendingRequests = 0,
   spotsLeft,
   waitlistPosition,
   isHost,
@@ -17,7 +23,11 @@ export function RsvpPanel({
   autoOpen = false,
 }: {
   eventId: string;
-  myStatus: "going" | "waitlist" | "cancelled" | null;
+  myStatus: RsvpStatus | null;
+  joinPolicy: JoinPolicy;
+  hostName: string;
+  /** For the host: requests still waiting on an answer. */
+  pendingRequests?: number;
   spotsLeft: number;
   waitlistPosition: number | null;
   isHost: boolean;
@@ -33,6 +43,7 @@ export function RsvpPanel({
   const [pending, startTransition] = useTransition();
 
   if (isPast) return null;
+  const asking = joinPolicy === "approve";
 
   if (isHost) {
     return (
@@ -43,7 +54,9 @@ export function RsvpPanel({
             variant="outline"
             onClick={() => router.push(`/profile/hosting/${eventId}`)}
           >
-            Manage
+            {pendingRequests > 0
+              ? `Manage · ${pendingRequests} to review`
+              : "Manage"}
           </Button>
           <Button
             className="flex-1"
@@ -66,6 +79,7 @@ export function RsvpPanel({
       }
       setOpen(false);
       // Straight to inviting friends: the moment they're most excited.
+      // (A request has nothing to celebrate yet, so it stays here.)
       if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
       else router.refresh();
     });
@@ -74,7 +88,33 @@ export function RsvpPanel({
   return (
     <div className="above-nav fixed inset-x-0 z-30 border-t border-soil-800/5 bg-surface/95 p-4 backdrop-blur lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
       <div className="mx-auto max-w-xl space-y-3">
-        {myStatus === "going" || myStatus === "waitlist" ? (
+        {myStatus === "requested" ? (
+          <div role="status" aria-live="polite">
+            <p className="font-display font-extrabold">Request sent</p>
+            <p className="text-xs text-soil-800/60">
+              {hostName} will review it. You&apos;ll get the address and the
+              party chat once you&apos;re in.
+            </p>
+          </div>
+        ) : myStatus === "declined" ? (
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <p className="font-display font-extrabold">
+                This one didn&apos;t work out
+              </p>
+              <p className="text-xs text-soil-800/60">
+                The host couldn&apos;t fit you in this time.
+              </p>
+            </div>
+            <Button
+              className="shrink-0"
+              variant="outline"
+              onClick={() => router.push("/discover")}
+            >
+              <Search className="size-4" /> Find another party
+            </Button>
+          </div>
+        ) : myStatus === "going" || myStatus === "waitlist" ? (
           <div className="flex items-center gap-3">
             <div className="flex-1">
               <p className="font-display font-extrabold text-sprout-600">
@@ -101,9 +141,7 @@ export function RsvpPanel({
           </div>
         ) : !open ? (
           <Button className="w-full" size="lg" onClick={() => setOpen(true)}>
-            {spotsLeft > 0
-              ? `Join this party · ${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`
-              : "Join waitlist"}
+            {joinLabel(joinPolicy, spotsLeft)}
           </Button>
         ) : (
           <div className="space-y-3">
@@ -128,13 +166,28 @@ export function RsvpPanel({
                 ))}
               </div>
             </div>
-            <Textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Say hi to the host (optional) — e.g. “First timer, I main Kirby”"
-              className="min-h-16"
-              maxLength={280}
-            />
+            {asking ? (
+              <Field
+                label="Introduce yourself"
+                hint="Hosts are more likely to say yes when they know a bit about you."
+              >
+                <Textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="First timer, I main Kirby and I'll bring snacks"
+                  className="min-h-20"
+                  maxLength={280}
+                />
+              </Field>
+            ) : (
+              <Textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Say hi to the host (optional) — e.g. “First timer, I main Kirby”"
+                className="min-h-16"
+                maxLength={280}
+              />
+            )}
             {error && (
               <p className="text-sm font-medium text-red-500">{error}</p>
             )}
@@ -147,7 +200,13 @@ export function RsvpPanel({
                 Back
               </Button>
               <Button className="flex-1" onClick={confirm} disabled={pending}>
-                {pending ? "Confirming…" : "Confirm RSVP"}
+                {asking
+                  ? pending
+                    ? "Sending…"
+                    : "Send request"
+                  : pending
+                    ? "Confirming…"
+                    : "Confirm RSVP"}
               </Button>
             </div>
           </div>

@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { joinLabel } from "@/lib/join-policy";
+import type { JoinPolicy } from "@/lib/types";
 import Link from "next/link";
 
 /**
@@ -9,9 +11,11 @@ import Link from "next/link";
 export function GuestJoinPanel({
   eventId,
   from,
+  joinPolicy,
   spotsLeft,
   isPast,
 }: {
+  joinPolicy: JoinPolicy;
   eventId: string;
   /** Who shared the link, kept through sign-up so the banner stays. */
   from: string | null;
@@ -29,11 +33,7 @@ export function GuestJoinPanel({
       <div className="mx-auto max-w-xl space-y-2 text-center">
         <Link href={`/signup?next=${next}`} className="block">
           <Button className="w-full" size="lg">
-            {isPast
-              ? "Find parties near you"
-              : spotsLeft > 0
-                ? `Join this party · ${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`
-                : "Join the waitlist"}
+            {isPast ? "Find parties near you" : joinLabel(joinPolicy, spotsLeft)}
           </Button>
         </Link>
         <p className="text-xs text-soil-800/50">

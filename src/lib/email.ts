@@ -61,6 +61,8 @@ export type SpudsEmail =
   | { kind: "waitlist_promoted"; partyTitle: string; when: string; link: string }
   | { kind: "new_rsvp"; guestName: string; partyTitle: string; link: string }
   | { kind: "new_review"; reviewerName: string; link: string }
+  | { kind: "join_request"; guestName: string; partyTitle: string; link: string }
+  | { kind: "request_approved"; partyTitle: string; when: string; link: string }
   | { kind: "reminder"; partyTitle: string; when: string; where: string; link: string };
 
 function render(e: SpudsEmail, token?: string | null) {
@@ -94,6 +96,28 @@ function render(e: SpudsEmail, token?: string | null) {
           heading: `${esc(e.reviewerName)} left you a review`,
           body: `Reviews build your host rating and help new players decide to show up. Take a look.`,
           ctaLabel: "Read the review",
+          ctaHref: e.link,
+          unsubscribeToken: token,
+        }),
+      };
+    case "join_request":
+      return {
+        subject: `${e.guestName} wants to join ${e.partyTitle}`,
+        html: layout({
+          heading: `${esc(e.guestName)} asked to join`,
+          body: `Someone wants a spot at <strong>${esc(e.partyTitle)}</strong>. Take a look at their profile and intro, then approve or decline. They won't see your address unless you approve them.`,
+          ctaLabel: "Review the request",
+          ctaHref: e.link,
+          unsubscribeToken: token,
+        }),
+      };
+    case "request_approved":
+      return {
+        subject: `You're in — ${e.partyTitle}`,
+        html: layout({
+          heading: "The host said yes. You're in!",
+          body: `You're approved for <strong>${esc(e.partyTitle)}</strong>.<br><br><strong>When:</strong> ${esc(e.when)}<br><br>Open the party page for the exact address and the party chat. If it filled up before you were approved, you're on the waitlist, and we'll move you in as soon as a spot opens.`,
+          ctaLabel: "See the party",
           ctaHref: e.link,
           unsubscribeToken: token,
         }),
