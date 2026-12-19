@@ -1,16 +1,18 @@
 1) One-liner & Value Prop
 
-Spuds is “Eventbrite × Airbnb for gamers”: a place to host or join casual in-person gaming parties nearby. Guests browse local parties by game, platform, skill vibe, party size, and vibe (chill/competitive/co-op); Hosts create a listing with time, address (hidden until RSVP), capacity, rules, required gear, and optional cost-share.
+Spuds is “Eventbrite × Airbnb for hanging out”: a place to host or join casual in-person parties nearby, to play games or watch something together. Parties come in four types: video games, tabletop games, watch parties (TV, movies, anime, esports, award shows), and sports watch parties. Guests browse local parties by type, game or show, platform, party size, and vibe (chill/competitive/co-op); Hosts create a listing with time, address (hidden until RSVP), capacity, rules, required gear, and optional cost-share.
+
+Why: young adults are lonely and short on money. Spuds makes it cheap and low-pressure to make friends through long, shared activities like a game night or a movie marathon.
 
 Primary jobs:
 
-Guests: “Find safe, nearby people to play the games I love—tonight or this weekend.”
+Guests: “Find safe, nearby people to play the games or watch the shows I love—tonight or this weekend.”
 
-Hosts: “Fill seats at my gaming night with the right people and ground rules.”
+Hosts: “Fill seats at my game night or watch party with the right people and ground rules.”
 
 2) Target Users & Constraints
 
-Guests (18+): console/PC/board-game players looking for IRL sessions.
+Guests (18+): console/PC/board-game players, and fans of TV, movies, anime, esports and sports, looking for IRL sessions.
 
 Hosts (18+): people with a living room/garage, café space, or a small venue.
 
@@ -63,7 +65,7 @@ Nice-to-have next: payments/cost-share, waitlists, calendar sync, group features
 5) Core User Stories (MVP acceptance criteria)
 Guest
 
-As a guest, I can search by game, platform, date, distance, party size, vibe, beginner-friendly, no-alcohol, BYO-controller.
+As a guest, I can search by party type (video games, tabletop, watch party, sports), game or show, platform, date, distance, party size, vibe, beginner-friendly, no-alcohol, BYO-controller.
 
 I can see a map and list of parties, with distance and start time.
 
@@ -83,7 +85,11 @@ Title, start & end time, city/area + precise address (masked pre-RSVP)
 
 Max attendees, minimum age, vibe tags
 
-Game(s), platform(s), network needs (LAN/Wi-Fi), BYO gear
+Party type: video games, tabletop, watch party, or sports
+
+For game parties: game(s), platform(s), network needs (LAN/Wi-Fi), BYO gear
+
+For watch parties: what we're watching (show, movie, season premiere, anime night, esports finals, awards show), streaming service, and screen setup. The wizard asks “What are we watching?” instead of asking about games.
 
 House rules (no smoking, quiet after 10pm, etc.)
 
@@ -95,31 +101,31 @@ I can approve/deny requests and see a roster.
 
 6) Filtering & Search (MVP)
 
-Query params: q, game, platform, start=YYYY-MM-DD, radius=mi, vibe, size_min, size_max, beginner=true|false, byo=true|false, alcohol_free=true|false
+Query params: q, type=gaming_party|board_game|watch_party|sports_party, game, platform, start=YYYY-MM-DD, radius=mi, vibe, size_min, size_max, beginner=true|false, byo=true|false, alcohol_free=true|false
 
 Default radius 25 miles; sort by start time ascending and distance.
 
 7) Branding & Copy Blocks (ready to paste)
 
 Name: Spuds
-Tagline (H1): Find IRL gaming parties near you.
-Subhead: Couch co-op, LAN nights, Smash brackets, or board games—meet players like you, nearby.
+Tagline (H1): Find IRL game nights and watch parties near you.
+Subhead: Couch co-op, board games, movie marathons, or anime night—meet people like you, nearby.
 Primary CTAs: “Browse parties” / “Host a party”
 Trust bullets: Verified accounts · Ratings & reports · Address shared only after RSVP
 
 How it works (3 steps):
 
-Discover local parties by game, platform, and vibe.
+Discover local parties by game, show, and vibe.
 
 RSVP and get the address once you’re in.
 
-Play together IRL—then rate your experience.
+Play or watch together IRL—then rate your experience.
 
 Host checklist (copy):
 
 Choose a date & capacity
 
-Add game/platform tags
+Pick the party type, then add games or what you're watching
 
 Share house rules
 
@@ -171,10 +177,11 @@ CREATE TABLE parties (
   address TEXT NOT NULL,       -- masked until RSVP accepted
   lat DOUBLE PRECISION,
   lng DOUBLE PRECISION,
+  event_type TEXT CHECK (event_type IN ('gaming_party','board_game','watch_party','sports_party')) DEFAULT 'gaming_party',
   capacity INT NOT NULL,
   slots_taken INT DEFAULT 0,
   vibe TEXT[],                 -- ["Chill","Competitive","Co-op","Beginner-friendly"]
-  games TEXT[],                -- ["Smash Ultimate","Mario Kart 8", "Catan"]
+  games TEXT[],                -- games, or for watch/sports parties what's being watched: ["Smash Ultimate","Catan","Anime night","Season premiere"]
   platforms TEXT[],            -- ["Switch","PC","PS5","Tabletop"]
   byo_gear BOOLEAN DEFAULT FALSE,
   alcohol_free BOOLEAN DEFAULT FALSE,
@@ -398,6 +405,8 @@ My parties (as host and guest)
 
 Sample games: Smash Ultimate, Mario Kart 8, Street Fighter 6, Rocket League, Valorant, Catan, D&D 5e
 
+Sample watch parties: Movie marathon, TV series binge, Season premiere, Anime night, Esports finals, Awards show, Horror night, NFL Sunday
+
 Platforms: Switch, PS5, Xbox, PC, Tabletop
 
 Vibes: Chill, Competitive, Co-op, Beginner-friendly
@@ -426,7 +435,7 @@ Photo gallery per party
 
 Trust features (ID/phone verification, badges)
 
-Recommendations (“Because you joined Smash near Royal Oak…”)
+Recommendations (“Because you joined Smash near Royal Oak…”), including deliberate picks outside your usual interests, like a watch party for a show you haven't seen
 
 18) “Build Me This” Prompts (paste into Codex/Copilot)
 
