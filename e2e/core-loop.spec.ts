@@ -213,9 +213,11 @@ test.describe("core loop", () => {
 
   test("discover shows the map and the list together", async ({ page }) => {
     await page.goto("/discover");
-    await expect(page.locator(".spuds-marker").first()).toBeVisible({
-      timeout: 20_000,
-    });
+    // Pins that overlap fold into numbered groups, so look for any pin or
+    // group that's showing rather than the first pin.
+    await expect(
+      page.locator(".spuds-pin:not(.is-clustered) .spuds-marker").first()
+    ).toBeVisible({ timeout: 20_000 });
     // Once the map is up, the list follows it.
     await expect(
       page.getByRole("heading", { level: 1, name: /in this area/ })
