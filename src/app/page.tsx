@@ -74,20 +74,22 @@ export default async function LandingPage() {
         <div>
           <Mascot className="mb-5 size-20 lg:hidden" />
           <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-soil-800/50">
-            Find your player two
+            Game nights near you
           </p>
           <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-            Find IRL <span className="text-spud-400">game nights</span> and
-            watch parties near you.
+            Find people to <span className="text-spud-400">play with</span>.
           </h1>
           <p className="mt-5 max-w-lg text-lg text-soil-800/70">
-            Couch co-op, Smash brackets, LAN nights and board games, plus the
-            esports finals on the big screen. Meet players like you, nearby.
+            Mario Kart on someone&apos;s couch, Catan at the café down the
+            street. Chat with the group first, and get the address once
+            you&apos;re in.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup?next=/discover">
+            {/* Party cards open public party pages, which handle sign-up and
+                RSVP, so send people there before asking for an account. */}
+            <Link href={parties.length > 0 ? "#parties" : "/signup?next=/discover"}>
               <Button size="lg" className="w-full sm:w-auto">
-                Browse parties
+                See what&apos;s on
               </Button>
             </Link>
             <Link href="/signup?next=/create">
@@ -113,7 +115,10 @@ export default async function LandingPage() {
 
       {/* real parties */}
       {parties.length > 0 && (
-        <section className="mx-auto max-w-6xl px-5 pb-16 lg:px-8">
+        <section
+          id="parties"
+          className="mx-auto max-w-6xl scroll-mt-4 px-5 pb-16 lg:px-8"
+        >
           <div className="mb-5 flex items-end justify-between gap-4">
             <h2 className="font-display text-2xl font-extrabold tracking-tight">
               Coming up{city ? ` in ${city.split(",")[0]}` : ""}

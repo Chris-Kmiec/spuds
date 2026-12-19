@@ -23,13 +23,14 @@ test.describe("signed out", () => {
   }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "game nights"
+      "people to play with"
     );
-    // Real upcoming parties lead the page, not explainer tiles.
-    await expect(page.getByRole("heading", { name: /Coming up/ })).toBeVisible();
-    await page
-      .getByRole("link", { name: "Browse parties" })
-      .click();
+    // Real upcoming parties lead the page, not explainer tiles, and the main
+    // button jumps to them rather than to a sign-up wall.
+    await page.getByRole("link", { name: "See what's on" }).click();
+    await expect(page).toHaveURL(/#parties$/);
+    await expect(page.getByRole("heading", { name: /Coming up/ })).toBeInViewport();
+    await page.getByRole("link", { name: "See them all" }).click();
     await expect(page.getByRole("button", { name: /Discord/ })).toBeVisible();
     await expect(page.getByPlaceholder("Email")).toBeVisible();
   });
