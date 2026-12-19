@@ -1,0 +1,166 @@
+import { distanceMiles } from "./utils";
+
+/**
+ * What a map pin says at a glance, from real party data only (see
+ * docs/design/live-map.md). Pure so it can be unit tested.
+ */
+
+/** Parties without an end time are treated as running this long. */
+export const DEFAULT_PARTY_HOURS = 4;
+/** "Starting soon" parties pulse like live ones. */
+const SOON_MS = 2 * 60 * 60 * 1000;
+/** How far "near you" reaches (the Discover default radius). */
+export const NEAR_MILES = 25;
+
+export type PinParty = {
+  id: string;
+  start_time: string;
+  end_time: string | null;
+  timezone: string;
+  capacity: number;
+  going: number;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export function partyEnd(p: Pick<PinParty, "start_time" | "end_time">) {
+  return p.end_time
+    ? new Date(p.end_time).getTime()
+    : new Date(p.start_time).getTime() + DEFAULT_PARTY_HOURS * 3600_000;
+}
+
+export function isLive(p: Pick<PinParty, "start_time" | "end_time">, now: number) {
+  return new Date(p.start_time).getTime() <= now && now < partyEnd(p);
+}
+
+/** Live, or starting within two hours: these get the pulse. */
+export function isHappening(
+  p: Pick<PinParty, "start_time" | "end_time">,
+  now: number
+) {
+  const start = new Date(p.start_time).getTime();
+  return isLive(p, now) || (start > now && start - now <= SOON_MS);
+}
+
+/** Calendar day (YYYY-MM-DD) of an instant in the party's timezone. */
+function dayIn(ms: number, tz: string) {
+  return new Date(ms).toLocaleDateString("en-CA", { timeZone: tz });
+}
+
+export function isTonight(
+  p: Pick<PinParty, "start_time" | "end_time" | "timezone">,
+  now: number
+) {
+  return (
+    isLive(p, now) ||
+    dayIn(new Date(p.start_time).getTime(), p.timezone) === dayIn(now, p.timezone)
+  );
+}
+
+/**
+ * The pill under a pin: "Live", a time today ("8 PM"), "Tmrw", a weekday
+ * within the week ("Sat"), else nothing (far-off parties stay quiet).
+ */
+export function pinLabel(
+  p: Pick<PinParty, "start_time" | "end_time" | "timezone">,
+  now: number
+): string | null {
+  if (isLive(p, now)) return "Live";
+  const start = new Date(p.start_time).getTime();
+  const tz = p.timezone;
+  if (dayIn(start, tz) === dayIn(now, tz)) {
+    return new Date(start)
+      .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz })
+      .replace(":00", "");
+  }
+  if (dayIn(start, tz) === dayIn(now + 86_400_000, tz)) return "Tmrw";
+  if (start - now < 7 * 86_400_000)
+    return new Date(start).toLocaleDateString("en-US", { weekday: "short", timeZone: tz });
+  return null;
+}
+
+/** Fullness signal for the pin badge. */
+export function fullness(p: Pick<PinParty, "going" | "capacity">) {
+  if (p.capacity > 0 && p.going >= p.capacity) return "full" as const;
+  if (p.capacity > 0 && p.going / p.capacity >= 0.8) return "almost" as const;
+  return null;
+}
+
+type Point = { latitude: number | null; longitude: number | null } | null;
+
+function milesFrom(origin: Point, p: PinParty) {
+  if (
+    origin?.latitude == null ||
+    origin.longitude == null ||
+    p.latitude == null ||
+    p.longitude == null
+  )
+    return null;
+  return distanceMiles(origin.latitude, origin.longitude, p.latitude, p.longitude);
+}
+
+/**
+ * Which pins pulse: happening parties, nearest first, at most three (one
+ * ambient loop per screen, kept calm). Without a location, soonest first.
+ */
+export function pulsingIds(parties: PinParty[], origin: Point, now: number, max = 3) {
+  return parties
+    .filter((p) => isHappening(p, now))
+    .map((p) => ({ p, d: milesFrom(origin, p) ?? Infinity }))
+    .sort(
+      (a, b) =>
+        a.d - b.d ||
+        new Date(a.p.start_time).getTime() - new Date(b.p.start_time).getTime()
+    )
+    .slice(0, max)
+    .map((x) => x.p.id);
+}
+
+export type NearbySummary =
+  | { kind: "tonight"; count: number; live: number; targetId: string }
+  | { kind: "next"; when: string; targetId: string }
+  | null;
+
+/**
+ * The chip over the map: "3 parties near you tonight · 1 live", or, when
+ * nothing is on tonight, the next party near you. Near = NEAR_MILES of the
+ * viewer (everything counts when we don't know where they are).
+ */
+export function nearbySummary(
+  parties: PinParty[],
+  origin: Point,
+  now: number
+): NearbySummary {
+  const near = parties
+    .map((p) => ({ p, d: milesFrom(origin, p) }))
+    .filter((x) => x.d == null || x.d <= NEAR_MILES)
+    .filter((x) => partyEnd(x.p) > now);
+  if (near.length === 0) return null;
+
+  const byDistance = (a: { d: number | null }, b: { d: number | null }) =>
+    (a.d ?? 0) - (b.d ?? 0);
+  const tonight = near.filter((x) => isTonight(x.p, now));
+  if (tonight.length > 0) {
+    const live = tonight.filter((x) => isLive(x.p, now));
+    const target = (live.length ? live : tonight).slice().sort(byDistance)[0];
+    return {
+      kind: "tonight",
+      count: tonight.length,
+      live: live.length,
+      targetId: target.p.id,
+    };
+  }
+
+  const next = near
+    .slice()
+    .sort(
+      (a, b) =>
+        new Date(a.p.start_time).getTime() - new Date(b.p.start_time).getTime()
+    )[0].p;
+  const when = `${pinLabel(next, now) ?? new Date(next.start_time).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: next.timezone })} ${
+    new Date(next.start_time)
+      .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: next.timezone })
+      .replace(":00", "")
+  }`;
+  return { kind: "next", when, targetId: next.id };
+}

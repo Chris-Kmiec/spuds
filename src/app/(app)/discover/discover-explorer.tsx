@@ -16,6 +16,13 @@ import {
   type Bounds,
   type Snap,
 } from "@/lib/discover-sheet";
+import {
+  fullness,
+  isLive,
+  nearbySummary,
+  pinLabel,
+  pulsingIds,
+} from "@/lib/map-pins";
 import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
 import { CalendarDays, MapPin, Users, X } from "lucide-react";
 import Link from "next/link";
@@ -110,16 +117,41 @@ export function DiscoverExplorer({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
 
-  const mapParties = useMemo(
-    () =>
-      parties.map((p) => ({
-        id: p.id,
-        title: p.title,
-        latitude: p.latitude,
-        longitude: p.longitude,
-        event_type: p.event_type,
-      })),
-    [parties],
+  // Time-based pin states use the clock, so work them out after mount
+  // (server and browser clocks differ) and refresh every minute.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  // Bucket to 5 minutes so the map isn't rebuilt every tick.
+  const pinClock = now === null ? null : Math.floor(now / 300_000) * 300_000;
+  const origin = viewer?.latitude != null ? viewer : { latitude: center.lat, longitude: center.lng };
+
+  const mapParties = useMemo(() => {
+    const pulse = new Set(
+      pinClock === null ? [] : pulsingIds(parties, origin, pinClock),
+    );
+    return parties.map((p) => ({
+      id: p.id,
+      title: p.title,
+      latitude: p.latitude,
+      longitude: p.longitude,
+      event_type: p.event_type,
+      going: p.going,
+      fullness: fullness(p),
+      label: pinClock === null ? null : pinLabel(p, pinClock),
+      live: pinClock !== null && isLive(p, pinClock),
+      pulse: pulse.has(p.id),
+    }));
+    // origin is derived from viewer/center, which are stable props
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parties, pinClock]);
+  const summary = useMemo(
+    () => (pinClock === null ? null : nearbySummary(parties, origin, pinClock)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [parties, pinClock],
   );
   const visible = useMemo(() => partiesInView(parties, bounds), [parties, bounds]);
   const forYou = useMemo(() => {
@@ -291,6 +323,38 @@ export function DiscoverExplorer({
           bottomInset={isDesktop ? 0 : Math.min(heights[snap], heights.half)}
           className="size-full"
         />
+        {summary && !selected && (
+          <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4">
+            <button
+              type="button"
+              onClick={() => onSelect(summary.targetId)}
+              className="pointer-events-auto inline-flex animate-[spuds-sheet_.24s_ease-out_.7s_backwards] items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-semibold shadow-md shadow-soil-800/10 motion-reduce:animate-none"
+            >
+              {summary.kind === "tonight" ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-2 rounded-full",
+                      summary.live > 0 ? "bg-spud-400" : "bg-soil-800/30",
+                    )}
+                  />
+                  {summary.count === 1
+                    ? "1 party near you tonight"
+                    : `${summary.count} parties near you tonight`}
+                  {summary.live > 0 && (
+                    <span className="text-spud-500">· {summary.live} live</span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <CalendarDays className="size-4 text-soil-800/50" />
+                  Next party near you: {summary.when}
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* search band (phones; wide screens search from the top nav) */}

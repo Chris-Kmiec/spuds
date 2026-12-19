@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import {
+  fullness,
+  isLive,
+  nearbySummary,
+  pinLabel,
+  pulsingIds,
+  type PinParty,
+} from "./map-pins";
+
+const TZ = "America/Chicago";
+// Fri 2026-12-18 18:00 in Chicago (UTC-6)
+const NOW = Date.parse("2026-12-19T00:00:00Z");
+const h = (n: number) => new Date(NOW + n * 3600_000).toISOString();
+const party = (o: Partial<PinParty> & { id: string }): PinParty => ({
+  start_time: h(1),
+  end_time: null,
+  timezone: TZ,
+  capacity: 10,
+  going: 2,
+  latitude: 41.88,
+  longitude: -87.63,
+  ...o,
+});
+
+describe("pin states", () => {
+  it("is live between start and end, 4 hours when there's no end", () => {
+    expect(isLive(party({ id: "a", start_time: h(-1) }), NOW)).toBe(true);
+    expect(isLive(party({ id: "a", start_time: h(-5) }), NOW)).toBe(false);
+    expect(isLive(party({ id: "a", start_time: h(-5), end_time: h(1) }), NOW)).toBe(true);
+  });
+
+  it("labels by how soon, in the party's timezone", () => {
+    expect(pinLabel(party({ id: "a", start_time: h(-1) }), NOW)).toBe("Live");
+    expect(pinLabel(party({ id: "a", start_time: h(2) }), NOW)).toBe("8 PM");
+    expect(pinLabel(party({ id: "a", start_time: h(19) }), NOW)).toBe("Tmrw");
+    expect(pinLabel(party({ id: "a", start_time: h(24 * 3) }), NOW)).toBe("Mon");
+    expect(pinLabel(party({ id: "a", start_time: h(24 * 10) }), NOW)).toBeNull();
+  });
+
+  it("flags almost full and full", () => {
+    expect(fullness({ going: 7, capacity: 10 })).toBeNull();
+    expect(fullness({ going: 8, capacity: 10 })).toBe("almost");
+    expect(fullness({ going: 10, capacity: 10 })).toBe("full");
+  });
+});
+
+describe("pulsing pins", () => {
+  it("pulses at most three happening parties, nearest first", () => {
+    const me = { latitude: 41.88, longitude: -87.63 };
+    const ps = [
+      party({ id: "far", start_time: h(-1), latitude: 42.2 }),
+      party({ id: "near", start_time: h(1) }),
+      party({ id: "mid", start_time: h(1.5), latitude: 41.95 }),
+      party({ id: "later", start_time: h(5) }),
+      party({ id: "mid2", start_time: h(0.5), latitude: 42.0 }),
+    ];
+    expect(pulsingIds(ps, me, NOW)).toEqual(["near", "mid", "mid2"]);
+  });
+});
+
+describe("nearby summary", () => {
+  const me = { latitude: 41.88, longitude: -87.63 };
+
+  it("counts tonight's parties near you and points at a live one", () => {
+    const s = nearbySummary(
+      [
+        party({ id: "live", start_time: h(-1), latitude: 41.9 }),
+        party({ id: "tonight", start_time: h(3) }),
+        party({ id: "tomorrow", start_time: h(20) }),
+        party({ id: "far", start_time: h(2), latitude: 43.5 }),
+      ],
+      me,
+      NOW
+    );
+    expect(s).toEqual({ kind: "tonight", count: 2, live: 1, targetId: "live" });
+  });
+
+  it("falls back to the next party near you", () => {
+    const s = nearbySummary(
+      [party({ id: "sat", start_time: h(24 + 19) }), party({ id: "later", start_time: h(24 * 5) })], // Sun 1 PM
+      me,
+      NOW
+    );
+    expect(s).toEqual({ kind: "next", when: "Sun 1 PM", targetId: "sat" });
+  });
+
+  it("is empty when nothing is near", () => {
+    expect(nearbySummary([party({ id: "far", latitude: 45 })], me, NOW)).toBeNull();
+  });
+});

@@ -3,6 +3,7 @@ import { DiscoverSearchCompact } from "@/components/discover-search";
 import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
+import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, GamingProfile, Profile, ClanSummary, PartySeries } from "@/lib/types";
 import { Suspense } from "react";
@@ -52,7 +53,11 @@ export default async function DiscoverPage({
       "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
     )
     .eq("status", "published")
-    .gte("start_time", new Date().toISOString())
+    // Parties stay on Discover until they end, so live ones show on the
+    // map. No end time: assume they run DEFAULT_PARTY_HOURS.
+    .or(
+      `end_time.gt.${new Date().toISOString()},and(end_time.is.null,start_time.gt.${new Date(Date.now() - DEFAULT_PARTY_HOURS * 3600_000).toISOString()})`
+    )
     .order("start_time", { ascending: true })
     .limit(60);
 

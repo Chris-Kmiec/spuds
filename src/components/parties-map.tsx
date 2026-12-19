@@ -13,7 +13,32 @@ export type MapParty = {
   latitude: number | null;
   longitude: number | null;
   event_type: string;
+  /** pill under the pin: "Live", "8 PM", "Tmrw", "Sat" (lib/map-pins) */
+  label?: string | null;
+  /** going count; shown as a bubble on the pin when above zero */
+  going?: number;
+  fullness?: "almost" | "full" | null;
+  live?: boolean;
+  /** the soft "something's happening" ring (at most three pins) */
+  pulse?: boolean;
 };
+
+const INTRO_KEY = "spuds-map-intro";
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function pinAriaLabel(p: MapParty) {
+  return [
+    p.title,
+    p.live ? "happening now" : p.label,
+    p.going ? `${p.going} going` : null,
+    p.fullness === "full" ? "full, waitlist open" : p.fullness === "almost" ? "almost full" : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 /**
  * Full-bleed party map for Discover. Controlled: the screen owns which pin
@@ -100,12 +125,65 @@ export function PartiesMap({
     );
     const bounds = new mapboxgl.LngLatBounds();
 
+    // First visit this session: pins drop in nearest-first and the camera
+    // eases to frame them. Afterwards (and with reduced motion) no fuss.
+    const intro =
+      !reducedMotion() && !sessionStorage.getItem(INTRO_KEY) && located.length > 1;
+    const animatePins = !reducedMotion();
+    const byDistance = located
+      .map((p) => ({
+        id: p.id,
+        d: (p.latitude! - center.lat) ** 2 + (p.longitude! - center.lng) ** 2,
+      }))
+      .sort((a, b) => a.d - b.d)
+      .map((x) => x.id);
+    let pulseIndex = 0;
+
     for (const p of located) {
+      // Mapbox positions the outer element with an inline transform, so
+      // everything that scales or moves lives on the children.
       const el = document.createElement("button");
       el.type = "button";
-      el.setAttribute("aria-label", p.title);
-      el.className = "spuds-marker";
-      el.innerHTML = partyIconSvg(p.event_type);
+      el.setAttribute("aria-label", pinAriaLabel(p));
+      el.className = cn("spuds-pin", p.live && "is-live");
+
+      if (p.pulse) {
+        const ring = document.createElement("span");
+        ring.className = "spuds-pulse";
+        ring.style.setProperty("--phase", `${(pulseIndex++ % 4) * 0.6}s`);
+        ring.setAttribute("aria-hidden", "true");
+        el.appendChild(ring);
+      }
+
+      const dot = document.createElement("span");
+      dot.className = cn("spuds-marker", animatePins && "is-arriving");
+      dot.style.setProperty(
+        "--delay",
+        `${Math.min(400, byDistance.indexOf(p.id) * 40)}ms`
+      );
+      dot.innerHTML = partyIconSvg(p.event_type);
+      el.appendChild(dot);
+
+      if (p.going) {
+        const bubble = document.createElement("span");
+        bubble.className = cn(
+          "spuds-going",
+          p.fullness === "full" && "is-full",
+          p.fullness === "almost" && "is-almost"
+        );
+        bubble.textContent = p.fullness === "full" ? "Full" : String(p.going);
+        bubble.setAttribute("aria-hidden", "true");
+        el.appendChild(bubble);
+      }
+
+      if (p.label) {
+        const pill = document.createElement("span");
+        pill.className = "spuds-pill";
+        pill.textContent = p.label;
+        pill.setAttribute("aria-hidden", "true");
+        el.appendChild(pill);
+      }
+
       el.addEventListener("click", (e) => {
         e.stopPropagation(); // don't let the map's click clear it
         onSelectRef.current(p.id);
@@ -125,6 +203,18 @@ export function PartiesMap({
         center: [located[0].longitude!, located[0].latitude!],
         zoom: 13,
         padding: { top: 0, left: 0, right: 0, bottom: insetRef.current },
+      });
+    } else if (intro) {
+      // Start a little wide, then glide in once the map has drawn.
+      map.jumpTo({ zoom: 10 });
+      map.once("load", () => {
+        sessionStorage.setItem(INTRO_KEY, "1");
+        map.fitBounds(bounds, {
+          padding: { ...padding, bottom: insetRef.current + 32 },
+          maxZoom: 14,
+          duration: 700,
+          easing: (t) => 1 - (1 - t) ** 3,
+        });
       });
     } else if (located.length > 1) {
       map.fitBounds(bounds, { padding, maxZoom: 14, duration: 0 });

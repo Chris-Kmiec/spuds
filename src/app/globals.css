@@ -168,34 +168,151 @@ h3 {
 }
 
 /* ---- Map markers: party-type icon in a pink pin ---- */
+/* ---- map pins ----
+   .spuds-pin is the element Mapbox positions (inline transform), so it
+   never scales itself; its children do. See docs/design/live-map.md. */
+.spuds-pin {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
 .spuds-marker {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 30px;
   height: 30px;
-  padding: 0;
   border: 2px solid #fff;
   border-radius: 9999px;
   background: var(--color-spud-400);
   box-shadow: 0 1px 6px rgba(39, 39, 39, 0.35);
-  cursor: pointer;
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
 }
-.spuds-marker:hover {
+.spuds-pin:hover .spuds-marker {
   transform: scale(1.08);
 }
-.spuds-marker.is-hovered {
-  transform: scale(1.18);
-  z-index: 2;
+.spuds-pin.is-hovered,
+.spuds-pin.is-selected {
+  z-index: 3;
 }
-.spuds-marker.is-selected {
+.spuds-pin.is-hovered .spuds-marker {
+  transform: scale(1.18);
+}
+.spuds-pin.is-selected .spuds-marker {
   transform: scale(1.18);
   box-shadow:
     0 0 0 4px rgba(255, 107, 138, 0.35),
     0 2px 8px rgba(39, 39, 39, 0.35);
+}
+/* live: a steady ring, so the state survives reduced motion */
+.spuds-pin.is-live {
+  z-index: 2;
+}
+.spuds-pin.is-live .spuds-marker {
+  box-shadow:
+    0 0 0 3px var(--color-spud-300),
+    0 1px 6px rgba(39, 39, 39, 0.35);
+}
+
+/* arrive: drop in nearest-first (delay set per pin). Fill "backwards" only,
+   so hover and selection can scale the pin afterwards. */
+@keyframes spuds-pin-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.spuds-marker.is-arriving {
+  animation: spuds-pin-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* pulse: the one ambient loop on Discover, on at most three pins */
+@keyframes spuds-pulse {
+  from {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+.spuds-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-spud-300);
+  pointer-events: none;
+  animation: spuds-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-delay: var(--phase, 0s);
+}
+
+/* going count, top right of the pin */
+.spuds-going {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  z-index: 2;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  color: var(--color-soil-800);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(39, 39, 39, 0.3);
+}
+.spuds-going.is-almost,
+.spuds-going.is-full {
+  background: var(--color-soil-800);
+  color: var(--color-surface);
+}
+
+/* when: "Live", "8 PM", "Sat" under the pin */
+.spuds-pill {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  color: var(--color-soil-800);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(39, 39, 39, 0.25);
+}
+.spuds-pin.is-live .spuds-pill {
+  color: var(--color-spud-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spuds-pulse {
+    display: none;
+  }
+  .spuds-marker.is-arriving {
+    animation: none;
+  }
 }
 
 @keyframes spuds-sheet {
