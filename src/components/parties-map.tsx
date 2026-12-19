@@ -228,7 +228,7 @@ export function PartiesMap({
                 const pt = map.project([p.longitude!, p.latitude!]);
                 return { id: p.id, x: pt.x, y: pt.y };
               }),
-              40,
+              52, // a group marker's width plus its halo, so markers never touch
               keep
             );
 
@@ -240,8 +240,10 @@ export function PartiesMap({
         );
         if (single) continue;
 
-        const lng = members.reduce((s, p) => s + p.longitude!, 0) / members.length;
-        const lat = members.reduce((s, p) => s + p.latitude!, 0) / members.length;
+        // Sit on the anchor (most urgent) pin, not the average: anchors
+        // are always a radius apart, so group markers never overlap.
+        const lng = members[0].longitude!;
+        const lat = members[0].latitude!;
         const live = members.filter((p) => p.live).length;
 
         const el = document.createElement("button");
