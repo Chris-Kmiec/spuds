@@ -179,3 +179,36 @@ export function mapPill(
   const label = pinLabel(p, now);
   return label && /^(Live|Tmrw|\d)/.test(label) ? label : null;
 }
+
+export type ScreenPoint = { id: string; x: number; y: number };
+
+/**
+ * Groups pins that would overlap on screen. Greedy: points earlier in the
+ * list (pass the most important first, e.g. live, then soonest) anchor a
+ * group and pull in every ungrouped point within `radius` pixels. Ids in
+ * `keep` (the selected pin) always stay on their own.
+ */
+export function groupOverlapping(
+  points: ScreenPoint[],
+  radius = 44,
+  keep: ReadonlySet<string> = new Set()
+): string[][] {
+  const groups: string[][] = [];
+  const used = new Set<string>();
+  for (const p of points) {
+    if (used.has(p.id)) continue;
+    used.add(p.id);
+    const group = [p.id];
+    if (!keep.has(p.id)) {
+      for (const q of points) {
+        if (used.has(q.id) || keep.has(q.id)) continue;
+        if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 <= radius ** 2) {
+          used.add(q.id);
+          group.push(q.id);
+        }
+      }
+    }
+    groups.push(group);
+  }
+  return groups;
+}

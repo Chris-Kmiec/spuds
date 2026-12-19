@@ -99,3 +99,31 @@ describe("map pill", () => {
     expect(mapPill(party({ id: "a", start_time: h(24 * 3) }), NOW)).toBeNull();
   });
 });
+
+describe("grouping overlapping pins", () => {
+  it("groups pins within the radius around the first (most important) one", async () => {
+    const { groupOverlapping } = await import("./map-pins");
+    const pts = [
+      { id: "live", x: 100, y: 100 },
+      { id: "close", x: 120, y: 110 },
+      { id: "far", x: 300, y: 300 },
+      { id: "farClose", x: 310, y: 290 },
+      { id: "alone", x: 100, y: 400 },
+    ];
+    expect(groupOverlapping(pts)).toEqual([
+      ["live", "close"],
+      ["far", "farClose"],
+      ["alone"],
+    ]);
+  });
+
+  it("never groups the kept (selected) pin", async () => {
+    const { groupOverlapping } = await import("./map-pins");
+    const pts = [
+      { id: "a", x: 100, y: 100 },
+      { id: "sel", x: 110, y: 100 },
+      { id: "b", x: 105, y: 105 },
+    ];
+    expect(groupOverlapping(pts, 44, new Set(["sel"]))).toEqual([["a", "b"], ["sel"]]);
+  });
+});

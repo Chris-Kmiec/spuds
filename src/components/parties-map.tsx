@@ -2,6 +2,7 @@
 
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { Bounds } from "@/lib/discover-sheet";
+import { groupOverlapping } from "@/lib/map-pins";
 import { partyIconSvg } from "@/lib/party-icons";
 import { cn } from "@/lib/utils";
 import mapboxgl from "mapbox-gl";
@@ -74,6 +75,11 @@ export function PartiesMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<Map<string, HTMLElement>>(new Map());
+  // party id -> the group marker it's folded into, when pins overlap
+  const clusterOfRef = useRef<Map<string, HTMLElement>>(new Map());
+  const reclusterRef = useRef<(() => void) | null>(null);
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
 
   // Latest callbacks/inset without rebuilding the map on every render.
   const onSelectRef = useRef(onSelect);
@@ -197,6 +203,105 @@ export function PartiesMap({
       bounds.extend([p.longitude!, p.latitude!]);
     }
 
+    // ---- grouping overlapping pins ----
+    // Pins closer than ~a pin's width on screen fold into one numbered
+    // marker; tapping it zooms in until they separate. Recomputed after
+    // every move. Live and soon parties anchor groups, so they're the ones
+    // whose label survives.
+    const byId = new Map(located.map((p) => [p.id, p]));
+    const rank = (p: MapParty) => (p.live ? 0 : p.pulse ? 1 : p.label ? 2 : 3);
+    const ordered = [...located].sort((a, b) => rank(a) - rank(b));
+    const groupMarkers: mapboxgl.Marker[] = [];
+    let firstGrouping = true;
+
+    const recluster = () => {
+      groupMarkers.forEach((m) => m.remove());
+      groupMarkers.length = 0;
+      clusterOfRef.current.clear();
+
+      const keep = new Set(selectedRef.current ? [selectedRef.current] : []);
+      const groups =
+        map.getZoom() >= 15.5
+          ? ordered.map((p) => [p.id])
+          : groupOverlapping(
+              ordered.map((p) => {
+                const pt = map.project([p.longitude!, p.latitude!]);
+                return { id: p.id, x: pt.x, y: pt.y };
+              }),
+              40,
+              keep
+            );
+
+      for (const ids of groups) {
+        const members = ids.map((id) => byId.get(id)!);
+        const single = ids.length === 1;
+        ids.forEach((id) =>
+          markersRef.current.get(id)?.classList.toggle("is-clustered", !single)
+        );
+        if (single) continue;
+
+        const lng = members.reduce((s, p) => s + p.longitude!, 0) / members.length;
+        const lat = members.reduce((s, p) => s + p.latitude!, 0) / members.length;
+        const live = members.filter((p) => p.live).length;
+
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = cn("spuds-pin spuds-cluster", live > 0 && "is-live");
+        el.setAttribute(
+          "aria-label",
+          `${ids.length} parties here${live ? `, ${live} happening now` : ""}. Zoom in to see them`
+        );
+        if (members.some((p) => p.pulse)) {
+          const ring = document.createElement("span");
+          ring.className = "spuds-pulse";
+          ring.setAttribute("aria-hidden", "true");
+          el.appendChild(ring);
+        }
+        const dot = document.createElement("span");
+        dot.className = cn(
+          "spuds-marker spuds-cluster-dot",
+          firstGrouping && animatePins && "is-arriving"
+        );
+        dot.textContent = String(ids.length);
+        el.appendChild(dot);
+        // the group's most urgent label (members are in priority order)
+        const label = members.find((p) => p.label)?.label;
+        if (label) {
+          const pill = document.createElement("span");
+          pill.className = "spuds-pill";
+          pill.textContent = label;
+          pill.setAttribute("aria-hidden", "true");
+          el.appendChild(pill);
+        }
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const b = new mapboxgl.LngLatBounds();
+          members.forEach((p) => b.extend([p.longitude!, p.latitude!]));
+          const ne = b.getNorthEast();
+          const sw = b.getSouthWest();
+          const duration = reducedMotion() ? 0 : 500;
+          if (Math.abs(ne.lat - sw.lat) < 0.002 && Math.abs(ne.lng - sw.lng) < 0.002) {
+            map.easeTo({ center: [lng, lat], zoom: Math.min(map.getZoom() + 2, 17), duration });
+          } else {
+            map.fitBounds(b, {
+              padding: { top: 80, left: 60, right: 60, bottom: insetRef.current + 60 },
+              maxZoom: 16,
+              duration,
+            });
+          }
+        });
+        ids.forEach((id) => clusterOfRef.current.set(id, el));
+        groupMarkers.push(
+          new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map)
+        );
+      }
+      firstGrouping = false;
+    };
+    reclusterRef.current = recluster;
+    map.on("moveend", recluster);
+    map.on("resize", recluster);
+    map.once("load", recluster);
+
     const padding = { top: 48, left: 40, right: 40, bottom: insetRef.current + 32 };
     if (located.length === 1) {
       map.jumpTo({
@@ -227,8 +332,13 @@ export function PartiesMap({
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(container);
 
+    recluster();
+
     const markers = markersRef.current;
+    const clusterOf = clusterOfRef.current;
     return () => {
+      reclusterRef.current = null;
+      clusterOf.clear();
       ro.disconnect();
       map.remove();
       mapRef.current = null;
@@ -248,6 +358,9 @@ export function PartiesMap({
     markersRef.current.forEach((el, id) => {
       el.classList.toggle("is-hovered", id === highlightedId);
     });
+    // a hovered card whose pin is folded into a group lights up the group
+    const group = highlightedId ? clusterOfRef.current.get(highlightedId) : null;
+    clusterOfRef.current.forEach((el) => el.classList.toggle("is-hovered", el === group));
   }, [highlightedId, parties]);
 
   // Reflect the selection on the pins, and bring the chosen one into view.
@@ -255,6 +368,8 @@ export function PartiesMap({
     markersRef.current.forEach((el, id) => {
       el.classList.toggle("is-selected", id === selectedId);
     });
+    // the selected pin always stands on its own
+    reclusterRef.current?.();
     const p = parties.find((x) => x.id === selectedId);
     if (p?.latitude != null && p.longitude != null) {
       mapRef.current?.easeTo({

@@ -223,6 +223,30 @@ h3 {
     0 1px 6px rgba(39, 39, 39, 0.35);
 }
 
+/* overlapping pins fold into one numbered group marker */
+.spuds-pin.is-clustered {
+  display: none;
+}
+.spuds-pin.spuds-cluster {
+  width: 36px;
+  height: 36px;
+}
+.spuds-cluster-dot {
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow:
+    0 0 0 4px var(--color-spud-200),
+    0 1px 6px rgba(39, 39, 39, 0.35);
+}
+.spuds-pin.spuds-cluster.is-live .spuds-cluster-dot {
+  box-shadow:
+    0 0 0 4px var(--color-spud-300),
+    0 1px 6px rgba(39, 39, 39, 0.35);
+}
+
 /* arrive: drop in nearest-first (delay set per pin). Fill "backwards" only,
    so hover and selection can scale the pin afterwards. */
 @keyframes spuds-pin-in {
