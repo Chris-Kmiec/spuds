@@ -286,7 +286,7 @@ export function PartiesMap({
             map.easeTo({ center: [lng, lat], zoom: Math.min(map.getZoom() + 2, 17), duration });
           } else {
             map.fitBounds(b, {
-              padding: { top: 80, left: 60, right: 60, bottom: insetRef.current + 60 },
+              padding: { top: 110, left: 60, right: 60, bottom: insetRef.current + 60 },
               maxZoom: 16,
               duration,
             });
@@ -304,7 +304,8 @@ export function PartiesMap({
     map.on("resize", recluster);
     map.once("load", recluster);
 
-    const padding = { top: 48, left: 40, right: 40, bottom: insetRef.current + 32 };
+    // top leaves room for the "near you tonight" chip
+    const padding = { top: 96, left: 40, right: 40, bottom: insetRef.current + 32 };
     if (located.length === 1) {
       map.jumpTo({
         center: [located[0].longitude!, located[0].latitude!],
