@@ -1,6 +1,6 @@
 import { PublicProfileActions } from "./profile-actions";
 import { ProfileView } from "@/components/profile-view";
-import { getCurrentProfile, getProfileViewData } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile, getProfileViewData } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -20,14 +20,23 @@ export default async function PublicProfilePage({
   if (!data) notFound();
 
   const supabase = await createClient();
-  const { data: followRow } = viewer
-    ? await supabase
-        .from("follows")
-        .select("follower_id")
-        .eq("follower_id", viewer.id)
-        .eq("following_id", data.profile.id)
-        .maybeSingle()
-    : { data: null };
+  const [{ data: followRow }, { data: myBlock }, blockedIds] = viewer
+    ? await Promise.all([
+        supabase
+          .from("follows")
+          .select("follower_id")
+          .eq("follower_id", viewer.id)
+          .eq("following_id", data.profile.id)
+          .maybeSingle(),
+        supabase
+          .from("blocks")
+          .select("blocked_id")
+          .eq("blocker_id", viewer.id)
+          .eq("blocked_id", data.profile.id)
+          .maybeSingle(),
+        getBlockedIds(),
+      ])
+    : [{ data: null }, { data: null }, new Set<string>()];
 
   return (
     <div className="space-y-4 pt-2">
@@ -44,7 +53,10 @@ export default async function PublicProfilePage({
             <PublicProfileActions
               targetId={data.profile.id}
               username={username}
+              name={data.profile.display_name ?? `@${username}`}
               isFollowing={!!followRow}
+              blockedByMe={!!myBlock}
+              blocked={blockedIds.has(data.profile.id)}
             />
           ) : null
         }

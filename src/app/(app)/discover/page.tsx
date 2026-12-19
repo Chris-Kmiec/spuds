@@ -2,7 +2,7 @@ import { DiscoverExplorer } from "./discover-explorer";
 import { DiscoverSearchCompact } from "@/components/discover-search";
 import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
-import { getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, GamingProfile, Profile, ClanSummary, PartySeries } from "@/lib/types";
 import { Suspense } from "react";
@@ -85,7 +85,11 @@ export default async function DiscoverPage({
       : Promise.resolve({ count: 0 }),
   ]);
 
-  const events = (eventsData ?? []) as unknown as RawEvent[];
+  // Hide parties hosted by people the viewer blocked or was blocked by.
+  const blocked = await getBlockedIds();
+  const events = ((eventsData ?? []) as unknown as RawEvent[]).filter(
+    (e) => !blocked.has(e.host_id)
+  );
 
   // Host ratings in one query
   const hostIds = [...new Set(events.map((e) => e.host_id))];

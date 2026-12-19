@@ -10,7 +10,8 @@ import { ShareButton } from "@/components/share-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getCurrentProfile, getPartyLocation } from "@/lib/data";
+import { ReportPartyLink } from "@/components/safety";
+import { getBlockedIds, getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { eventContentCopy, EVENT_TYPE_LABELS } from "@/lib/constants";
 import { describeRepeat } from "@/lib/repeat";
 import { createClient } from "@/lib/supabase/server";
@@ -125,6 +126,9 @@ export default async function EventDetailPage({
       ? waitlist.findIndex((a) => a.user_id === viewer?.id) + 1
       : null;
   const isHost = viewer?.id === event.host_id;
+  // Host and viewer blocked each other (either way): no RSVP (the database
+  // refuses it too), just a quiet note.
+  const blockedHost = !isHost && (await getBlockedIds()).has(event.host_id);
   // Who shared the link. Shown to anyone it might still persuade: not the
   // sharer themselves, and not people already going.
   const inviter = await loadInviter(inviterUsername(from));
@@ -654,6 +658,16 @@ export default async function EventDetailPage({
               </div>
             </Section>
           ) : null}
+
+          {!isHost && (
+            <div className="pt-2 text-center lg:text-left">
+              <ReportPartyLink
+                eventId={event.id}
+                hostId={event.host_id}
+                signedIn={!isGuest}
+              />
+            </div>
+          )}
         </div>
 
         {/* wide screens: a booking box that stays in view */}
@@ -674,6 +688,10 @@ export default async function EventDetailPage({
                 spotsLeft={spotsLeft}
                 isPast={isPast}
               />
+            ) : blockedHost ? (
+              <p className="rounded-2xl bg-cream-100 p-4 text-center text-sm text-soil-800/70">
+                You can&apos;t join this party.
+              </p>
             ) : (
               <RsvpPanel
                 eventId={event.id}

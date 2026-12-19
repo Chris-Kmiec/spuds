@@ -129,3 +129,41 @@ export async function sendSpudsEmail(
   if (error) return { sent: false, error: error.message };
   return { sent: true };
 }
+
+/**
+ * Tells the founder about a new report. Goes to REPORTS_EMAIL (set on
+ * Vercel); no-ops without it or without RESEND_API_KEY. The report itself
+ * is always in the `reports` table.
+ */
+export async function sendReportEmail(r: {
+  reason: string;
+  details: string | null;
+  reportedUserId: string | null;
+  eventId: string | null;
+}): Promise<{ sent: boolean; error?: string }> {
+  const to = process.env.REPORTS_EMAIL;
+  if (!resend || !to) return { sent: false, error: "Not configured" };
+
+  const lines = [
+    `<strong>Reason:</strong> ${esc(r.reason)}`,
+    r.details ? `<strong>Details:</strong> ${esc(r.details)}` : null,
+    r.eventId
+      ? `<strong>Party:</strong> <a href="${SITE}/events/${r.eventId}">${SITE}/events/${r.eventId}</a>`
+      : null,
+    r.reportedUserId ? `<strong>User id:</strong> ${esc(r.reportedUserId)}` : null,
+  ].filter(Boolean);
+
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `New Spuds report: ${r.reason}`,
+    html: layout({
+      heading: "Someone filed a report",
+      body: `${lines.join("<br><br>")}<br><br>Review it in Supabase: Table editor, then <strong>reports</strong>. Set its status once you've dealt with it.`,
+      ctaLabel: r.eventId ? "Open the party" : "Open Spuds",
+      ctaHref: r.eventId ? `${SITE}/events/${r.eventId}` : SITE,
+    }),
+  });
+  if (error) return { sent: false, error: error.message };
+  return { sent: true };
+}

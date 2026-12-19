@@ -3,7 +3,7 @@ import { EventCard, type EventCardData } from "@/components/event-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { Community, EventRow, Profile } from "@/lib/types";
 import { ArrowLeft, MapPin, Users } from "lucide-react";
@@ -38,7 +38,7 @@ export default async function CommunityDetailPage({
     supabase
       .from("events")
       .select(
-        "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status)"
+        "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status)",
       )
       .eq("community_id", community.id)
       .eq("status", "published")
@@ -46,20 +46,27 @@ export default async function CommunityDetailPage({
       .order("start_time", { ascending: true }),
   ]);
 
-  const members = ((memberRows ?? []) as unknown as {
-    role: string;
-    profile: Profile;
-  }[]).filter((m) => m.profile);
+  const members = (
+    (memberRows ?? []) as unknown as {
+      role: string;
+      profile: Profile;
+    }[]
+  ).filter((m) => m.profile);
 
-  const events = ((eventsData ?? []) as unknown as (EventRow & {
-    host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
-    attendees: { status: string }[];
-  })[]).map(
-    (e): EventCardData => ({
-      ...e,
-      going: e.attendees.filter((a) => a.status === "going").length,
-    })
-  );
+  const blocked = await getBlockedIds();
+  const events = (
+    (eventsData ?? []) as unknown as (EventRow & {
+      host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
+      attendees: { status: string }[];
+    })[]
+  )
+    .filter((e) => !blocked.has(e.host_id))
+    .map(
+      (e): EventCardData => ({
+        ...e,
+        going: e.attendees.filter((a) => a.status === "going").length,
+      }),
+    );
 
   const isMember = members.some((m) => m.profile.id === viewer?.id);
   const isOwner = community.creator_id === viewer?.id;
@@ -130,10 +137,7 @@ export default async function CommunityDetailPage({
               {isMember && (
                 <>
                   {" "}
-                  <Link
-                    href="/create"
-                    className="font-semibold text-spud-500"
-                  >
+                  <Link href="/create" className="font-semibold text-spud-500">
                     Host one for the group →
                   </Link>
                 </>
@@ -170,9 +174,7 @@ export default async function CommunityDetailPage({
                   {(m.profile.display_name ?? m.profile.username).split(" ")[0]}
                 </span>
                 {m.role !== "member" && (
-                  <Badge className="px-1.5 py-0.5 text-[9px]">
-                    {m.role}
-                  </Badge>
+                  <Badge className="px-1.5 py-0.5 text-[9px]">{m.role}</Badge>
                 )}
               </Link>
             ))}

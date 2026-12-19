@@ -130,3 +130,20 @@ export const getPartyLocation = cache(async function getPartyLocation(
   if (error) return null;
   return (data as PartyLocation | null) ?? null;
 });
+
+/**
+ * Everyone the signed-in user has blocked or been blocked by. The app
+ * hides these people's parties, DMs and chat messages; the database stops
+ * RSVPs, DMs and follows between them (migration 00024).
+ */
+export const getBlockedIds = cache(async function getBlockedIds(): Promise<
+  Set<string>
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return new Set();
+  const { data } = await supabase.rpc("blocked_user_ids");
+  return new Set(((data ?? []) as unknown as string[]).map(String));
+});

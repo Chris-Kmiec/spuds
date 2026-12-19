@@ -72,6 +72,10 @@ export async function startDm(targetId: string) {
   if (!user) return { error: "Not signed in" };
   if (targetId === user.id) return { error: "That's you!" };
 
+  const { data: blocked } = await supabase.rpc("blocked_user_ids");
+  if (((blocked ?? []) as unknown as string[]).includes(targetId))
+    return { error: "You can't message this person." };
+
   // Reuse an existing DM with this person if one exists
   const { data: myConvs } = await supabase
     .from("conversation_participants")
@@ -95,11 +99,13 @@ export async function startDm(targetId: string) {
       redirect(`/messages/${shared[0].conversation_id}`);
   }
 
-  const { data: conv, error: convError } = await supabase
+  // Make the id here: reading the new row back (insert + select) fails RLS,
+  // because you aren't a participant until the next insert. That bug kept
+  // every DM from being created until 2026-12-19.
+  const conv = { id: crypto.randomUUID() };
+  const { error: convError } = await supabase
     .from("conversations")
-    .insert({ type: "dm" })
-    .select("id")
-    .single();
+    .insert({ id: conv.id, type: "dm" });
   if (convError) return { error: convError.message };
 
   // Insert self first so the participant policy lets us invite the other person

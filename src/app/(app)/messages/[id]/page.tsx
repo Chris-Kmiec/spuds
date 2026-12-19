@@ -1,5 +1,5 @@
 import { ChatRoom } from "./chat-room";
-import { getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Message, Profile } from "@/lib/types";
 import { formatEventDate, formatEventTime } from "@/lib/utils";
@@ -86,6 +86,7 @@ export default async function ConversationPage({
         initialMessages={(messages ?? []) as Message[]}
         participants={participants}
         me={userId!}
+        hiddenIds={[...(await getBlockedIds())]}
       />
     </div>
   );

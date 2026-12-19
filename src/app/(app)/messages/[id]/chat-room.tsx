@@ -14,14 +14,23 @@ export function ChatRoom({
   initialMessages,
   participants,
   me,
+  hiddenIds = [],
 }: {
   conversationId: string;
   initialMessages: Message[];
   participants: Profile[];
   me: string;
+  /** people the viewer blocked or was blocked by: their messages are hidden */
+  hiddenIds?: string[];
 }) {
   const supabase = useMemo(() => createClient(), []);
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const hidden = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+  const [allMessages, setMessages] = useState<Message[]>(initialMessages);
+  const messages = useMemo(
+    () => allMessages.filter((m) => !hidden.has(m.sender_id)),
+    [allMessages, hidden]
+  );
+  const [sendError, setSendError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -64,6 +73,7 @@ export function ChatRoom({
     const content = draft.trim();
     if (!content || sending) return;
     setSending(true);
+    setSendError(null);
     setDraft("");
 
     const { data, error } = await supabase
@@ -78,6 +88,11 @@ export function ChatRoom({
       );
     } else if (error) {
       setDraft(content); // give the text back on failure
+      setSendError(
+        error.message.includes("can't message")
+          ? "You can't message this person."
+          : "Couldn't send. Try again."
+      );
     }
     setSending(false);
   }
@@ -130,6 +145,12 @@ export function ChatRoom({
         })}
         <div ref={bottomRef} />
       </div>
+
+      {sendError && (
+        <p role="alert" className="pt-2 text-sm font-semibold text-red-600">
+          {sendError}
+        </p>
+      )}
 
       <div className="flex gap-2 border-t border-soil-800/5 bg-cream-50 py-3">
         <Input

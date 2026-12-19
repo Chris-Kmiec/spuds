@@ -257,6 +257,26 @@ test.describe("core loop", () => {
     await expect(page.locator("main")).toContainText("Hosted");
   });
 
+  test("parties and people can be reported or blocked", async ({ page }) => {
+    // Opens the forms and backs out: nothing is filed or blocked.
+    await page.goto("/events/e0000000-0000-0000-0000-000000000008");
+    await page.getByRole("button", { name: "Report this party" }).click();
+    const report = page.getByRole("dialog", { name: "Report this party" });
+    await expect(report).toContainText("Unsafe party or location");
+    await expect(report.getByText("Also block them")).toBeVisible();
+    await report.getByRole("button", { name: "Close" }).click();
+    await expect(report).toBeHidden();
+
+    await page.goto("/profile/mario_maria");
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("button", { name: "Report" })).toBeVisible();
+    await page.getByRole("button", { name: "Block" }).click();
+    const confirm = page.getByRole("alertdialog", { name: /Block/ });
+    await expect(confirm).toContainText("They won't be told");
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toBeHidden();
+  });
+
   test("clans list and detail render", async ({ page }) => {
     await page.goto("/clans");
     await expect(

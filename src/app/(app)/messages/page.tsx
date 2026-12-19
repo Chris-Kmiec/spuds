@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Message, Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
@@ -27,7 +27,7 @@ export default async function MessagesPage() {
   const { data: rows } = await supabase
     .from("conversation_participants")
     .select(
-      "conversation:conversations(id, type, event:events(id, title, image_url, start_time, timezone))"
+      "conversation:conversations(id, type, event:events(id, title, image_url, start_time, timezone))",
     )
     .eq("user_id", userId!);
 
@@ -42,7 +42,9 @@ export default async function MessagesPage() {
     convIds.length
       ? supabase
           .from("messages")
-          .select("conversation_id, content, created_at, sender:profiles(username, display_name)")
+          .select(
+            "conversation_id, content, created_at, sender:profiles(username, display_name)",
+          )
           .in("conversation_id", convIds)
           .order("created_at", { ascending: false })
           .limit(100)
@@ -50,19 +52,26 @@ export default async function MessagesPage() {
     convIds.length
       ? supabase
           .from("conversation_participants")
-          .select("conversation_id, profile:profiles(id, username, display_name, avatar_url)")
+          .select(
+            "conversation_id, profile:profiles(id, username, display_name, avatar_url)",
+          )
           .in("conversation_id", convIds)
       : Promise.resolve({ data: [] }),
   ]);
 
   const latest = new Map<
     string,
-    { content: string; created_at: string; sender: { display_name: string | null; username: string } }
+    {
+      content: string;
+      created_at: string;
+      sender: { display_name: string | null; username: string };
+    }
   >();
   for (const m of (lastMessages ?? []) as unknown as (Message & {
     sender: Profile;
   })[]) {
-    if (!latest.has(m.conversation_id)) latest.set(m.conversation_id, m as never);
+    if (!latest.has(m.conversation_id))
+      latest.set(m.conversation_id, m as never);
   }
 
   const others = new Map<string, Profile[]>();
@@ -77,11 +86,19 @@ export default async function MessagesPage() {
     ]);
   }
 
-  const sorted = conversations.sort((a, b) => {
-    const la = latest.get(a.id)?.created_at ?? "";
-    const lb = latest.get(b.id)?.created_at ?? "";
-    return lb.localeCompare(la);
-  });
+  // DMs with someone blocked (either way) drop out of the inbox.
+  const blocked = await getBlockedIds();
+  const sorted = conversations
+    .filter(
+      (c) =>
+        c.type !== "dm" ||
+        !(others.get(c.id) ?? []).some((p) => blocked.has(p.id)),
+    )
+    .sort((a, b) => {
+      const la = latest.get(a.id)?.created_at ?? "";
+      const lb = latest.get(b.id)?.created_at ?? "";
+      return lb.localeCompare(la);
+    });
 
   return (
     <div className="space-y-4">
@@ -122,7 +139,9 @@ export default async function MessagesPage() {
                 {c.type === "dm" && otherPeople[0] ? (
                   <Avatar
                     src={otherPeople[0].avatar_url}
-                    name={otherPeople[0].display_name ?? otherPeople[0].username}
+                    name={
+                      otherPeople[0].display_name ?? otherPeople[0].username
+                    }
                     size="lg"
                   />
                 ) : (
