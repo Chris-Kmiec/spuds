@@ -75,6 +75,39 @@
   }
 }
 
+/* Always-dark sections (the landing page). Same values as the dark theme
+   above: keep the two lists in sync. */
+.theme-dark {
+  color-scheme: dark;
+    --color-surface: #1f1a1d;
+    --color-cream-50: #141012;
+    --color-cream-100: #26201f;
+    --color-cream-200: #322a2c;
+    --color-soil-800: #f3eef0;
+    --color-soil-900: #ffffff;
+
+    --color-spud-50: #2e1820;
+    --color-spud-100: #3d1d29;
+    --color-spud-200: #5a2638;
+    --color-spud-300: #ff7d99;
+    --color-spud-400: #e0456b;
+    --color-spud-500: #ff8aa5;
+    --color-spud-600: #ffb3c4;
+
+    --color-sprout-100: #16301f;
+    --color-sprout-300: #2f6b40;
+    --color-sprout-400: #4fb469;
+    --color-sprout-600: #7fd69a;
+
+    /* Tailwind's pastels used for avatar initials */
+    --color-amber-100: #3a2a10;
+    --color-amber-800: #f5c77a;
+    --color-sky-100: #10283a;
+    --color-sky-800: #8fcbf5;
+    --color-violet-100: #251c3d;
+    --color-violet-800: #c4b2ff;
+}
+
 /* Tablets and up: the tabs move from the bottom to a top bar. Keep the
    breakpoint in sync with md: and DESKTOP in discover-explorer.tsx. */
 @media (min-width: 768px) {
@@ -109,6 +142,11 @@ body {
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/* An always-dark page also darkens the overscroll area behind it. */
+body:has(main.theme-dark) {
+  background-color: #141012;
 }
 
 h1,

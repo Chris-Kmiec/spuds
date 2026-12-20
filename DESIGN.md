@@ -30,7 +30,8 @@ If everything is colored, color stops communicating. Default to neutral.
 
 - **Logo mark** (`<SpudMark />`): an upright potato with a small dimple on its right side, in a gaming headset, eyes only. One colour (`currentColor`) with real cut-outs: pink (`text-spud-400`) on cream, white on pink, pink on dark. It's the app icon, favicon, header and link-preview mark. No face expressions on the mark; it stays neutral so it fits every context.
 - **Logo** (`<Logo />`) = mark + lowercase "spuds" in the display face, ink coloured (pink stays reserved for things you can tap). Use it, never the plain word, wherever the brand is shown.
-- **Spud the mascot** (`<Mascot />`, mood `happy` or `cheer`) is the illustrated character for empty states and the "You're in!" celebration (`components/celebration.tsx`). It's where expressions live. Never as decoration in chrome. (Due a redraw to match the new mark: same upright, dimpled potato.)
+- **Spud the mascot** (`<Mascot />`) is the same mark, pink, shown large in empty states and the "You're in!" celebration (`components/celebration.tsx`). Mood `cheer` swaps the eyes for happy ^ ^ eyes. Never as decoration in chrome.
+- **The landing page is always dark** (`theme-dark` on its `<main>`, defined in `globals.css` with the same values as the dark theme), whatever the device setting. The rest of the app follows the device.
 - **App icons** (`public/icons/`) are rendered from the mark: white on pink, maskable at 62% so it survives circle crops, favicon pink on transparent.
 - **No stock photos.** A party without its own photo gets a generated cover (`<PartyCover />`, `lib/cover.ts`): a per-type gradient seeded by the title, the type's icon, and the main game as the headline. Old Unsplash URLs are treated as "no photo". The link-preview image draws the same cover.
 

@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { Logo, Mascot } from "@/components/brand";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,10 @@ const GAME_TYPES = new Set(["gaming_party", "board_game"]);
  * gaming. Then real parties, games first: what's coming up is the best
  * explanation of what Spuds is.
  */
+// The landing page is always in the dark theme (see .theme-dark in globals.css),
+// so the browser bar matches it whatever the device setting.
+export const viewport: Viewport = { themeColor: "#141012" };
+
 export default async function LandingPage() {
   const supabase = await createClient();
   const {
@@ -54,7 +59,7 @@ export default async function LandingPage() {
   const city = mostCommon(parties.map((p) => p.area).filter(Boolean) as string[]);
 
   return (
-    <main className="min-h-dvh bg-cream-50">
+    <main className="theme-dark min-h-dvh bg-cream-50 text-soil-800">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 lg:px-8">
         <Logo />
         <nav className="flex items-center gap-2">
