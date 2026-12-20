@@ -40,6 +40,8 @@ powershell -File start-spuds.ps1
 
 That starts a WSL keep-alive (the VM idle-terminates otherwise, taking the DB with it), the Supabase stack, and the dev server. Note the non-default ports: API `44321`, DB `44322`, Studio `44323` — ports 54321+ collide with Windows' excluded port ranges in WSL mirrored networking mode. Schema and seed apply automatically on first start; use `supabase db reset` inside WSL to reload them.
 
+On any machine with Docker and the Supabase CLI 2.x, `npm run db:start` does the same job, and `npm run test:db` runs the database tests against it (see HANDOFF.md, "The test database").
+
 Seeded demo accounts (all password `spudspass123`):
 
 - `petey@demo.getspuds.com` — Smash TO with reviews and a host rating

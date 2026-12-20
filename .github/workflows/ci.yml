@@ -1,14 +1,22 @@
 name: CI
 
 on:
+  # Every branch, so work is checked before anyone asks to ship it.
   push:
-    branches: [main]
   pull_request:
     branches: [main]
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
     name: Lint, test, build
+    # Branches in this repo are already covered by `push`; the pull_request
+    # run is only for forks.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +38,65 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+
+  database:
+    name: Test database
+    # A real, throwaway Supabase: every migration applied from zero, then the
+    # demo seed. Never touches production.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          # Pinned: newer major versions reject parts of supabase/config.toml.
+          version: 2.122.1
+
+      # Fails here if any migration doesn't apply from scratch, or the seed
+      # no longer fits the schema. Only the services the app uses are started.
+      - name: Start Supabase (all migrations, then the seed)
+        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta
+
+      - name: Hand the local URL and keys to the next steps
+        run: node scripts/test-db-env.mjs
+
+      - name: Database tests
+        run: npm run test:db
+
+      # The app itself, built and served against the test database.
+      - name: Build the app against the test database
+        run: npm run build
+
+      - name: The app serves a seeded party from the test database
+        run: |
+          npm start -- --port 3100 > app.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:3100/login && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3100/events/e0000000-0000-0000-0000-000000000001 > party.html
+          grep -q "Smash Ultimate Weekly #42" party.html || { echo "Seeded party page didn't render"; tail -50 app.log; exit 1; }
+          # Logged out: the street address must not be anywhere in the page.
+          if grep -q "2410 W Fullerton" party.html; then echo "Street address shown to a logged-out visitor"; exit 1; fi
+          echo "Party page rendered from the test database, street address hidden."
+
+      - name: Supabase logs on failure
+        if: failure()
+        run: |
+          supabase status || true
+          docker ps -a || true
+          cat app.log || true
 
   e2e:
     name: E2E against production

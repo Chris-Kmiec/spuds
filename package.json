@@ -9,7 +9,12 @@
     "lint:design": "node scripts/check-design.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "db:start": "supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta && node scripts/test-db-env.mjs",
+    "db:env": "node scripts/test-db-env.mjs --app",
+    "db:reset": "supabase db reset",
+    "db:stop": "supabase stop"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

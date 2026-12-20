@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-08.
+can pick up cold. Last updated: 2026-12-20.
 
 - **Live:** https://getspuds.com (also www → apex redirect)
 - **Repo:** https://github.com/Chris-Kmiec/spuds (`main`)
@@ -93,13 +93,68 @@ can pick up cold. Last updated: 2026-12-08.
 
 ```bash
 npm test          # vitest unit tests (timezone math, pricing, badges, distance)
+npm run test:db   # vitest against a local Supabase (see below); writes data, never production
 npm run test:e2e  # playwright, read-only, runs against production by default
 ```
 
 E2E is deliberately **read-only** so it's safe against production. Override the
 target with `E2E_BASE_URL` (e.g. a preview deploy or `http://localhost:3000`).
-GitHub Actions runs lint + unit + build on every push/PR, and the e2e suite
-against production after a push to `main`.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push to any branch:
+
+- **Lint, test, build**: design lint, unit tests, production build.
+- **Test database**: starts a throwaway Supabase in Docker, applies every
+  migration from zero and then `supabase/seed.sql`, runs `npm run test:db`,
+  then builds the app against that database and checks it serves a seeded
+  party page with the street address hidden. It fails if a migration no
+  longer applies from scratch or the seed no longer fits the schema.
+- **E2E against production**: only after a push to `main`.
+
+### The test database (added 2026-12-20)
+
+```bash
+npm run db:start   # local Supabase: all migrations + seed, then writes .env.test.local
+npm run test:db    # database tests
+npm run db:env     # prints the two lines to put in .env.local to run the app on it
+npm run db:reset   # wipe and rebuild from migrations + seed
+npm run db:stop
+```
+
+- Needs Docker and the Supabase CLI **2.x** (CI pins 2.122.1; CLI 3.x rejects
+  the `[inbucket]` section of `supabase/config.toml`).
+- `scripts/test-db-env.mjs` reads the local URL and keys from
+  `supabase status` and writes `.env.test.local` (git-ignored). The
+  service-role key is exposed to tests only, as
+  `TEST_SUPABASE_SERVICE_ROLE_KEY`, so the app under test never has it.
+- **Fixtures** live in `tests/support/supabase.ts`: `createTestUser()`,
+  `createTestParty()`, `rsvp()`, `anonClient()`, `adminClient()`. Every test
+  makes its own users and parties, so tests don't depend on each other or on
+  order. Use the admin (service-role) client for setup only; assert through
+  the anon client or a user's own signed-in client, so row-level security is
+  what's being tested. The helpers refuse to run against anything but
+  `127.0.0.1`/`localhost`.
+- The demo seed is loaded too (8 demo users, 11 parties). Treat it as
+  read-only scenery in tests.
+- `tests/db/smoke.test.ts` is the starting point for the database security
+  suite.
+
+### Repo vs. live database (checked 2026-12-20)
+
+A database built from the repo was compared with production (tables,
+columns, constraints, indexes, policies, triggers, grants, functions, cron
+jobs, storage buckets, realtime). They match, with two notes:
+
+- `host_party_views` was callable by logged-out users on a from-scratch
+  build. Production had been fixed by hand ("00016b" in its migration
+  history, never committed). **Migration 00027** puts that fix in the repo.
+  It is a no-op on production and has **not** been applied there yet.
+- Four functions on production have their inline comments stripped
+  (`create_next_parties`, `enforce_join_mode`, `notify_on_rsvp`,
+  `record_party_view`); the code is identical.
+
+The demo data has drifted from the seed (for example the Mario Kart party is
+in Ferndale, MI on production). That's expected: the seed is for local and
+CI use.
 
 ## Open items / next steps
 
