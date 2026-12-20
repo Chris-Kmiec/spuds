@@ -41,3 +41,10 @@ enabled = true
 
 [analytics]
 enabled = false
+
+# Local and CI only. The write-path tests sign in dozens of fresh users from
+# one address within a minute; the default limit (30 per 5 minutes) is for
+# production abuse, not tests.
+[auth.rate_limit]
+sign_in_sign_ups = 10000
+token_refresh = 10000

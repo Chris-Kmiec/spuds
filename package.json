@@ -14,7 +14,9 @@
     "db:start": "supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta && node scripts/test-db-env.mjs",
     "db:env": "node scripts/test-db-env.mjs --app",
     "db:reset": "supabase db reset",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "build:test": "node scripts/with-test-env.mjs next build",
+    "test:e2e:local": "playwright test --config playwright.local.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
