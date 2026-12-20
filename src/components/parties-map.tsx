@@ -26,6 +26,64 @@ export type MapParty = {
 
 const INTRO_KEY = "spuds-map-intro";
 
+/**
+ * Spuds' own map colours, applied on top of Mapbox's light/dark styles when
+ * they load (no Studio style to maintain): cream or soil land to match the
+ * app, a hint of colour in water and parks, quieter labels, and shop/POI
+ * labels hidden so the party pins carry the colour.
+ */
+const MAP_COLOURS = {
+  light: {
+    land: "#fffbf2", // cream-50
+    park: "#ecf2df",
+    water: "#d5e5ec",
+    building: "#f6ecd9",
+    road: "#ffffff",
+    label: "#7a6f66",
+    halo: "#fffbf2",
+  },
+  dark: {
+    land: "#141012", // dark cream-50
+    park: "#18231a",
+    water: "#162430",
+    building: "#211b1d",
+    road: "#2d2528",
+    label: "#a99fa3",
+    halo: "#141012",
+  },
+};
+const HIDDEN_LAYERS = ["poi-label"];
+
+function warmUp(map: mapboxgl.Map, dark: boolean) {
+  const c = dark ? MAP_COLOURS.dark : MAP_COLOURS.light;
+  const paint = (id: string, prop: string, value: string) => {
+    if (!map.getLayer(id)) return;
+    try {
+      // property names vary by layer type; Mapbox's types want literals
+      (map as unknown as {
+        setPaintProperty: (layer: string, prop: string, value: string) => void;
+      }).setPaintProperty(id, prop, value);
+    } catch {
+      // a renamed layer or property: keep Mapbox's colour
+    }
+  };
+  paint("land", "background-color", c.land);
+  paint("landuse", "fill-color", c.park);
+  paint("national-park", "fill-color", c.park);
+  paint("water", "fill-color", c.water);
+  paint("waterway", "line-color", c.water);
+  paint("building", "fill-color", c.building);
+  paint("road-simple", "line-color", c.road);
+  for (const layer of map.getStyle()?.layers ?? []) {
+    if (HIDDEN_LAYERS.includes(layer.id)) {
+      map.setLayoutProperty(layer.id, "visibility", "none");
+    } else if (layer.type === "symbol" && layer.id.endsWith("-label")) {
+      paint(layer.id, "text-color", c.label);
+      paint(layer.id, "text-halo-color", c.halo);
+    }
+  }
+}
+
 function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -51,6 +109,7 @@ export function PartiesMap({
   parties,
   center,
   home = null,
+  showAllSignal = 0,
   token,
   selectedId,
   onSelect,
@@ -64,6 +123,8 @@ export function PartiesMap({
   center: { lat: number; lng: number };
   /** the viewer's own location: the map opens on their neighbourhood */
   home?: { lat: number; lng: number } | null;
+  /** change this number to zoom out to every party */
+  showAllSignal?: number;
   token: string | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -98,9 +159,10 @@ export function PartiesMap({
     if (!token || !containerRef.current) return;
     mapboxgl.accessToken = token;
 
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: window.matchMedia("(prefers-color-scheme: dark)").matches
+      style: dark
         ? "mapbox://styles/mapbox/dark-v11"
         : "mapbox://styles/mapbox/light-v11",
       center: [center.lng, center.lat],
@@ -108,6 +170,7 @@ export function PartiesMap({
       attributionControl: false,
     });
     mapRef.current = map;
+    map.on("style.load", () => warmUp(map, dark));
 
     const report = () => {
       const b = map.getBounds();
@@ -375,6 +438,27 @@ export function PartiesMap({
       markers.clear();
     };
   }, [parties, center, home, token]);
+
+  // "Show all parties": frame every pin.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!showAllSignal || !map) return;
+    const all = new mapboxgl.LngLatBounds();
+    let n = 0;
+    for (const p of parties) {
+      if (p.latitude == null || p.longitude == null) continue;
+      all.extend([p.longitude, p.latitude]);
+      n++;
+    }
+    if (n === 0) return;
+    map.fitBounds(all, {
+      padding: { top: 96, left: 40, right: 40, bottom: insetRef.current + 32 },
+      maxZoom: 14,
+      duration: reducedMotion() ? 0 : 600,
+    });
+    // only when asked, not when the parties change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAllSignal]);
 
   // Keep the framed area above the sheet as it moves.
   useEffect(() => {

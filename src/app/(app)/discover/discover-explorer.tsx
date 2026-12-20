@@ -6,6 +6,7 @@ import { EventCard, type EventCardData } from "@/components/event-card";
 import { PartiesMap } from "@/components/parties-map";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
 import {
@@ -24,7 +25,7 @@ import {
   pulsingIds,
 } from "@/lib/map-pins";
 import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
-import { CalendarDays, MapPin, Users, X } from "lucide-react";
+import { CalendarDays, MapPin, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import {
   useCallback,
@@ -116,6 +117,8 @@ export function DiscoverExplorer({
   // Desktop: hovering a card lights up its pin, and the other way round.
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
+  // bumped by "Show all parties" to make the map zoom out to every pin
+  const [showAll, setShowAll] = useState(0);
 
   // Time-based pin states use the clock, so work them out after mount
   // (server and browser clocks differ) and refresh every minute.
@@ -279,7 +282,32 @@ export function DiscoverExplorer({
         </section>
       )}
 
-      {count === 0 ? (
+      {count === 0 && bounds && !filtering && parties.length > 0 ? (
+        // The map shows an area with nothing on: invite them to start it.
+        <Card className="p-6 text-center">
+          <Mascot className="mx-auto size-16" />
+          <h2 className="mt-3 font-display text-lg font-extrabold">
+            No parties around here yet
+          </h2>
+          <p className="mx-auto mt-1 max-w-xs text-sm text-soil-800/60">
+            Be the first to host one. A couch, a console and a few snacks is
+            plenty.
+          </p>
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Link href="/create">
+              <Button className="w-full sm:w-auto">
+                <Plus className="size-4" /> Host a party
+              </Button>
+            </Link>
+            <Button
+              variant="ghost"
+              onClick={() => setShowAll((n) => n + 1)}
+            >
+              Show all parties
+            </Button>
+          </div>
+        </Card>
+      ) : count === 0 ? (
         <Card className="p-8 text-center text-soil-800/60">
           <Mascot className="mx-auto size-16" />
           <p className="mt-2 font-semibold">
@@ -322,6 +350,7 @@ export function DiscoverExplorer({
           parties={mapParties}
           center={center}
           home={home}
+          showAllSignal={showAll}
           token={token}
           selectedId={selectedId}
           onSelect={onSelect}
