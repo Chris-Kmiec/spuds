@@ -27,6 +27,7 @@ import {
 import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
 import { CalendarDays, MapPin, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
+import { saveMyLocation } from "./actions";
 import {
   useCallback,
   useEffect,
@@ -62,8 +63,8 @@ type Viewer = { latitude: number | null; longitude: number | null } | null;
 export function DiscoverExplorer({
   parties,
   forYouIds,
-  viewer,
-  center,
+  viewer: savedViewer,
+  center: savedCenter,
   token,
   filtering,
   greeting,
@@ -83,6 +84,32 @@ export function DiscoverExplorer({
   footnote?: React.ReactNode;
 }) {
   const isDesktop = useIsDesktop();
+
+  // No saved location yet: ask the browser once, open the map there, and
+  // remember it (roughly) for next time. If they say no, the launch-city
+  // fallback stays.
+  const hasSaved =
+    savedViewer?.latitude != null && savedViewer?.longitude != null;
+  const [geo, setGeo] = useState<{ latitude: number; longitude: number } | null>(null);
+  useEffect(() => {
+    if (hasSaved || !("geolocation" in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const latitude = Math.round(pos.coords.latitude * 100) / 100;
+        const longitude = Math.round(pos.coords.longitude * 100) / 100;
+        setGeo({ latitude, longitude });
+        void saveMyLocation(latitude, longitude);
+      },
+      () => {},
+      { timeout: 10_000, maximumAge: 10 * 60_000 },
+    );
+  }, [hasSaved]);
+  const viewer: Viewer = hasSaved ? savedViewer : geo ?? savedViewer;
+  const center = useMemo(
+    () => (geo && !hasSaved ? { lat: geo.latitude, lng: geo.longitude } : savedCenter),
+    [geo, hasSaved, savedCenter],
+  );
+
   const areaRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const [areaHeight, setAreaHeight] = useState(0);
@@ -155,13 +182,13 @@ export function DiscoverExplorer({
       live: pinClock !== null && isLive(p, pinClock),
       pulse: pulse.has(p.id),
     }));
-    // origin is derived from viewer/center, which are stable props
+    // origin changes only when the viewer's location arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parties, pinClock]);
+  }, [parties, pinClock, origin.latitude, origin.longitude]);
   const summary = useMemo(
     () => (pinClock === null ? null : nearbySummary(parties, origin, pinClock)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [parties, pinClock],
+    [parties, pinClock, origin.latitude, origin.longitude],
   );
   const visible = useMemo(() => partiesInView(parties, bounds), [parties, bounds]);
   const forYou = useMemo(() => {
