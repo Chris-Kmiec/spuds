@@ -25,12 +25,16 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "people to play with"
     );
-    // Real upcoming parties lead the page, not explainer tiles, and the main
-    // button jumps to them rather than to a sign-up wall.
-    await page.getByRole("link", { name: "See what's on" }).click();
-    await expect(page).toHaveURL(/#parties$/);
-    await expect(page.getByRole("heading", { name: /Coming up/ })).toBeInViewport();
-    await page.getByRole("link", { name: "See them all" }).click();
+    // One big section per value prop, then the main button goes to sign-up.
+    for (const title of [
+      "Find a game night near you",
+      "Know someone before you walk in",
+      "Safe by design",
+      "Make it a weekly thing",
+    ]) {
+      await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
+    }
+    await page.getByRole("link", { name: "Find a game night" }).first().click();
     await expect(page.getByRole("button", { name: /Discord/ })).toBeVisible();
     await expect(page.getByPlaceholder("Email")).toBeVisible();
   });
