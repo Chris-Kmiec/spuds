@@ -58,7 +58,7 @@ export function isTonight(
 }
 
 /**
- * The pill under a pin: "Live", a time today ("8 PM"), "Tmrw", a weekday
+ * The pill under a pin: "Live", a time today ("8 PM"), "Tomorrow", a weekday
  * within the week ("Sat"), else nothing (far-off parties stay quiet).
  */
 export function pinLabel(
@@ -73,7 +73,7 @@ export function pinLabel(
       .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz })
       .replace(":00", "");
   }
-  if (dayIn(start, tz) === dayIn(now + 86_400_000, tz)) return "Tmrw";
+  if (dayIn(start, tz) === dayIn(now + 86_400_000, tz)) return "Tomorrow";
   if (start - now < 7 * 86_400_000)
     return new Date(start).toLocaleDateString("en-US", { weekday: "short", timeZone: tz });
   return null;
@@ -177,7 +177,7 @@ export function mapPill(
   const start = new Date(p.start_time).getTime();
   if (!isLive(p, now) && start - now > 36 * 3600_000) return null;
   const label = pinLabel(p, now);
-  return label && /^(Live|Tmrw|\d)/.test(label) ? label : null;
+  return label && /^(Live|Tomorrow|\d)/.test(label) ? label : null;
 }
 
 export type ScreenPoint = { id: string; x: number; y: number };

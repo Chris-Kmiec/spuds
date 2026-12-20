@@ -14,7 +14,7 @@ export type MapParty = {
   latitude: number | null;
   longitude: number | null;
   event_type: string;
-  /** pill under the pin: "Live", "8 PM", "Tmrw", "Sat" (lib/map-pins) */
+  /** pill under the pin: "Live", "8 PM", "Tomorrow", "Sat" (lib/map-pins) */
   label?: string | null;
   /** going count; shown as a bubble on the pin when above zero */
   going?: number;

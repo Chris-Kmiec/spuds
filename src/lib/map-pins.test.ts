@@ -33,7 +33,7 @@ describe("pin states", () => {
   it("labels by how soon, in the party's timezone", () => {
     expect(pinLabel(party({ id: "a", start_time: h(-1) }), NOW)).toBe("Live");
     expect(pinLabel(party({ id: "a", start_time: h(2) }), NOW)).toBe("8 PM");
-    expect(pinLabel(party({ id: "a", start_time: h(19) }), NOW)).toBe("Tmrw");
+    expect(pinLabel(party({ id: "a", start_time: h(19) }), NOW)).toBe("Tomorrow");
     expect(pinLabel(party({ id: "a", start_time: h(24 * 3) }), NOW)).toBe("Mon");
     expect(pinLabel(party({ id: "a", start_time: h(24 * 10) }), NOW)).toBeNull();
   });
@@ -95,7 +95,7 @@ describe("map pill", () => {
     const { mapPill } = await import("./map-pins");
     expect(mapPill(party({ id: "a", start_time: h(-1) }), NOW)).toBe("Live");
     expect(mapPill(party({ id: "a", start_time: h(2) }), NOW)).toBe("8 PM");
-    expect(mapPill(party({ id: "a", start_time: h(19) }), NOW)).toBe("Tmrw");
+    expect(mapPill(party({ id: "a", start_time: h(19) }), NOW)).toBe("Tomorrow");
     expect(mapPill(party({ id: "a", start_time: h(24 * 3) }), NOW)).toBeNull();
   });
 });
