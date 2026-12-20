@@ -301,7 +301,11 @@ export function DiscoverExplorer({
             </Link>
             <Button
               variant="ghost"
-              onClick={() => setShowAll((n) => n + 1)}
+              onClick={(e) => {
+                // back to the top of the list, which the button sits below
+                e.currentTarget.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
+                setShowAll((n) => n + 1);
+              }}
             >
               Show all parties
             </Button>
