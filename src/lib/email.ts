@@ -61,6 +61,7 @@ export type SpudsEmail =
   | { kind: "waitlist_promoted"; partyTitle: string; when: string; link: string }
   | { kind: "new_rsvp"; guestName: string; partyTitle: string; link: string }
   | { kind: "new_review"; reviewerName: string; link: string }
+  | { kind: "friend_going"; friendName: string; partyTitle: string; when: string; link: string }
   | { kind: "reminder"; partyTitle: string; when: string; where: string; link: string };
 
 function render(e: SpudsEmail, token?: string | null) {
@@ -94,6 +95,17 @@ function render(e: SpudsEmail, token?: string | null) {
           heading: `${esc(e.reviewerName)} left you a review`,
           body: `Reviews build your host rating and help new players decide to show up. Take a look.`,
           ctaLabel: "Read the review",
+          ctaHref: e.link,
+          unsubscribeToken: token,
+        }),
+      };
+    case "friend_going":
+      return {
+        subject: `${e.friendName} is going to ${e.partyTitle}`,
+        html: layout({
+          heading: `${esc(e.friendName)} is going to a party`,
+          body: `Someone you follow just RSVPed to <strong>${esc(e.partyTitle)}</strong>${e.when ? `<br><br><strong>When:</strong> ${esc(e.when)}` : ""}<br><br>Spots can fill up, so grab one if you want to play together again.`,
+          ctaLabel: "See the party",
           ctaHref: e.link,
           unsubscribeToken: token,
         }),

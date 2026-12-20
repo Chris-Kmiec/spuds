@@ -62,6 +62,15 @@ export async function POST(request: Request) {
         link,
       };
       break;
+    case "friend_going":
+      email = {
+        kind: "friend_going",
+        friendName: payload.actor_name ?? "Someone you follow",
+        partyTitle: payload.party_title ?? "a party",
+        when: payload.when ?? "",
+        link,
+      };
+      break;
     default:
       // Follows and anything else stay in-app only — email stays high-signal.
       return NextResponse.json({ skipped: type });

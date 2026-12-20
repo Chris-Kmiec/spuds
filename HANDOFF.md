@@ -154,6 +154,7 @@ applied then. Before relying on a migration, check the live schema.
   (`refresh-demo-parties`, 08:00 UTC) so the feed never ages into the past.
   It only touches the fixed seed UUIDs, never real parties.
 
+- **"Your people are going" alerts:** when someone RSVPs, their followers get a `friend_going` notification ("Dana is going to Smash night"), from `private.notify_followers_going()` (migration 00025). One per person per party; upcoming published parties only; never the host, people already going or waitlisted, or across a block. Email at most once per 20 hours per person.
 - **Analytics:** Vercel Web Analytics (`components/analytics.tsx` in the root layout) records page views and referrers, without cookies. Query strings are stripped before sending. It only collects once Analytics is enabled for the project in the Vercel dashboard. Custom events (`track()`) need Vercel Pro.
 
 **Candidate next features (no keys needed):**
