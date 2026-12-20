@@ -146,7 +146,8 @@ jobs, storage buckets, realtime). They match, with two notes:
 
 - `host_party_views` was callable by logged-out users on a from-scratch
   build. Production had been fixed by hand ("00016b" in its migration
-  history, never committed). **Migration 00027** puts that fix in the repo.
+  history, never committed). **Migration 00028** puts that fix in the repo
+  (00027 is the Detroit demo move, on its own branch).
   It is a no-op on production and has **not** been applied there yet.
 - Four functions on production have their inline comments stripped
   (`create_next_parties`, `enforce_join_mode`, `notify_on_rsvp`,

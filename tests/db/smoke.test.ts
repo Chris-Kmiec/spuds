@@ -24,9 +24,9 @@ describe("the test database", () => {
     const { data: parties, error } = await anonClient()
       .from("events")
       .select("title, status")
-      .eq("id", "e0000000-0000-0000-0000-000000000002");
+      .eq("id", "e0000000-0000-0000-0000-000000000001");
     expect(error).toBeNull();
-    expect(parties).toEqual([{ title: "Mario Kart & Deep Dish Night", status: "published" }]);
+    expect(parties).toEqual([{ title: "Smash Ultimate Weekly #42", status: "published" }]);
   });
 
   it("has every table the latest migrations add", async () => {

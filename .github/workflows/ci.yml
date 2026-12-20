@@ -90,7 +90,11 @@ jobs:
           curl -fsS http://127.0.0.1:3100/events/e0000000-0000-0000-0000-000000000001 > party.html
           grep -q "Smash Ultimate Weekly #42" party.html || { echo "Seeded party page didn't render"; tail -50 app.log; exit 1; }
           # Logged out: the street address must not be anywhere in the page.
-          if grep -q "2410 W Fullerton" party.html; then echo "Street address shown to a logged-out visitor"; exit 1; fi
+          # Read it from the database so this keeps working when the seed changes.
+          ADDRESS=$(psql "postgresql://postgres:postgres@127.0.0.1:44322/postgres" -At \
+            -c "select address from event_locations where event_id = 'e0000000-0000-0000-0000-000000000001'")
+          [ -n "$ADDRESS" ] || { echo "The seeded party has no private address to check"; exit 1; }
+          if grep -qF "$ADDRESS" party.html; then echo "Street address shown to a logged-out visitor"; exit 1; fi
           echo "Party page rendered from the test database, street address hidden."
 
       - name: Supabase logs on failure
