@@ -70,3 +70,30 @@ The app follows the device's light/dark setting. `globals.css` swaps the values 
 - Pages are sections divided by a rule and spacing (see `Section` on the party page), not stacks of cards. Cards are for things you tap: a party, a clan, a list of rows.
 - Party page on wide screens (lg+): details on the left, a sticky booking box with the RSVP panel on the right.
 - Loading: routes have `loading.tsx` with `Skeleton` placeholders shaped like the page.
+
+## Cards
+
+Party cards sit side by side in rails and grids, so every card is the same
+height. The rule: **fixed slots, not content-sized rows.** Each slot takes the
+same space on every card whether it's full, short or empty, so cards line up by
+construction, not by measuring (`components/event-card.tsx` is the reference).
+
+| Slot | Rule |
+| --- | --- |
+| Cover | Fixed height (`h-36`). Overlay badges in one row; the type badge never shrinks, the repeat badge truncates. |
+| Title | Clamped to 2 lines and always 2 lines tall (`line-clamp-2 min-h-11`), so a short title leaves space rather than pulling everything up. |
+| Games | One row (`h-6`, `overflow-hidden`): at most 2 chips, then `+N`. The main game keeps its full name up to 60% of the row; the second chip gives way first. Long names truncate with an ellipsis inside the chip (full name in `title`); `+N` never shrinks. |
+| Date, location | One line each (`h-5`), truncated. Distance stays visible; the place name gives way. |
+| Optional lines (clan) | Reserve their line on every card, empty when absent (`aria-hidden`). Placed last in the metadata block, just above the footer, so the gap reads as breathing room, not a hole. |
+| Footer | Host and going count, pinned to the bottom (`mt-auto`). Host name truncates; rating and count never do. |
+
+- **Stretch as a backstop.** Link `h-full` → `Card flex h-full flex-col` → body
+  `flex-1 flex-col`. Grid and flex rows stretch items by default, so if a slot is
+  ever added without a reserved height the footer still lines up.
+- **No new optional rows.** A new piece of information goes into an existing
+  slot or gets its own reserved slot here. Anything that only some cards show
+  must not change a card's height.
+- **Why reserve the clan line instead of folding it in:** the cover's bottom
+  belongs to the generated headline and its top row to type and repeat, and the
+  footer's host name is a safety signal we don't want to crowd. A reserved
+  line keeps the clan, the host and the full "clan party" label readable.

@@ -47,65 +47,65 @@ export function EventCard({
 
   const spotsLeft = event.capacity - event.going;
 
+  // Fixed slots (DESIGN.md > Cards): every slot takes the same space on every
+  // card, so cards side by side line up without measuring anything.
   return (
     <Link
       href={`/events/${event.id}`}
-      className={cn("block", layout === "rail" && "w-72 shrink-0")}
+      className={cn("block h-full", layout === "rail" && "w-72 shrink-0")}
     >
-      <Card className="overflow-hidden transition-transform hover:-translate-y-0.5">
-        <div className="relative h-36 w-full bg-cream-200">
+      <Card className="flex h-full flex-col overflow-hidden transition-transform hover:-translate-y-0.5">
+        <div className="relative h-36 w-full shrink-0 bg-cream-200">
           <PartyCover party={event} sizes="(max-width: 640px) 100vw, 320px" />
-          <div className="absolute left-3 top-3 flex gap-2">
-            <Badge className="bg-surface/90 text-soil-800/70 backdrop-blur">
+          <div className="absolute inset-x-3 top-3 flex gap-2">
+            <Badge className="shrink-0 bg-surface/90 text-soil-800/70 backdrop-blur">
               {EVENT_TYPE_LABELS[event.event_type]}
             </Badge>
             {event.series?.active && (
-              <Badge className="bg-surface/90 text-soil-800/70 backdrop-blur">
-                {REPEAT_BADGE[event.series.frequency]}
+              <Badge className="min-w-0 bg-surface/90 text-soil-800/70 backdrop-blur">
+                <span className="truncate">
+                  {REPEAT_BADGE[event.series.frequency]}
+                </span>
               </Badge>
             )}
           </div>
         </div>
 
-        <div className="space-y-2.5 p-4">
-          <h3 className="line-clamp-2 font-display text-base font-extrabold leading-snug">
+        <div className="flex flex-1 flex-col gap-2.5 p-4">
+          {/* Title: always two lines tall, clamped at two. */}
+          <h3 className="line-clamp-2 min-h-11 font-display text-base font-extrabold leading-snug">
             {event.title}
           </h3>
 
-          {event.clan && (
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-soil-800/70">
-              {event.clan.image_url ? (
-                <img
-                  src={event.clan.image_url}
-                  alt=""
-                  className="size-5 shrink-0 rounded-md object-cover"
-                />
-              ) : (
-                <Shield className="size-4 shrink-0 text-soil-800/40" />
-              )}
-              <span className="truncate">{event.clan.name}</span>
-              <span className="shrink-0 font-normal text-soil-800/50">
-                · clan party
-              </span>
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-1.5">
-            {event.games.slice(0, 2).map((g) => (
-              <Badge key={g}>{g}</Badge>
+          {/* Games: one row, two chips at most, the rest as "+N". */}
+          <div className="flex h-6 min-w-0 gap-1.5 overflow-hidden">
+            {/* The main game keeps its full name (up to 60%); the second gives way. */}
+            {event.games.slice(0, 2).map((g, i) => (
+              <Badge
+                key={g}
+                className={i === 0 ? "max-w-[60%] shrink-0" : "min-w-0"}
+                title={g}
+              >
+                <span className="truncate">{g}</span>
+              </Badge>
             ))}
             {event.games.length > 2 && (
-              <Badge>+{event.games.length - 2}</Badge>
+              <Badge className="shrink-0">
+                +{event.games.length - 2}
+                <span className="sr-only"> more games</span>
+              </Badge>
             )}
           </div>
 
           <div className="space-y-1 text-sm text-soil-800/70">
-            <div className="flex items-center gap-1.5">
+            <div className="flex h-5 min-w-0 items-center gap-1.5">
               <CalendarDays className="size-4 shrink-0 text-soil-800/40" />
-              {formatEventDate(event.start_time, event.timezone)} ·{" "}
-              {formatEventTime(event.start_time, event.timezone)}
+              <span className="truncate">
+                {formatEventDate(event.start_time, event.timezone)} ·{" "}
+                {formatEventTime(event.start_time, event.timezone)}
+              </span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex h-5 min-w-0 items-center gap-1.5">
               <MapPin className="size-4 shrink-0 text-soil-800/40" />
               <span className="truncate">
                 {event.location_name ?? "Location TBA"}
@@ -116,10 +116,36 @@ export function EventCard({
                 </span>
               )}
             </div>
+            {/* Clan: its line is reserved on every card, empty when there's no clan. */}
+            <div
+              className="flex h-5 min-w-0 items-center gap-1.5"
+              aria-hidden={event.clan ? undefined : true}
+            >
+              {event.clan && (
+                <>
+                  {event.clan.image_url ? (
+                    <img
+                      src={event.clan.image_url}
+                      alt=""
+                      className="size-4 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <Shield className="size-4 shrink-0 text-soil-800/40" />
+                  )}
+                  <span className="truncate font-semibold">
+                    {event.clan.name}
+                  </span>
+                  <span className="shrink-0 text-soil-800/50">
+                    · clan party
+                  </span>
+                </>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-soil-800/5 pt-2.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-soil-800/70">
+          {/* Footer: pinned to the bottom so stretched cards keep it aligned. */}
+          <div className="mt-auto flex items-center justify-between gap-3 border-t border-soil-800/5 pt-2.5">
+            <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-soil-800/70">
               <Avatar
                 src={event.host.avatar_url}
                 name={event.host.display_name ?? event.host.username}
@@ -129,7 +155,7 @@ export function EventCard({
                 {event.host.display_name ?? event.host.username}
               </span>
               {event.hostRating != null && event.hostRating > 0 && (
-                <span className="flex items-center gap-0.5 text-amber-500">
+                <span className="flex shrink-0 items-center gap-0.5 text-amber-500">
                   <Star className="size-3.5 fill-amber-400 text-amber-400" />
                   {Number(event.hostRating).toFixed(1)}
                 </span>
@@ -137,7 +163,7 @@ export function EventCard({
             </div>
             <div
               className={cn(
-                "flex items-center gap-1 text-xs font-bold",
+                "flex shrink-0 items-center gap-1 text-xs font-bold",
                 spotsLeft <= 2 ? "text-soil-800" : "text-sprout-600"
               )}
             >
