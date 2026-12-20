@@ -127,3 +127,24 @@ describe("grouping overlapping pins", () => {
     expect(groupOverlapping(pts, 44, new Set(["sel"]))).toEqual([["a", "b"], ["sel"]]);
   });
 });
+
+describe("neighbourhood framing", () => {
+  const me = { latitude: 41.88, longitude: -87.63 };
+  it("frames parties within 3 miles, nearest first", async () => {
+    const { neighbourhoodIds } = await import("./map-pins");
+    const ps = [
+      { id: "far", latitude: 42.1, longitude: -87.63 },
+      { id: "near", latitude: 41.885, longitude: -87.63 },
+      { id: "mid", latitude: 41.91, longitude: -87.63 },
+    ];
+    expect(neighbourhoodIds(ps, me)).toEqual(["near", "mid"]);
+  });
+  it("falls back to the single nearest party", async () => {
+    const { neighbourhoodIds } = await import("./map-pins");
+    const ps = [
+      { id: "far", latitude: 42.3, longitude: -87.63 },
+      { id: "less far", latitude: 42.1, longitude: -87.63 },
+    ];
+    expect(neighbourhoodIds(ps, me)).toEqual(["less far"]);
+  });
+});

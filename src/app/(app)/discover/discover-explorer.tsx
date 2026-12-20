@@ -127,6 +127,13 @@ export function DiscoverExplorer({
   }, []);
   // Bucket to 5 minutes so the map isn't rebuilt every tick.
   const pinClock = now === null ? null : Math.floor(now / 300_000) * 300_000;
+  const home = useMemo(
+    () =>
+      viewer?.latitude != null && viewer.longitude != null
+        ? { lat: viewer.latitude, lng: viewer.longitude }
+        : null,
+    [viewer?.latitude, viewer?.longitude],
+  );
   const origin = viewer?.latitude != null ? viewer : { latitude: center.lat, longitude: center.lng };
 
   const mapParties = useMemo(() => {
@@ -314,6 +321,7 @@ export function DiscoverExplorer({
         <PartiesMap
           parties={mapParties}
           center={center}
+          home={home}
           token={token}
           selectedId={selectedId}
           onSelect={onSelect}

@@ -2,7 +2,7 @@
 
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { Bounds } from "@/lib/discover-sheet";
-import { groupOverlapping } from "@/lib/map-pins";
+import { groupOverlapping, neighbourhoodIds } from "@/lib/map-pins";
 import { partyIconSvg } from "@/lib/party-icons";
 import { cn } from "@/lib/utils";
 import mapboxgl from "mapbox-gl";
@@ -50,6 +50,7 @@ function pinAriaLabel(p: MapParty) {
 export function PartiesMap({
   parties,
   center,
+  home = null,
   token,
   selectedId,
   onSelect,
@@ -61,6 +62,8 @@ export function PartiesMap({
 }: {
   parties: MapParty[];
   center: { lat: number; lng: number };
+  /** the viewer's own location: the map opens on their neighbourhood */
+  home?: { lat: number; lng: number } | null;
   token: string | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -134,7 +137,7 @@ export function PartiesMap({
     // First visit this session: pins drop in nearest-first and the camera
     // eases to frame them. Afterwards (and with reduced motion) no fuss.
     const intro =
-      !reducedMotion() && !sessionStorage.getItem(INTRO_KEY) && located.length > 1;
+      !reducedMotion() && !sessionStorage.getItem(INTRO_KEY) && located.length > 0;
     const animatePins = !reducedMotion();
     const byDistance = located
       .map((p) => ({
@@ -304,15 +307,39 @@ export function PartiesMap({
     map.on("resize", recluster);
     map.once("load", recluster);
 
+    // Open on the viewer's neighbourhood (them + parties within ~3 miles,
+    // or the nearest one) rather than the whole city, so what's close sits
+    // apart instead of folding into one big group. A small dot marks them.
+    if (home) {
+      const near = new Set(
+        neighbourhoodIds(located, { latitude: home.lat, longitude: home.lng })
+      );
+      const frame = new mapboxgl.LngLatBounds();
+      frame.extend([home.lng, home.lat]);
+      located
+        .filter((p) => near.has(p.id))
+        .forEach((p) => frame.extend([p.longitude!, p.latitude!]));
+      bounds.setNorthEast(frame.getNorthEast());
+      bounds.setSouthWest(frame.getSouthWest());
+
+      const me = document.createElement("span");
+      me.className = "spuds-me";
+      me.setAttribute("role", "img");
+      me.setAttribute("aria-label", "You are here (roughly)");
+      new mapboxgl.Marker({ element: me }).setLngLat([home.lng, home.lat]).addTo(map);
+    }
+
     // top leaves room for the "near you tonight" chip
     const padding = { top: 96, left: 40, right: 40, bottom: insetRef.current + 32 };
-    if (located.length === 1) {
+    // framing several points (or the viewer plus a party)
+    const canFit = home ? located.length > 0 : located.length > 1;
+    if (!canFit && located.length === 1) {
       map.jumpTo({
         center: [located[0].longitude!, located[0].latitude!],
         zoom: 13,
         padding: { top: 0, left: 0, right: 0, bottom: insetRef.current },
       });
-    } else if (intro) {
+    } else if (canFit && intro) {
       // Start a little wide, then glide in once the map has drawn.
       map.jumpTo({ zoom: 10 });
       map.once("load", () => {
@@ -324,7 +351,7 @@ export function PartiesMap({
           easing: (t) => 1 - (1 - t) ** 3,
         });
       });
-    } else if (located.length > 1) {
+    } else if (canFit) {
       map.fitBounds(bounds, { padding, maxZoom: 14, duration: 0 });
     }
 
@@ -347,7 +374,7 @@ export function PartiesMap({
       mapRef.current = null;
       markers.clear();
     };
-  }, [parties, center, token]);
+  }, [parties, center, home, token]);
 
   // Keep the framed area above the sheet as it moves.
   useEffect(() => {

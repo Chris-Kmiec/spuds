@@ -212,3 +212,27 @@ export function groupOverlapping(
   }
   return groups;
 }
+
+/**
+ * What the map opens on when we know where the viewer is: their
+ * neighbourhood, not the whole city. Returns the parties to frame with
+ * them: everything within `radiusMiles` (nearest first, at most `max`),
+ * or just the nearest party when none are that close. Pins further out
+ * are still on the map, a pan or a group tap away.
+ */
+export function neighbourhoodIds(
+  parties: Pick<PinParty, "id" | "latitude" | "longitude">[],
+  origin: { latitude: number; longitude: number },
+  radiusMiles = 3,
+  max = 6
+): string[] {
+  const ranked = parties
+    .filter((p) => p.latitude != null && p.longitude != null)
+    .map((p) => ({
+      id: p.id,
+      d: distanceMiles(origin.latitude, origin.longitude, p.latitude!, p.longitude!),
+    }))
+    .sort((a, b) => a.d - b.d);
+  const close = ranked.filter((x) => x.d <= radiusMiles).slice(0, max);
+  return (close.length ? close : ranked.slice(0, 1)).map((x) => x.id);
+}
