@@ -74,7 +74,7 @@ export async function GET(request: Request) {
 
     const done = new Set((alreadySent ?? []).map((r) => r.user_id));
     const when = new Date(party.start_time).toLocaleString("en-US", {
-      timeZone: party.timezone || "America/Chicago",
+      timeZone: party.timezone || "America/Detroit",
       weekday: "short",
       month: "short",
       day: "numeric",

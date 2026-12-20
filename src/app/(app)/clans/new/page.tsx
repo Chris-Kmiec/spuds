@@ -45,7 +45,7 @@ export default function NewCommunityPage() {
       <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Clan name — e.g. “Windy City Smash”"
+        placeholder="Clan name — e.g. “Motor City Smash”"
         maxLength={60}
       />
       <Textarea

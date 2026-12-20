@@ -65,7 +65,7 @@ Open [http://localhost:3000](http://localhost:3000), sign up (or log in as a dem
 ```
 supabase/
   migrations/00001_schema.sql   # tables, triggers, RLS policies, host_stats view
-  seed.sql                      # realistic Chicago gaming scene demo data
+  seed.sql                      # realistic metro Detroit gaming scene demo data
 src/
   middleware.ts                 # session refresh + private-route gate
   lib/supabase/                 # browser/server Supabase clients

@@ -135,8 +135,8 @@ export default async function DiscoverPage({
     ? { latitude: profile.latitude, longitude: profile.longitude }
     : null;
   const mapCenter = {
-    lat: profile?.latitude ?? 41.8781, // Chicago fallback
-    lng: profile?.longitude ?? -87.6298,
+    lat: profile?.latitude ?? 42.3314, // Detroit fallback (launch city)
+    lng: profile?.longitude ?? -83.0458,
   };
   const firstName = profile?.display_name?.split(" ")[0] ?? profile?.username;
 

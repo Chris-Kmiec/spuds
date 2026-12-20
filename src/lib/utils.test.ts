@@ -61,8 +61,8 @@ describe("party timezones", () => {
     expect(timeZoneLabel(winter, "America/Chicago")).toBe("CST");
   });
 
-  it("defaults to Chicago when a party has no timezone", () => {
-    const iso = zonedToUtcIso("2026-08-01", "18:00", "America/Chicago");
+  it("defaults to Detroit when a party has no timezone", () => {
+    const iso = zonedToUtcIso("2026-08-01", "18:00", "America/Detroit");
     expect(formatEventTime(iso)).toBe("6:00 PM");
   });
 

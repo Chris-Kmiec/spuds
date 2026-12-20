@@ -360,7 +360,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
             <Input
               value={locationName}
               onChange={(e) => setLocationName(e.target.value)}
-              placeholder="Logan Arcade, or My place"
+              placeholder="Pixel Arcade Bar, or My place"
             />
           </Field>
           <div className="space-y-1.5">
@@ -371,7 +371,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               <Input
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="2410 W Fullerton Ave, Chicago"
+                placeholder="123 Woodward Ave, Detroit"
               />
             </Field>
             <AddressPreview

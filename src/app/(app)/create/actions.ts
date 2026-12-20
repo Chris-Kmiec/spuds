@@ -58,7 +58,7 @@ export async function createEvent(input: NewEventInput) {
       platforms: input.platforms,
       start_time: input.start_time,
       end_time: input.end_time,
-      timezone: input.timezone || "America/Chicago",
+      timezone: input.timezone || "America/Detroit",
       location_name: input.location_name.trim() || null,
       address: input.address.trim() || null,
       capacity: Math.max(2, Math.min(200, input.capacity)),

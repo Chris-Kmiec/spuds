@@ -219,7 +219,7 @@ export function OnboardingWizard({
               <Input
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="Neighborhood or city (e.g. Logan Square, Chicago)"
+                placeholder="Neighborhood or city (e.g. Corktown, Detroit)"
               />
               <Button
                 type="button"

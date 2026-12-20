@@ -44,14 +44,14 @@ update public.profiles p set
   onboarded = true,
   location = v.location, latitude = v.lat, longitude = v.lng, bio = v.bio
 from (values
-  ('potato_petey', 'Logan Square, Chicago', 41.9230, -87.7099, 'Smash TO and couch-multiplayer evangelist. If there''s a CRT and a GameCube, I''m there.'),
-  ('mario_maria',  'Wicker Park, Chicago',  41.9088, -87.6796, 'Mario Kart shortcut scientist. Blue shells are a personality trait.'),
-  ('retro_rachel', 'Pilsen, Chicago',       41.8570, -87.6455, 'Collecting SNES carts since before it was cool. I run the retro club.'),
-  ('lan_larry',    'West Loop, Chicago',    41.8827, -87.6482, 'LAN party organizer. Yes, I''ll bring the switch. The network switch.'),
-  ('cozy_cass',    'Andersonville, Chicago',41.9773, -87.6687, 'Stardew farmer, Animal Crossing decorator, professional vibe curator.'),
-  ('fps_frank',    'Lincoln Park, Chicago', 41.9214, -87.6513, 'Tac-shooter grinder trying to touch grass via LAN parties.'),
-  ('indie_izzy',   'Hyde Park, Chicago',    41.7943, -87.5907, 'Indie game sommelier. Ask me for a rec and lose your weekend.'),
-  ('dpad_dana',    'Uptown, Chicago',       41.9665, -87.6533, 'Fighting game newbie turned lab monster. Learning one combo at a time.')
+  ('potato_petey', 'Corktown, Detroit', 42.3290, -83.0670, 'Smash TO and couch-multiplayer evangelist. If there''s a CRT and a GameCube, I''m there.'),
+  ('mario_maria',  'Ferndale',  42.4606, -83.1346, 'Mario Kart shortcut scientist. Blue shells are a personality trait.'),
+  ('retro_rachel', 'Hamtramck',       42.3928, -83.0496, 'Collecting SNES carts since before it was cool. I run the retro club.'),
+  ('lan_larry',    'Dearborn',    42.3223, -83.1763, 'LAN party organizer. Yes, I''ll bring the switch. The network switch.'),
+  ('cozy_cass',    'Royal Oak',42.4895, -83.1446, 'Stardew farmer, Animal Crossing decorator, professional vibe curator.'),
+  ('fps_frank',    'Midtown, Detroit', 42.3500, -83.0640, 'Tac-shooter grinder trying to touch grass via LAN parties.'),
+  ('indie_izzy',   'Ann Arbor',    42.2808, -83.7430, 'Indie game sommelier. Ask me for a rec and lose your weekend.'),
+  ('dpad_dana',    'Eastern Market, Detroit',       42.3470, -83.0410, 'Fighting game newbie turned lab monster. Learning one combo at a time.')
 ) as v (username, location, lat, lng, bio)
 where p.username = v.username;
 
@@ -75,37 +75,37 @@ insert into public.communities (id, creator_id, name, slug, description, image_u
 values
   ('c0000000-0000-0000-0000-000000000001',
    (select id from public.profiles where username = 'potato_petey'),
-   'Windy City Smash', 'windy-city-smash',
-   'Chicago''s friendliest Smash Ultimate scene. Weekly locals, monthly bracket nights, zero elitism. New players get a free bye into our hearts.',
+   'Motor City Smash', 'motor-city-smash',
+   'Detroit''s friendliest Smash Ultimate scene. Weekly locals, monthly bracket nights, zero elitism. New players get a free bye into our hearts.',
    'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80',
-   array['Super Smash Bros. Ultimate','Super Smash Bros. Melee'], 'Logan Square, Chicago'),
+   array['Super Smash Bros. Ultimate','Super Smash Bros. Melee'], 'Corktown, Detroit'),
   ('c0000000-0000-0000-0000-000000000002',
    (select id from public.profiles where username = 'retro_rachel'),
-   'Chicago Retro Gamers', 'chicago-retro-gamers',
+   'Detroit Retro Gamers', 'detroit-retro-gamers',
    'CRTs, cartridges, and couch co-op. We meet monthly to play the classics on original hardware. Bring a cart to swap!',
    'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80',
-   array['Super Mario World','Street Fighter II','GoldenEye 007'], 'Pilsen, Chicago'),
+   array['Super Mario World','Street Fighter II','GoldenEye 007'], 'Hamtramck'),
   ('c0000000-0000-0000-0000-000000000003',
    (select id from public.profiles where username = 'lan_larry'),
-   'Lakeview LAN Club', 'lakeview-lan-club',
+   'Dearborn LAN Club', 'dearborn-lan-club',
    'Bring-your-own-PC LAN parties, the way the internet intended. Gigabit switch provided. Pizza mandatory.',
    'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&q=80',
-   array['Rocket League','Valorant','Counter-Strike 2'], 'West Loop, Chicago'),
+   array['Rocket League','Valorant','Counter-Strike 2'], 'Dearborn'),
   ('c0000000-0000-0000-0000-000000000004',
    (select id from public.profiles where username = 'cozy_cass'),
-   'Cozy Gamers CHI', 'cozy-gamers-chi',
+   'Cozy Gamers Detroit', 'cozy-gamers-detroit',
    'Low-stakes, high-comfort gaming hangs. Farming sims, puzzle games, and hot chocolate. Introverts welcome — parallel play encouraged.',
    'https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=1200&q=80',
-   array['Stardew Valley','Animal Crossing: New Horizons','Balatro'], 'Andersonville, Chicago');
+   array['Stardew Valley','Animal Crossing: New Horizons','Balatro'], 'Royal Oak');
 
 -- extra members (creators were auto-added as owners by trigger)
 insert into public.community_members (community_id, user_id, role)
 select c.id, p.id, 'member'
 from (values
-  ('windy-city-smash', 'dpad_dana'), ('windy-city-smash', 'mario_maria'), ('windy-city-smash', 'frank@x'),
-  ('chicago-retro-gamers', 'potato_petey'), ('chicago-retro-gamers', 'indie_izzy'),
-  ('lakeview-lan-club', 'fps_frank'), ('lakeview-lan-club', 'dpad_dana'),
-  ('cozy-gamers-chi', 'indie_izzy'), ('cozy-gamers-chi', 'mario_maria')
+  ('motor-city-smash', 'dpad_dana'), ('motor-city-smash', 'mario_maria'), ('motor-city-smash', 'frank@x'),
+  ('detroit-retro-gamers', 'potato_petey'), ('detroit-retro-gamers', 'indie_izzy'),
+  ('dearborn-lan-club', 'fps_frank'), ('dearborn-lan-club', 'dpad_dana'),
+  ('cozy-gamers-detroit', 'indie_izzy'), ('cozy-gamers-detroit', 'mario_maria')
 ) as v (slug, username)
 join public.communities c on c.slug = v.slug
 join public.profiles p on p.username = case when v.username = 'frank@x' then 'fps_frank' else v.username end;
@@ -124,20 +124,20 @@ values
    'Our flagship weekly! Four setups, friendlies from 6, bracket at 7:30. Loser''s bracket runs full — everyone gets at least 4 games. First-timers: come at 6 and we''ll pair you with a mentor for warmups.',
    'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80',
    'gaming_party', array['Super Smash Bros. Ultimate'], array['Switch'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '2 days 18 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '2 days 22 hours') AT TIME ZONE 'America/Chicago',
-   'Logan Arcade', '2410 W Fullerton Ave, Chicago, IL', 41.9247, -87.6889,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '2 days 18 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '2 days 22 hours') AT TIME ZONE 'America/Detroit',
+   'Pixel Arcade Bar', 'Michigan Ave, Detroit, MI', 42.3317, -83.0700,
    32, 5.00, 'all', '4 full setups provided. Bring your own GameCube controller if you have one.',
    'Standard ruleset, 3 stock, 7 minutes. Be cool to new players.', true, 'published'),
 
   ('e0000000-0000-0000-0000-000000000002',
    (select id from public.profiles where username = 'mario_maria'),
    null,
-   'Mario Kart & Deep Dish Night',
+   'Mario Kart & Detroit-Style Pizza Night',
    'Eight racers, one projector, unlimited pizza. We run a full 48-track gauntlet with rotating seats — winner stays on. Expect yelling. Friendly yelling.',
    'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1200&q=80',
    'gaming_party', array['Mario Kart 8 Deluxe'], array['Switch'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '4 days 19 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '4 days 23 hours') AT TIME ZONE 'America/Chicago',
-   'Maria''s place', 'Wicker Park, Chicago, IL (address shared after RSVP)', 41.9088, -87.6796,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '4 days 19 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '4 days 23 hours') AT TIME ZONE 'America/Detroit',
+   'Maria''s place', 'W 9 Mile Rd, Ferndale, MI', 42.4597, -83.1340,
    8, 0, 'all', 'Everything provided — controllers, pizza, and a couch with lumbar support.',
    'House rules: no items off, ever. 150cc. Blue shell grudges expire at midnight.', true, 'published'),
 
@@ -148,8 +148,8 @@ values
    'Original hardware, CRT glow, and a stack of carts: Super Mario World, Street Fighter II, F-Zero, Chrono Trigger on the side setup. Cart swap table — bring your doubles!',
    'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80',
    'gaming_party', array['Super Mario World','Street Fighter II','F-Zero'], array['SNES'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '6 days 14 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '6 days 18 hours') AT TIME ZONE 'America/Chicago',
-   'Pilsen Community Books (back room)', '1102 W 18th St, Chicago, IL', 41.8579, -87.6549,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '6 days 14 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '6 days 18 hours') AT TIME ZONE 'America/Detroit',
+   'Hamtramck Book Exchange (back room)', 'Joseph Campau Ave, Hamtramck, MI', 42.3955, -83.0560,
    16, 0, 'all', 'Two CRT setups + one modded console on the big screen. Carts provided, swaps welcome.',
    null, false, 'published'),
 
@@ -160,8 +160,8 @@ values
    'BYOPC LAN in a real venue with real bandwidth. Rocket League 3s round-robin in the afternoon, Valorant 10-mans at night. Gigabit switch, power strips, and cold brew provided.',
    'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&q=80',
    'gaming_party', array['Rocket League','Valorant'], array['PC'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '9 days 12 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '9 days 22 hours') AT TIME ZONE 'America/Chicago',
-   'Ignite Gaming Lounge', '3341 N Elston Ave, Chicago, IL', 41.9420, -87.7040,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '9 days 12 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '9 days 22 hours') AT TIME ZONE 'America/Detroit',
+   'Level Up Gaming Lounge', 'Michigan Ave, Dearborn, MI', 42.3220, -83.1760,
    16, 15.00, 'intermediate', 'Bring your PC/laptop + peripherals + ethernet cable. Monitors available to rent for $5.',
    'No smurfing. Comms stay friendly. We play for the story, not the rank.', true, 'published'),
 
@@ -169,11 +169,11 @@ values
    (select id from public.profiles where username = 'cozy_cass'),
    'c0000000-0000-0000-0000-000000000004',
    'Cozy Café Hangout: Stardew & Switch',
-   'Bring your Switch or Steam Deck to the quiet back room of Kopi Café. We co-op Stardew, visit each other''s islands, and compare Balatro runs. Zero pressure to socialize — parallel play is the point.',
+   'Bring your Switch or Steam Deck to the quiet back room of Brew & Board Café. We co-op Stardew, visit each other''s islands, and compare Balatro runs. Zero pressure to socialize — parallel play is the point.',
    'https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=1200&q=80',
    'gaming_party', array['Stardew Valley','Animal Crossing: New Horizons','Balatro'], array['Switch','Steam Deck'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '3 days 18 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '3 days 21 hours') AT TIME ZONE 'America/Chicago',
-   'Kopi Café', '5317 N Clark St, Chicago, IL', 41.9790, -87.6684,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '3 days 18 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '3 days 21 hours') AT TIME ZONE 'America/Detroit',
+   'Brew & Board Café', 'S Washington Ave, Royal Oak, MI', 42.4880, -83.1440,
    12, 0, 'all', 'Bring your own handheld. Café asks we each order something.',
    null, false, 'published'),
 
@@ -184,8 +184,8 @@ values
    'Never played a fighting game offline? This is your night. We cover movement, spacing, and your first real combo in SF6 and Smash. Mentors at every setup. The only bad question is a Smash Ball question.',
    'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=1200&q=80',
    'gaming_party', array['Street Fighter 6','Super Smash Bros. Ultimate'], array['PS5','Switch'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '5 days 18 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '5 days 21 hours') AT TIME ZONE 'America/Chicago',
-   'Logan Arcade', '2410 W Fullerton Ave, Chicago, IL', 41.9247, -87.6889,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '5 days 18 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '5 days 21 hours') AT TIME ZONE 'America/Detroit',
+   'Pixel Arcade Bar', 'Michigan Ave, Detroit, MI', 42.3317, -83.0700,
    12, 0, 'beginner', 'All setups and controllers provided, including leverless if you want to try one.',
    'Beginner-only bracket at the end — mentors spectate, no sharks.', false, 'published'),
 
@@ -196,8 +196,8 @@ values
    'Two boards, four hours, at least one alliance betrayal. We rotate all attendees through so nobody sits long. Minigame practice lobby on the second TV.',
    'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=1200&q=80',
    'gaming_party', array['Mario Party Superstars'], array['Switch'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '11 days 19 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '11 days 23 hours') AT TIME ZONE 'America/Chicago',
-   'The Guild Games Café', '2418 N Milwaukee Ave, Chicago, IL', 41.9268, -87.7010,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '11 days 19 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '11 days 23 hours') AT TIME ZONE 'America/Detroit',
+   'Meeple House Games Café', 'Woodward Ave, Detroit, MI', 42.3550, -83.0650,
    12, 0, 'all', 'Provided. Just bring the capacity for forgiveness.',
    null, false, 'published'),
 
@@ -208,8 +208,8 @@ values
    'Casual ladder night — rotate partners every 3 matches so you meet everyone. Great warmup for the big LAN. All ranks welcome, we seed fairly.',
    'https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?w=1200&q=80',
    'gaming_party', array['Rocket League'], array['PC'],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '1 day 19 hours') AT TIME ZONE 'America/Chicago', (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '1 day 22 hours') AT TIME ZONE 'America/Chicago',
-   'Ignite Gaming Lounge', '3341 N Elston Ave, Chicago, IL', 41.9420, -87.7040,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '1 day 19 hours') AT TIME ZONE 'America/Detroit', (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '1 day 22 hours') AT TIME ZONE 'America/Detroit',
+   'Level Up Gaming Lounge', 'Michigan Ave, Dearborn, MI', 42.3220, -83.1760,
    12, 10.00, 'all', 'Lounge PCs included in price.',
    null, false, 'published'),
 
@@ -222,7 +222,7 @@ values
    'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80',
    'gaming_party', array['Super Smash Bros. Ultimate'], array['Switch'],
    now() - interval '5 days', now() - interval '5 days' + interval '4 hours',
-   'Logan Arcade', '2410 W Fullerton Ave, Chicago, IL', 41.9247, -87.6889,
+   'Pixel Arcade Bar', 'Michigan Ave, Detroit, MI', 42.3317, -83.0700,
    32, 5.00, 'all', null, null, false, 'completed'),
 
   -- A watch party to showcase the content-first flow
@@ -235,9 +235,9 @@ values
    'watch_party',
    array['Esports finals', 'League of Legends Worlds', 'Live sports'],
    array[]::text[],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '7 days 16 hours') AT TIME ZONE 'America/Chicago',
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '7 days 21 hours') AT TIME ZONE 'America/Chicago',
-   'The Corner Bar (back room)', '2934 N Sheffield Ave, Chicago, IL', 41.9356, -87.6539,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '7 days 16 hours') AT TIME ZONE 'America/Detroit',
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '7 days 21 hours') AT TIME ZONE 'America/Detroit',
+   'The Corner Booth (back room)', 'Cass Ave, Detroit, MI', 42.3470, -83.0590,
    40, 0, 'all',
    'Projector + surround provided. Grab a seat early; taco bar opens at kickoff.',
    'Spoiler-free if you''re late. Cheer hard, boo softly.', true, 'published'),
@@ -252,9 +252,9 @@ values
    'board_game',
    array['Catan', 'Wingspan', 'Azul', 'Codenames'],
    array[]::text[],
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '2 days 18 hours') AT TIME ZONE 'America/Chicago',
-   (date_trunc('day', now() AT TIME ZONE 'America/Chicago') + interval '2 days 22 hours') AT TIME ZONE 'America/Chicago',
-   'Kopi Café', '5317 N Clark St, Chicago, IL', 41.9790, -87.6684,
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '2 days 18 hours') AT TIME ZONE 'America/Detroit',
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '2 days 22 hours') AT TIME ZONE 'America/Detroit',
+   'Brew & Board Café', 'S Washington Ave, Royal Oak, MI', 42.4880, -83.1440,
    16, 0, 'all',
    'Big tables and a teaching corner. Café asks each guest order something. BYO games welcome.',
    'Newbies encouraged — someone will teach you. Snacks off the board, please.', false, 'published');
@@ -298,7 +298,7 @@ from (values
   ('e0000000-0000-0000-0000-000000000001', 'dpad_dana',    'That was one time 😤 also I''m bringing homemade cookies as bracket bribes', 2700),
   ('e0000000-0000-0000-0000-000000000001', 'fps_frank',    'First timer here — do I need my own controller?', 1500),
   ('e0000000-0000-0000-0000-000000000001', 'potato_petey', 'We''ve got spares! But if you get hooked (you will), a GC controller is the classic first purchase.', 1440),
-  ('e0000000-0000-0000-0000-000000000002', 'mario_maria',  'Pizza poll: 2 deep dish + 1 thin crust for the wrong-opinion-havers?', 4000),
+  ('e0000000-0000-0000-0000-000000000002', 'mario_maria',  'Pizza poll: 2 Detroit-style + 1 thin crust for the wrong-opinion-havers?', 4000),
   ('e0000000-0000-0000-0000-000000000002', 'potato_petey', 'thin crust erasure. rigged like your item settings', 3900),
   ('e0000000-0000-0000-0000-000000000005', 'cozy_cass',    'Reminder the back room opens at 6 — grab a drink up front first. I''ll have my island open for visitors 🏝️', 800),
   ('e0000000-0000-0000-0000-000000000004', 'lan_larry',    'Network config posted. If your PC can''t do ethernet, DM me and I''ll bring a USB adapter.', 5000)

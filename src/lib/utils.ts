@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const DEFAULT_TZ = "America/Chicago";
+export const DEFAULT_TZ = "America/Detroit";
 
 /**
  * A party happens at a place, so its times always read in the venue's own

@@ -59,9 +59,9 @@ test.describe("signed out", () => {
     await expect(main).toContainText("New to Spuds?");
 
     // The public sees the area, never the street.
-    await expect(main).toContainText("Chicago, IL");
+    await expect(main).toContainText("Detroit, MI");
     await expect(main).toContainText("Exact address shared once you're going");
-    await expect(main).not.toContainText("Fullerton");
+    await expect(main).not.toContainText("Michigan Ave");
 
     // Joining goes through sign-up and lands back here, RSVP sheet open.
     const join = page.getByRole("link", { name: /Join this party|Join the waitlist/ });
@@ -102,8 +102,8 @@ test.describe("signed out", () => {
         .getAttribute("content");
 
     expect(await meta("og:title")).toContain("Smash Ultimate Weekly");
-    expect(await meta("og:description")).toMatch(/Chicago, IL.*Hosted by/);
-    expect(await meta("og:description")).not.toContain("Fullerton");
+    expect(await meta("og:description")).toMatch(/Detroit, MI.*Hosted by/);
+    expect(await meta("og:description")).not.toContain("Michigan Ave");
     expect(await meta("twitter:card")).toBe("summary_large_image");
 
     // Crawlers fetch the image signed out, so it must not bounce to /login.
@@ -176,10 +176,10 @@ test.describe("core loop", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Smash Ultimate Weekly"
     );
-    // Regardless of where the runner is, a Chicago party reads as Chicago time.
+    // Regardless of where the runner is, a Detroit party reads as Detroit time.
     await expect(page.locator("main")).toContainText("6:00 PM");
-    await expect(page.locator("main")).toContainText(/C[DS]T/);
-    await expect(page.locator("main")).toContainText("Logan Arcade");
+    await expect(page.locator("main")).toContainText(/E[DS]T/);
+    await expect(page.locator("main")).toContainText("Pixel Arcade Bar");
   });
 
   test("party page carries trust and social proof", async ({ page }) => {
@@ -188,7 +188,7 @@ test.describe("core loop", () => {
     await expect(page.locator("main")).toContainText("Who's going");
     await expect(page.locator("main")).toContainText(/reviews?/);
     // Signed in: the exact address, a way to share, and no sign-up pitch.
-    await expect(page.locator("main")).toContainText("2410 W Fullerton Ave");
+    await expect(page.locator("main")).toContainText("Michigan Ave, Detroit");
     await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText("New to Spuds?");
   });
@@ -209,7 +209,7 @@ test.describe("core loop", () => {
     await expect(invite).toHaveValue(
       new RegExp(`/events/${SMASH}\\?from=potato_petey$`)
     );
-    await expect(invite).not.toHaveValue(/Fullerton/);
+    await expect(invite).not.toHaveValue(/Michigan Ave/);
 
     const preview = await page.request.get(`/events/${SMASH}/share/preview`);
     expect(preview.headers()["content-type"]).toBe("image/png");
@@ -289,9 +289,9 @@ test.describe("core loop", () => {
       page.getByRole("heading", { name: "Clans", exact: true })
     ).toBeVisible();
     // Old Communities links still land on Clans.
-    await page.goto("/communities/windy-city-smash");
-    await expect(page).toHaveURL(/\/clans\/windy-city-smash$/);
-    await expect(page.locator("main")).toContainText("Windy City Smash");
+    await page.goto("/communities/motor-city-smash");
+    await expect(page).toHaveURL(/\/clans\/motor-city-smash$/);
+    await expect(page.locator("main")).toContainText("Motor City Smash");
     await expect(page.locator("main")).toContainText("members");
   });
 
