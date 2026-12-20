@@ -15,7 +15,7 @@ import { ImageResponse } from "next/og";
 /**
  * The card Discord, iMessage and group chats unfurl for a party link — the
  * first thing most people will ever see of Spuds. Same palette and type as
- * the app (DESIGN.md): cream canvas, ink text, pink only for the wordmark,
+ * the app (DESIGN.md): cream canvas, ink text, pink only for the logo mark,
  * green only for good-news status.
  *
  * Rendered by the party's opengraph-image route (for crawlers) and by the
@@ -26,7 +26,22 @@ export const size = { width: 1200, height: 630 };
 
 const INK = "#272727";
 const ink = (a: number) => `rgba(39, 39, 39, ${a})`;
-const PINK = "#d6335a";
+
+/** The logo mark (same artwork as <SpudMark />), in pink, as an image. */
+const MARK_SRC = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><mask id="spud"><rect width="120" height="120" fill="#000"/><g transform="translate(60 57) scale(.8) translate(-60 -70)"><path d="M37.68 33 C43.3 30.0 51.3 27.5 58.14 27 C65.0 26.5 72.6 27.2 78.6 30 C84.6 32.8 90.8 38.5 94.41 44 C98.0 49.5 99.1 57.5 99.99 63 C100.9 68.5 100.5 72.7 99.99 77 C99.4 81.3 97.1 85.0 96.73 89 C96.3 93.0 98.0 97.2 97.66 101 C97.3 104.8 96.3 108.5 94.41 112 C92.5 115.5 89.9 119.4 86.04 122 C82.2 124.6 77.0 126.5 71.16 127.5 C65.3 128.5 57.2 128.9 50.7 128 C44.2 127.1 37.1 125.7 32.1 122 C27.1 118.3 23.3 112.0 20.94 106 C18.6 100.0 18.3 93.0 18.15 86 C18.0 79.0 18.9 70.8 20.01 64 C21.1 57.2 21.7 50.2 24.66 45 C27.6 39.8 32.1 36.0 37.68 33 Z" fill="#fff"/><ellipse cx="49" cy="68" rx="7.5" ry="12" fill="#000"/><ellipse cx="73" cy="67" rx="7.5" ry="12" fill="#000"/><path d="M16 62 A44 38 0 0 1 104 62" fill="none" stroke="#000" stroke-width="22" stroke-linecap="round"/><path d="M16 62 A44 38 0 0 1 104 62" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><rect x="6" y="44" width="20" height="32" rx="9" fill="#fff" stroke="#000" stroke-width="4.5"/><rect x="94" y="44" width="20" height="32" rx="9" fill="#fff" stroke="#000" stroke-width="4.5"/></g></mask></defs><rect width="120" height="120" fill="#d6335a" mask="url(#spud)"/></svg>'
+)}`;
+
+/** Mark + lowercase wordmark, the logo lockup. */
+function Wordmark({ size }: { size: number }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: size * 0.12 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={MARK_SRC} width={size * 1.25} height={size * 1.25} alt="" />
+      <div style={{ fontFamily: "Jakarta", fontWeight: 800, fontSize: size, color: INK }}>spuds</div>
+    </div>
+  );
+}
 
 type PreviewParty = {
   id: string;
@@ -113,9 +128,7 @@ export async function renderPartyPreview(id: string) {
             fontFamily: "Inter",
           }}
         >
-          <div style={{ fontFamily: "Jakarta", fontWeight: 800, fontSize: 56, color: PINK }}>
-            Spuds
-          </div>
+          <Wordmark size={56} />
           <div
             style={{
               marginTop: 24,
@@ -176,9 +189,7 @@ export async function renderPartyPreview(id: string) {
             padding: "56px 64px",
           }}
         >
-          <div style={{ fontFamily: "Jakarta", fontWeight: 800, fontSize: 40, color: PINK }}>
-            Spuds
-          </div>
+          <Wordmark size={40} />
 
           <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
             <div style={{ display: "flex" }}>
