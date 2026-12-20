@@ -257,7 +257,68 @@ values
    'Brew & Board Café', 'S Washington Ave, Royal Oak, MI', 42.4880, -83.1440,
    16, 0, 'all',
    'Big tables and a teaching corner. Café asks each guest order something. BYO games welcome.',
-   'Newbies encouraged — someone will teach you. Snacks off the board, please.', false, 'published');
+   'Newbies encouraged — someone will teach you. Snacks off the board, please.', false, 'published'),
+
+  -- Campus parties: U of M (Ann Arbor) and MSU (East Lansing)
+  ('e0000000-0000-0000-0000-000000000012',
+   (select id from public.profiles where username = 'indie_izzy'),
+   null,
+   'Smash Ultimate Campus Weekly',
+   'Weekly Smash night a block off the Diag. Friendlies all night, a quick bracket at 8:30. Students and townies both welcome, no experience needed.',
+   'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80',
+   'gaming_party', array['Super Smash Bros. Ultimate'], array['Switch'],
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '3 days 19 hours') AT TIME ZONE 'America/Detroit',
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '3 days 23 hours') AT TIME ZONE 'America/Detroit',
+   'Blue Pixel Lounge', 'S State St, Ann Arbor, MI', 42.2780, -83.7405,
+   24, 0, 'all', 'Five setups provided. Bring a GameCube controller if you have one.', '3 stock, 7 minutes. Winner stays on during friendlies.', false, 'published'),
+
+  ('e0000000-0000-0000-0000-000000000013',
+   (select id from public.profiles where username = 'indie_izzy'),
+   null,
+   'Study Break: Jackbox & Mario Kart',
+   'Brain fried from studying? Come yell at Quiplash and race Mario Kart for a couple of hours. Snacks on the table, phones out for Jackbox.',
+   'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1200&q=80',
+   'gaming_party', array['Jackbox Party Pack', 'Mario Kart 8 Deluxe'], array['Switch'],
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '1 days 18 hours') AT TIME ZONE 'America/Detroit',
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '1 days 22 hours') AT TIME ZONE 'America/Detroit',
+   'Kerrytown Board Game Café', 'N 4th Ave, Ann Arbor, MI', 42.2830, -83.7460,
+   16, 0, 'all', 'Bring your phone for Jackbox.', null, false, 'published'),
+
+  ('e0000000-0000-0000-0000-000000000014',
+   (select id from public.profiles where username = 'potato_petey'),
+   null,
+   'College Hoops Watch Party',
+   'Big screen, back room, game on. Wear your colours. We keep the sound up for the big games.',
+   'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&q=80',
+   'sports_party', array['College basketball'], array[]::text[],
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '5 days 19 hours') AT TIME ZONE 'America/Detroit',
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '5 days 22 hours') AT TIME ZONE 'America/Detroit',
+   'South U Sports Bar (back room)', 'S University Ave, Ann Arbor, MI', 42.2750, -83.7340,
+   40, 0, 'all', null, '21+ at the bar, all ages in the back room until 10.', false, 'published'),
+
+  ('e0000000-0000-0000-0000-000000000015',
+   (select id from public.profiles where username = 'fps_frank'),
+   null,
+   'East Lansing LAN Night: Valorant + CS2',
+   'Bring your rig or grab one of ours. 5v5 customs all night, team balancing at the door so nobody gets stomped.',
+   'https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?w=1200&q=80',
+   'gaming_party', array['Valorant', 'Counter-Strike 2'], array['PC'],
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '6 days 15 hours') AT TIME ZONE 'America/Detroit',
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '6 days 23 hours') AT TIME ZONE 'America/Detroit',
+   'Grand River Gaming Lounge', 'E Grand River Ave, East Lansing, MI', 42.7360, -84.4800,
+   20, 5.00, 'intermediate', '10 house PCs, or bring your own. Wired network, no Wi-Fi gaming.', 'No smurfing. Comms in English so everyone can play.', false, 'published'),
+
+  ('e0000000-0000-0000-0000-000000000016',
+   (select id from public.profiles where username = 'cozy_cass'),
+   null,
+   'Catan & Chill Study Break',
+   'Low-key board game night near campus. Catan, Codenames and whatever you bring. Teaching tables for first-timers.',
+   'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?w=1200&q=80',
+   'board_game', array['Catan', 'Codenames', 'Ticket to Ride'], array[]::text[],
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '4 days 19 hours') AT TIME ZONE 'America/Detroit',
+   (date_trunc('day', now() AT TIME ZONE 'America/Detroit') + interval '4 days 22 hours') AT TIME ZONE 'America/Detroit',
+   'Green Tile Games Café', 'Albert Ave, East Lansing, MI', 42.7355, -84.4835,
+   16, 0, 'all', 'Games provided.', null, false, 'published');
 
 -- ---------- RSVPs (trigger adds attendees to event chats) ----------
 insert into public.event_attendees (event_id, user_id, status, message)
@@ -286,7 +347,19 @@ from (values
   ('e0000000-0000-0000-0000-000000000010', 'lan_larry',    null),
   ('e0000000-0000-0000-0000-000000000010', 'indie_izzy',   'Here for the tacos, staying for the game'),
   ('e0000000-0000-0000-0000-000000000011', 'indie_izzy',   'Teaching Wingspan if anyone wants in'),
-  ('e0000000-0000-0000-0000-000000000011', 'mario_maria',  null)
+  ('e0000000-0000-0000-0000-000000000011', 'mario_maria',  null),
+  ('e0000000-0000-0000-0000-000000000012', 'fps_frank',    'Driving over from Lansing for this'),
+  ('e0000000-0000-0000-0000-000000000012', 'potato_petey', null),
+  ('e0000000-0000-0000-0000-000000000012', 'dpad_dana',    'Bringing two setups'),
+  ('e0000000-0000-0000-0000-000000000013', 'cozy_cass',    'I need this so bad'),
+  ('e0000000-0000-0000-0000-000000000013', 'mario_maria',  null),
+  ('e0000000-0000-0000-0000-000000000014', 'indie_izzy',   null),
+  ('e0000000-0000-0000-0000-000000000014', 'dpad_dana',    'Saving us a table'),
+  ('e0000000-0000-0000-0000-000000000015', 'indie_izzy',   'Finally a LAN near me'),
+  ('e0000000-0000-0000-0000-000000000015', 'potato_petey', null),
+  ('e0000000-0000-0000-0000-000000000015', 'cozy_cass',    null),
+  ('e0000000-0000-0000-0000-000000000016', 'retro_rachel', 'Teach me Catan pls'),
+  ('e0000000-0000-0000-0000-000000000016', 'fps_frank',    null)
 ) as v (event_id, username, msg)
 join public.profiles p on p.username = v.username;
 
