@@ -42,7 +42,7 @@ where email like '%@demo.getspuds.com';
 update public.profiles p set
   avatar_url = 'https://api.dicebear.com/9.x/adventurer/png?size=160&seed=' || p.username,
   onboarded = true,
-  location = v.location, latitude = v.lat, longitude = v.lng, bio = v.bio
+  location = v.location, bio = v.bio
 from (values
   ('potato_petey', 'Corktown, Detroit', 42.3290, -83.0670, 'Smash TO and couch-multiplayer evangelist. If there''s a CRT and a GameCube, I''m there.'),
   ('mario_maria',  'Ferndale',  42.4606, -83.1346, 'Mario Kart shortcut scientist. Blue shells are a personality trait.'),
@@ -54,6 +54,22 @@ from (values
   ('dpad_dana',    'Eastern Market, Detroit',       42.3470, -83.0410, 'Fighting game newbie turned lab monster. Learning one combo at a time.')
 ) as v (username, location, lat, lng, bio)
 where p.username = v.username;
+
+-- Home coordinates are private (profile_private, migration 00021). They are
+-- neighbourhood centres here, like onboarding's "use my city" would store.
+update public.profile_private pp set latitude = v.lat, longitude = v.lng
+from (values
+  ('potato_petey', 42.3290, -83.0670),
+  ('mario_maria',  42.4606, -83.1346),
+  ('retro_rachel', 42.3928, -83.0496),
+  ('lan_larry',    42.3223, -83.1763),
+  ('cozy_cass',    42.4895, -83.1446),
+  ('fps_frank',    42.3500, -83.0640),
+  ('indie_izzy',   42.2808, -83.7430),
+  ('dpad_dana',    42.3470, -83.0410)
+) as v (username, lat, lng)
+join public.profiles p on p.username = v.username
+where pp.user_id = p.id;
 
 -- ---------- gaming profiles ----------
 insert into public.gaming_profiles (user_id, favorite_games, platforms, play_styles, availability, goals)
