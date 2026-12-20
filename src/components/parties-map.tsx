@@ -231,7 +231,7 @@ export function PartiesMap({
                 const pt = map.project([p.longitude!, p.latitude!]);
                 return { id: p.id, x: pt.x, y: pt.y };
               }),
-              52, // a group marker's width plus its halo, so markers never touch
+              60, // a group marker plus its halo and label, so markers never touch
               keep
             );
 

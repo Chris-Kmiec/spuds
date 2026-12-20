@@ -214,6 +214,10 @@ h3 {
     0 2px 8px rgba(39, 39, 39, 0.35);
 }
 /* live: a steady ring, so the state survives reduced motion */
+/* labelled pins sit above their neighbours so the label stays readable */
+.spuds-pin:has(.spuds-pill) {
+  z-index: 1;
+}
 .spuds-pin.is-live {
   z-index: 2;
 }
