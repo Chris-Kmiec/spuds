@@ -154,6 +154,8 @@ applied then. Before relying on a migration, check the live schema.
   (`refresh-demo-parties`, 08:00 UTC) so the feed never ages into the past.
   It only touches the fixed seed UUIDs, never real parties.
 
+- **Analytics:** Vercel Web Analytics (`components/analytics.tsx` in the root layout) records page views and referrers, without cookies. Query strings are stripped before sending. It only collects once Analytics is enabled for the project in the Vercel dashboard. Custom events (`track()`) need Vercel Pro.
+
 **Candidate next features (no keys needed):**
 - [x] **Make the map feel alive**: first bundle, first-to-host card and warm map colours shipped 2026-12-20 (see Live map above). Still open from the brainstorm: when parties are
       near you, the map should feel like something's happening. Ideas:
