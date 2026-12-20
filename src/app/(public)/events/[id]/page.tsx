@@ -266,7 +266,7 @@ export default async function EventDetailPage({
               <p className="text-sm text-soil-800/60">
                 {approval
                   ? "Exact address shared once the host approves you"
-                  : "Exact address shared once you\u2019re going"}
+                  : "Exact address shared once you're going"}
               </p>
             )}
           </>
