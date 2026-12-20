@@ -1,6 +1,7 @@
 import { CancelEventButton } from "../cancel-button";
 import { CheckInList } from "../check-in-list";
 import { RepeatControl } from "../repeat-control";
+import { RequestList } from "../request-list";
 import { statusLabel, type HostedEvent } from "../status";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +47,24 @@ export default async function ManagePartyPage({
     )?.viewers ?? 0;
   const going = e.attendees.filter((a) => a.status === "going");
   const waitlist = e.attendees.filter((a) => a.status === "waitlist");
+  const requested = e.attendees
+    .filter((a) => a.status === "requested")
+    .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
+
+  // Attendance history helps the host decide: check-ins are host-confirmed.
+  const attendedCounts = new Map<string, number>();
+  if (requested.length > 0) {
+    const { data: rows } = await supabase
+      .from("event_attendees")
+      .select("user_id")
+      .in(
+        "user_id",
+        requested.map((r) => r.user_id)
+      )
+      .not("checked_in_at", "is", null);
+    for (const row of (rows ?? []) as { user_id: string }[])
+      attendedCounts.set(row.user_id, (attendedCounts.get(row.user_id) ?? 0) + 1);
+  }
   const rate = rsvpRate(rsvpCount(e.attendees), Number(viewers));
   const label = statusLabel(e);
   const upcoming = label === "Live";
@@ -113,6 +132,21 @@ export default async function ManagePartyPage({
           </Link>
         )}
       </div>
+
+      {requested.length > 0 && (upcoming || label === "Happening now") && (
+        <section>
+          <h2 className="mb-3 font-display text-lg font-bold">
+            Requests to join ({requested.length})
+          </h2>
+          <RequestList
+            eventId={e.id}
+            requests={requested.map((r) => ({
+              ...r,
+              partiesAttended: attendedCounts.get(r.user_id) ?? 0,
+            }))}
+          />
+        </section>
+      )}
 
       {/* guests */}
       <section>

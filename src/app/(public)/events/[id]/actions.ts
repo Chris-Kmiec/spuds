@@ -17,7 +17,7 @@ export async function rsvp(
   const [{ data: event }, { count: going }] = await Promise.all([
     supabase
       .from("events")
-      .select("capacity, status, host_id")
+      .select("capacity, status, host_id, join_mode")
       .eq("id", eventId)
       .single(),
     supabase
@@ -32,9 +32,16 @@ export async function rsvp(
   if (event.host_id === user.id)
     return { error: "You're the host — you're already going!" };
 
-  const status = (going ?? 0) >= event.capacity ? "waitlist" : "going";
+  const status =
+    event.join_mode === "approval"
+      ? "requested"
+      : (going ?? 0) >= event.capacity
+        ? "waitlist"
+        : "going";
 
-  const { error } = await supabase.from("event_attendees").upsert(
+  // The database has the final say (on approval parties it keeps an
+  // existing spot and turns new joins into requests), so read it back.
+  const { data: saved, error } = await supabase.from("event_attendees").upsert(
     {
       event_id: eventId,
       user_id: user.id,
@@ -43,13 +50,13 @@ export async function rsvp(
       message: input.message.trim() || null,
     },
     { onConflict: "event_id,user_id" }
-  );
+  ).select("status").single();
 
   if (error) return { error: error.message };
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/messages");
-  return { status };
+  return { status: (saved?.status ?? status) as string };
 }
 
 export async function cancelRsvp(eventId: string) {
@@ -99,4 +106,22 @@ export async function submitReview(
 
   revalidatePath(`/events/${eventId}`);
   return {};
+}
+
+/** Host approves or declines a request to join. */
+export async function respondToRequest(
+  eventId: string,
+  attendeeId: string,
+  approve: boolean
+) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("respond_to_request", {
+    p_attendee_id: attendeeId,
+    p_approve: approve,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath(`/profile/hosting/${eventId}`);
+  revalidatePath(`/events/${eventId}`);
+  return { status: data as string };
 }

@@ -51,6 +51,8 @@ export type EventRow = {
   latitude: number | null;
   longitude: number | null;
   capacity: number;
+  /** "approval": guests request to join and the host approves each one. */
+  join_mode: "open" | "approval";
   price: number;
   skill_level: "all" | "beginner" | "intermediate" | "competitive";
   equipment: string | null;
@@ -85,7 +87,8 @@ export type Attendee = {
   id: string;
   event_id: string;
   user_id: string;
-  status: "going" | "waitlist" | "cancelled";
+  /** requested/declined only on approval parties; visible to that guest and the host. */
+  status: "going" | "waitlist" | "cancelled" | "requested" | "declined";
   guests: number;
   message: string | null;
   joined_at: string;
@@ -130,7 +133,9 @@ export type Notification = {
     | "new_follow"
     | "after_party"
     | "party_repeat"
-    | "friend_going";
+    | "friend_going"
+    | "join_request"
+    | "request_approved";
   event_id: string | null;
   body: string;
   link: string;

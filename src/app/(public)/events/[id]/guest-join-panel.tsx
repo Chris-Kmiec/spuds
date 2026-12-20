@@ -11,12 +11,15 @@ export function GuestJoinPanel({
   from,
   spotsLeft,
   isPast,
+  approval = false,
 }: {
   eventId: string;
   /** Who shared the link, kept through sign-up so the banner stays. */
   from: string | null;
   spotsLeft: number;
   isPast: boolean;
+  /** The host approves guests: the button asks rather than joins. */
+  approval?: boolean;
 }) {
   const next = encodeURIComponent(
     isPast
@@ -31,7 +34,9 @@ export function GuestJoinPanel({
           <Button className="w-full" size="lg">
             {isPast
               ? "Find parties near you"
-              : spotsLeft > 0
+              : approval
+                ? "Request to join"
+                : spotsLeft > 0
                 ? `Join this party · ${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`
                 : "Join the waitlist"}
           </Button>

@@ -20,6 +20,8 @@ const typeIcon = {
   after_party: Users,
   party_repeat: Repeat,
   friend_going: UserCheck,
+  join_request: UserPlus,
+  request_approved: Ticket,
 } as const;
 
 export default async function NotificationsPage() {

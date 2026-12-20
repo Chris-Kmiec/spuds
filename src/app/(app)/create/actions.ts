@@ -24,6 +24,7 @@ export type NewEventInput = {
   capacity: number;
   price: number;
   skill_level: string;
+  join_mode: "open" | "approval";
   equipment: string;
   rules: string;
   community_id: string | null;
@@ -63,6 +64,7 @@ export async function createEvent(input: NewEventInput) {
       capacity: Math.max(2, Math.min(200, input.capacity)),
       price: Math.max(0, input.price),
       skill_level: input.skill_level,
+      join_mode: input.join_mode === "approval" ? "approval" : "open",
       equipment: input.equipment.trim() || null,
       rules: input.rules.trim() || null,
       community_id: input.community_id,
@@ -101,6 +103,7 @@ export type EditEventInput = {
   longitude: number | null;
   capacity: number;
   price: number;
+  join_mode: "open" | "approval";
   equipment: string;
   rules: string;
 };
@@ -148,6 +151,7 @@ export async function editEvent(eventId: string, input: EditEventInput) {
       address: input.address.trim(),
       capacity,
       price: Math.max(0, input.price),
+      join_mode: input.join_mode === "approval" ? "approval" : "open",
       equipment: input.equipment.trim() || null,
       rules: input.rules.trim() || null,
     })

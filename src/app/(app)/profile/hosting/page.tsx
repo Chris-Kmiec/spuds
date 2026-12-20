@@ -193,6 +193,7 @@ function Section({
             e.status !== "cancelled" &&
             isCheckInOpen(e.start_time, e.end_time);
           const label = statusLabel(e);
+          const requests = e.attendees.filter((a) => a.status === "requested").length;
           return (
             <li key={e.id}>
               <Link
@@ -227,11 +228,15 @@ function Section({
                     </span>
                   </div>
                 </div>
-                {checkIn && (
+                {checkIn ? (
                   <span className="shrink-0 rounded-full bg-spud-400 px-3 py-1 text-xs font-semibold text-white">
                     Check in
                   </span>
-                )}
+                ) : requests > 0 && label === "Live" ? (
+                  <span className="shrink-0 rounded-full bg-spud-400 px-3 py-1 text-xs font-semibold text-white">
+                    {requests} {requests === 1 ? "request" : "requests"}
+                  </span>
+                ) : null}
                 <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
               </Link>
             </li>

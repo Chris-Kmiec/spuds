@@ -3,6 +3,7 @@
 import { rsvp } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import type { Attendee, EventRow } from "@/lib/types";
 import { UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -14,10 +15,13 @@ export function RsvpPanel({
   waitlistPosition,
   isHost,
   isPast,
+  joinMode = "open",
   autoOpen = false,
 }: {
   eventId: string;
-  myStatus: "going" | "waitlist" | "cancelled" | null;
+  myStatus: Attendee["status"] | null;
+  /** "approval": joining sends the host a request. */
+  joinMode?: EventRow["join_mode"];
   spotsLeft: number;
   waitlistPosition: number | null;
   isHost: boolean;
@@ -33,6 +37,7 @@ export function RsvpPanel({
   const [pending, startTransition] = useTransition();
 
   if (isPast) return null;
+  const approval = joinMode === "approval";
 
   if (isHost) {
     return (
@@ -99,9 +104,29 @@ export function RsvpPanel({
               </Button>
             )}
           </div>
+        ) : myStatus === "requested" ? (
+          <div>
+            <p className="font-display font-extrabold text-soil-800">
+              Request sent
+            </p>
+            <p className="text-xs text-soil-800/60">
+              The host will review it. We&apos;ll let you know when you&apos;re in.
+            </p>
+          </div>
+        ) : myStatus === "declined" ? (
+          <div>
+            <p className="font-display font-extrabold text-soil-800">
+              The host couldn&apos;t fit you in this time
+            </p>
+            <p className="text-xs text-soil-800/60">
+              There are plenty more parties on Discover.
+            </p>
+          </div>
         ) : !open ? (
           <Button className="w-full" size="lg" onClick={() => setOpen(true)}>
-            {spotsLeft > 0
+            {approval
+              ? "Request to join"
+              : spotsLeft > 0
               ? `Join this party · ${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`
               : "Join waitlist"}
           </Button>
@@ -131,10 +156,19 @@ export function RsvpPanel({
             <Textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Say hi to the host (optional) — e.g. “First timer, I main Kirby”"
+              placeholder={
+                approval
+                  ? "Tell the host a bit about you — e.g. “Played Catan for years, happy to teach”"
+                  : "Say hi to the host (optional) — e.g. “First timer, I main Kirby”"
+              }
               className="min-h-16"
               maxLength={280}
             />
+            {approval && (
+              <p className="text-xs text-soil-800/60">
+                The host approves each guest. You&apos;ll get the address once you&apos;re in.
+              </p>
+            )}
             {error && (
               <p className="text-sm font-medium text-red-500">{error}</p>
             )}
@@ -147,7 +181,13 @@ export function RsvpPanel({
                 Back
               </Button>
               <Button className="flex-1" onClick={confirm} disabled={pending}>
-                {pending ? "Confirming…" : "Confirm RSVP"}
+                {pending
+                  ? approval
+                    ? "Sending…"
+                    : "Confirming…"
+                  : approval
+                    ? "Send request"
+                    : "Confirm RSVP"}
               </Button>
             </div>
           </div>

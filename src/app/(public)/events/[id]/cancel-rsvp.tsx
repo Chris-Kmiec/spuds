@@ -9,9 +9,12 @@ import { useState, useTransition } from "react";
 export function CancelRsvp({
   eventId,
   waitlisted,
+  requested = false,
 }: {
   eventId: string;
   waitlisted: boolean;
+  /** A pending request to join, not yet approved. */
+  requested?: boolean;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -24,7 +27,7 @@ export function CancelRsvp({
         onClick={() => setConfirming(true)}
         className="w-full py-2 text-center text-sm font-semibold text-soil-800/50 hover:text-soil-800"
       >
-        {waitlisted ? "Leave the waitlist" : "Can't make it?"}
+        {requested ? "Withdraw request" : waitlisted ? "Leave the waitlist" : "Can't make it?"}
       </button>
     );
   }
@@ -32,7 +35,7 @@ export function CancelRsvp({
   return (
     <div className="flex items-center justify-center gap-2 py-1">
       <span className="text-sm text-soil-800/60">
-        {waitlisted ? "Leave the waitlist?" : "Cancel your RSVP?"}
+        {requested ? "Withdraw your request?" : waitlisted ? "Leave the waitlist?" : "Cancel your RSVP?"}
       </span>
       <Button
         variant="ghost"
@@ -54,7 +57,7 @@ export function CancelRsvp({
           })
         }
       >
-        {pending ? "…" : waitlisted ? "Yes, leave" : "Yes, cancel"}
+        {pending ? "…" : requested ? "Yes, withdraw" : waitlisted ? "Yes, leave" : "Yes, cancel"}
       </Button>
     </div>
   );

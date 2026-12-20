@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { JoinModePicker } from "@/components/join-mode-picker";
 import { AddressPreview } from "@/components/ui/address-preview";
 import { CoverPicker } from "@/components/cover-picker";
 import { PartyCover } from "@/components/party-cover";
@@ -63,6 +64,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
   } | null>(null);
   const [capacity, setCapacity] = useState(8);
   const [price, setPrice] = useState(0);
+  const [joinMode, setJoinMode] = useState<"open" | "approval">("open");
   const [communityId, setCommunityId] = useState<string | null>(null);
   const [repeat, setRepeat] = useState<RepeatFrequency | null>(null);
   // Details
@@ -157,6 +159,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
         capacity,
         price,
         skill_level: "all",
+        join_mode: joinMode,
         equipment,
         rules,
         community_id: communityId,
@@ -399,6 +402,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               />
             </label>
           </div>
+          <JoinModePicker value={joinMode} onChange={setJoinMode} />
           {communities.length > 0 && (
             <div>
               <p className="mb-2 text-sm font-semibold">
@@ -491,6 +495,7 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               {startIso &&
                 `${formatEventDate(startIso, timezone)} · ${formatEventTime(startIso, timezone)}`}{" "}
               · {locationName} · {formatPrice(price)} · {capacity} spots
+              {joinMode === "approval" && " · Request to join"}
             </p>
             {description && (
               <p className="whitespace-pre-line text-sm text-soil-800/70">

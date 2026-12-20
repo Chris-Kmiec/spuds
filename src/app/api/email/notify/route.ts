@@ -71,6 +71,22 @@ export async function POST(request: Request) {
         link,
       };
       break;
+    case "join_request":
+      email = {
+        kind: "join_request",
+        guestName: payload.actor_name ?? "Someone",
+        partyTitle: payload.party_title ?? "your party",
+        link,
+      };
+      break;
+    case "request_approved":
+      email = {
+        kind: "request_approved",
+        partyTitle: payload.party_title ?? "the party",
+        when: payload.when ?? "",
+        link,
+      };
+      break;
     default:
       // Follows and anything else stay in-app only — email stays high-signal.
       return NextResponse.json({ skipped: type });

@@ -17,6 +17,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { JoinModePicker } from "@/components/join-mode-picker";
 
 function toggle(list: string[], value: string) {
   return list.includes(value)
@@ -59,6 +60,7 @@ export function EditEventForm({
   } | null>(null);
   const [capacity, setCapacity] = useState(event.capacity);
   const [price, setPrice] = useState(Number(event.price));
+  const [joinMode, setJoinMode] = useState(event.join_mode ?? "open");
   const [equipment, setEquipment] = useState(event.equipment ?? "");
   const [rules, setRules] = useState(event.rules ?? "");
 
@@ -91,6 +93,7 @@ export function EditEventForm({
         longitude: coords?.longitude ?? null,
         capacity,
         price,
+        join_mode: joinMode,
         equipment,
         rules,
       });
@@ -265,6 +268,8 @@ export function EditEventForm({
           />
         </label>
       </div>
+
+      <JoinModePicker value={joinMode} onChange={setJoinMode} />
 
       <label className="block space-y-1">
         <span className="text-sm font-semibold">

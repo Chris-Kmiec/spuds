@@ -126,6 +126,7 @@ export default async function EventDetailPage({
       ? waitlist.findIndex((a) => a.user_id === viewer?.id) + 1
       : null;
   const isHost = viewer?.id === event.host_id;
+  const approval = event.join_mode === "approval";
   // Host and viewer blocked each other (either way): no RSVP (the database
   // refuses it too), just a quiet note.
   const blockedHost = !isHost && (await getBlockedIds()).has(event.host_id);
@@ -263,7 +264,9 @@ export default async function EventDetailPage({
             )}
             {!isHost && myRsvp !== "going" && (
               <p className="text-sm text-soil-800/60">
-                Exact address shared once you&apos;re going
+                {approval
+                  ? "Exact address shared once the host approves you"
+                  : "Exact address shared once you\u2019re going"}
               </p>
             )}
           </>
@@ -276,6 +279,12 @@ export default async function EventDetailPage({
         <p className="text-sm text-soil-800/60">
           {formatPrice(event.price)} · {event.capacity} spots in total
         </p>
+        {approval && (
+          <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-soil-800/70">
+            <UserCheck className="size-3.5" />
+            Request to join · the host approves each guest
+          </p>
+        )}
       </Fact>
     </div>
   );
@@ -640,7 +649,7 @@ export default async function EventDetailPage({
           )}
 
           {(canChat && conversation) ||
-          (!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist")) ? (
+          (!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist" || myRsvp === "requested")) ? (
             <Section>
               <div className="space-y-2">
                 {canChat && conversation && (
@@ -652,8 +661,12 @@ export default async function EventDetailPage({
                 )}
                 {!isHost &&
                   !isPast &&
-                  (myRsvp === "going" || myRsvp === "waitlist") && (
-                    <CancelRsvp eventId={event.id} waitlisted={myRsvp === "waitlist"} />
+                  (myRsvp === "going" || myRsvp === "waitlist" || myRsvp === "requested") && (
+                    <CancelRsvp
+                      eventId={event.id}
+                      waitlisted={myRsvp === "waitlist"}
+                      requested={myRsvp === "requested"}
+                    />
                   )}
               </div>
             </Section>
@@ -687,6 +700,7 @@ export default async function EventDetailPage({
                 from={inviter?.username ?? null}
                 spotsLeft={spotsLeft}
                 isPast={isPast}
+                approval={approval}
               />
             ) : blockedHost ? (
               <p className="rounded-2xl bg-cream-100 p-4 text-center text-sm text-soil-800/70">
@@ -700,8 +714,9 @@ export default async function EventDetailPage({
                 waitlistPosition={waitlistPosition}
                 isHost={isHost}
                 isPast={isPast}
+                joinMode={event.join_mode}
                 autoOpen={
-                  join === "1" && myRsvp !== "going" && myRsvp !== "waitlist"
+                  join === "1" && (myRsvp === null || myRsvp === "cancelled")
                 }
               />
             )}
