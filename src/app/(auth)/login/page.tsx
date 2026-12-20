@@ -40,7 +40,13 @@ function LoginForm() {
 
       <form action={action} className="space-y-4">
         <input type="hidden" name="next" value={next ?? ""} />
-        <Input name="email" type="email" placeholder="Email" required />
+        <Input
+          name="email"
+          type="email"
+          placeholder="Email"
+          required
+          defaultValue={state.values?.email}
+        />
         <Input
           name="password"
           type="password"

@@ -46,8 +46,15 @@ function SignupForm() {
           required
           minLength={3}
           maxLength={24}
+          defaultValue={state.values?.username}
         />
-        <Input name="email" type="email" placeholder="Email" required />
+        <Input
+          name="email"
+          type="email"
+          placeholder="Email"
+          required
+          defaultValue={state.values?.email}
+        />
         <Input
           name="password"
           type="password"

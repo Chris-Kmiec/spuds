@@ -6,7 +6,16 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-export type AuthState = { error?: string; message?: string };
+export type AuthState = {
+  error?: string;
+  message?: string;
+  /**
+   * What the person typed (never the password), handed back with an error:
+   * React clears a form after its action runs, and nobody should have to
+   * retype their email because of a typo in their password.
+   */
+  values?: { email?: string; username?: string };
+};
 
 /** Kick off Discord OAuth; Supabase sends the user back to /auth/callback. */
 export async function signInWithDiscord(
@@ -42,13 +51,14 @@ export async function login(
   formData: FormData
 ): Promise<AuthState> {
   const supabase = await createClient();
+  const email = String(formData.get("email") ?? "").trim();
 
   const { error } = await supabase.auth.signInWithPassword({
-    email: String(formData.get("email") ?? "").trim(),
+    email,
     password: String(formData.get("password") ?? ""),
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: error.message, values: { email } };
 
   revalidatePath("/", "layout");
   redirect(safeNext(String(formData.get("next") ?? "")));
@@ -66,11 +76,13 @@ export async function signup(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const next = safeNext(String(formData.get("next") ?? ""), "");
+  const values = { email, username };
 
   if (!/^[a-z0-9_]{3,24}$/.test(username)) {
     return {
       error:
         "Username must be 3–24 characters: lowercase letters, numbers, and underscores.",
+      values,
     };
   }
 
@@ -80,7 +92,7 @@ export async function signup(
     options: { data: { username, display_name: username } },
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: error.message, values };
 
   if (!data.session) {
     return { message: "Check your email to confirm your account, then log in." };
