@@ -245,16 +245,17 @@ channel.
 
 ## 5. Four-week calendar (about 6 to 8 hours a week)
 
-The holiday week (Dec 21 to Jan 3) is prep only: the section 0 dashboard
-jobs, the demo-party decision, and a list of 30 organizers and venues.
-Campus groups and most organizers are quiet until early January.
+**Launch date: tentative, not set.** Week 1 starts whenever Chris picks a
+date. Before then is prep only: the section 0 dashboard jobs, the
+demo-party decision, and a list of 30 organizers and venues. Campus groups
+and most organizers are quiet over holiday breaks.
 
 | Week | Focus | Chris does | Done when |
 | --- | --- | --- | --- |
-| **1** (Jan 4) | Supply | Host 2 parties yourself (one gaming, one tabletop). DM 15 organizers (copy A). Visit 3 venues or game stores (copy B). | 2 of your parties are live, and 3 hosts say yes |
-| **2** (Jan 11) | First outside parties | Set up and attend the first 3 outside-hosted parties. Email campus club officers. Post 1 party in 1 subreddit and 2 Discords (copy C). Text each host the next day (copy E). | 5 hosts, 8 or more parties held, 30 RSVPs |
-| **3** (Jan 18) | Repeats and second area | Get every good host onto weekly. Pitch guests to host (copy D). Recruit 3 more hosts. Start the second area if the first has 5 or more parties a week. Optional: one Lions playoff watch party ✓. | 8 hosts, 3 weekly series, 60 RSVPs |
-| **4** (Jan 25) | Review and write it down | Interview 3 hosts and 3 guests (15 minutes each). Run the section 6 queries. Write the playbook (below). Fill the gaps to 10 hosts. | 10 hosts, 100 guests, playbook drafted |
+| **1** | Supply | Host 2 parties yourself (one gaming, one tabletop). DM 15 organizers (copy A). Visit 3 venues or game stores (copy B). | 2 of your parties are live, and 3 hosts say yes |
+| **2** | First outside parties | Set up and attend the first 3 outside-hosted parties. Email campus club officers. Post 1 party in 1 subreddit and 2 Discords (copy C). Text each host the next day (copy E). | 5 hosts, 8 or more parties held, 30 RSVPs |
+| **3** | Repeats and second area | Get every good host onto weekly. Pitch guests to host (copy D). Recruit 3 more hosts. Start the second area if the first has 5 or more parties a week. Optional: one Lions playoff watch party ✓. | 8 hosts, 3 weekly series, 60 RSVPs |
+| **4** | Review and write it down | Interview 3 hosts and 3 guests (15 minutes each). Run the section 6 queries. Write the playbook (below). Fill the gaps to 10 hosts. | 10 hosts, 100 guests, playbook drafted |
 
 **If you only have 3 hours in a week:** skip posting and spend it all on
 hosts and showing up. Supply is the bottleneck.
@@ -389,7 +390,7 @@ install prompt.
    corridor.
 2. **Demo parties:** apply 00027 (move them to Detroit), then hide them at launch (recommended), or label them as examples.
 3. **Supabase Pro:** yes before launch? (Recommended.)
-4. **Launch start date:** Jan 4, 2027 assumes holiday week for prep.
+4. **Launch start date:** tentative. Pick a Monday once section 0 is done.
 5. **Home parties:** wait until week 2 and require Request to join?
    (Recommended.)
 6. **Lions playoff watch parties:** use them as a seasonal hook, or keep

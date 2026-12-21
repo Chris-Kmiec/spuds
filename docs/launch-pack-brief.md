@@ -6,7 +6,7 @@ Owner: Chris (founder). Written 2026-12-21. Follows `docs/fable-brief.md`
 ## Why
 
 Spuds asks strangers to meet in person. Before the metro Detroit launch
-(target Jan 4 2027, see `docs/launch-plan.md`), Chris needs:
+(date tentative, see `docs/launch-plan.md`), Chris needs:
 
 1. **Legal drafts he can take to a lawyer.** Terms, Privacy, Safety and
    Community Guidelines, plus a memo of facts and open questions. Chris has no
