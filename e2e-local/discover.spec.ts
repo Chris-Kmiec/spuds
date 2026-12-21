@@ -45,3 +45,32 @@ test("searching with punctuation doesn't break Discover", async ({ as }) => {
   await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
   await expect(page.getByText(`Catan anyone ${tag}`)).toHaveCount(0);
 });
+
+test("a party featuring one of your games says so when you pick it on the map", async ({ as }) => {
+  const host = await createTestUser("host");
+  const fan = await createTestUser("fan");
+  const other = await createTestUser("other");
+  const { error } = await fan.client
+    .from("gaming_profiles")
+    .upsert({ user_id: fan.id, favorite_games: ["mario kart 8 deluxe", "Halo Infinite"] });
+  expect(error).toBeNull();
+  // In Detroit, the map's default centre, so it counts as "near you".
+  const party = await createTestParty(host, {
+    games: ["Catan", "Mario Kart 8 Deluxe"],
+    latitude: 42.34,
+    longitude: -83.05,
+  });
+
+  // The chip over the map picks the party; its card names the shared game.
+  const page = await as(fan);
+  await page.goto(`/discover?q=${encodeURIComponent(party.title)}`);
+  await page.getByRole("button", { name: /Next party near you|near you tonight/ }).click();
+  await expect(page.getByText("You play Mario Kart 8 Deluxe")).toBeVisible();
+
+  // Someone who doesn't play it sees the same card without the line.
+  const plain = await as(other);
+  await plain.goto(`/discover?q=${encodeURIComponent(party.title)}`);
+  await plain.getByRole("button", { name: /Next party near you|near you tonight/ }).click();
+  await expect(plain.getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(plain.getByText(/You play/)).toHaveCount(0);
+});

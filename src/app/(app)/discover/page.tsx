@@ -147,6 +147,7 @@ export default async function DiscoverPage({
     <DiscoverExplorer
       parties={cards}
       forYouIds={forYouIds}
+      favoriteGames={gp?.favorite_games ?? []}
       viewer={viewer}
       center={mapCenter}
       areaLabel={profile?.location ?? null}

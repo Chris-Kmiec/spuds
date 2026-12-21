@@ -79,6 +79,21 @@ export function pinLabel(
   return null;
 }
 
+/**
+ * "Your game": the first of the party's games that is also in the viewer's
+ * gaming profile, or null. Names are compared loosely (case and spacing), as
+ * hosts and players type them by hand.
+ */
+export function yourGame(
+  partyGames: string[] | null | undefined,
+  favourites: string[] | null | undefined
+): string | null {
+  if (!partyGames?.length || !favourites?.length) return null;
+  const key = (g: string) => g.trim().toLowerCase().replace(/\s+/g, " ");
+  const mine = new Set(favourites.map(key));
+  return partyGames.find((g) => g.trim() !== "" && mine.has(key(g)))?.trim() ?? null;
+}
+
 /** Fullness signal for the pin badge. */
 export function fullness(p: Pick<PinParty, "going" | "capacity">) {
   if (p.capacity > 0 && p.going >= p.capacity) return "full" as const;

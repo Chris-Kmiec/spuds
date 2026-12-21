@@ -363,6 +363,23 @@ h3 {
   color: var(--color-surface);
 }
 
+/* your game: a small heart, top-left, opposite the going count */
+.spuds-yours {
+  position: absolute;
+  top: -7px;
+  left: -10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  color: var(--color-spud-400);
+  box-shadow: 0 1px 3px rgba(39, 39, 39, 0.3);
+}
+
 /* when: "Live", "8 PM", "Sat" under the pin */
 .spuds-pill {
   position: absolute;

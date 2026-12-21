@@ -29,7 +29,7 @@ Motion
 Social
 8. Faces of people you've played with who are going (privacy decision
    needed). (M)
-9. "Your game" marker for parties with your favourite games. (S)
+9. "Your game" marker for parties with your favourite games. (S) **Built:** a small pink heart at the pin's top-left (clusters too), "you play X" in the pin's screen-reader label, and "You play X" on the selected-party card. Matching is `yourGame()` in `src/lib/map-pins.ts`.
 
 Sparse map
 10. Nearest-party chip: "Nearest party tonight: 3.2 mi", tap flies there. (S)

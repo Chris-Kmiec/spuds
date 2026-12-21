@@ -23,9 +23,10 @@ import {
   mapPill,
   nearbySummary,
   pulsingIds,
+  yourGame,
 } from "@/lib/map-pins";
 import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
-import { CalendarDays, MapPin, Plus, Users, X } from "lucide-react";
+import { CalendarDays, Heart, MapPin, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { saveMyLocation } from "./actions";
 import { AreaPicker } from "@/components/area-picker";
@@ -62,6 +63,8 @@ function useIsDesktop() {
   );
 }
 
+const NO_GAMES: string[] = [];
+
 type Viewer = { latitude: number | null; longitude: number | null } | null;
 
 /**
@@ -73,6 +76,7 @@ type Viewer = { latitude: number | null; longitude: number | null } | null;
 export function DiscoverExplorer({
   parties,
   forYouIds,
+  favoriteGames = NO_GAMES,
   viewer: savedViewer,
   center: savedCenter,
   areaLabel = null,
@@ -85,6 +89,8 @@ export function DiscoverExplorer({
 }: {
   parties: EventCardData[];
   forYouIds: string[];
+  /** the viewer's own games, for the "your game" marker */
+  favoriteGames?: string[];
   viewer: Viewer;
   center: { lat: number; lng: number };
   /** the place name on their profile, e.g. "Corktown, Detroit" */
@@ -231,10 +237,11 @@ export function DiscoverExplorer({
       label: pinClock === null ? null : mapPill(p, pinClock),
       live: pinClock !== null && isLive(p, pinClock),
       pulse: pulse.has(p.id),
+      yourGame: yourGame(p.games, favoriteGames),
     }));
     // origin changes only when the viewer's location arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parties, pinClock, origin.latitude, origin.longitude]);
+  }, [parties, pinClock, origin.latitude, origin.longitude, favoriteGames]);
   const summary = useMemo(
     () => (pinClock === null ? null : nearbySummary(parties, origin, pinClock)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -564,7 +571,11 @@ export function DiscoverExplorer({
           )}
           style={isDesktop ? undefined : { bottom: sheetHeight + 8 }}
         >
-          <SelectedParty party={selected} onClose={() => setSelectedId(null)} />
+          <SelectedParty
+            party={selected}
+            yourGame={yourGame(selected.games, favoriteGames)}
+            onClose={() => setSelectedId(null)}
+          />
         </div>
       )}
     </div>
@@ -573,9 +584,11 @@ export function DiscoverExplorer({
 
 function SelectedParty({
   party,
+  yourGame,
   onClose,
 }: {
   party: EventCardData;
+  yourGame: string | null;
   onClose: () => void;
 }) {
   const hostName = party.host.display_name ?? party.host.username;
@@ -611,6 +624,12 @@ function SelectedParty({
                 <span className="truncate">
                   {party.location_name ?? party.area}
                 </span>
+              </div>
+            )}
+            {yourGame && (
+              <div className="flex items-center gap-1.5 font-semibold text-soil-800">
+                <Heart className="size-3.5 shrink-0 fill-spud-400 text-spud-400" aria-hidden />
+                <span className="truncate">You play {yourGame}</span>
               </div>
             )}
           </div>

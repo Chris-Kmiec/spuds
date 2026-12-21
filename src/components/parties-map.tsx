@@ -22,6 +22,8 @@ export type MapParty = {
   live?: boolean;
   /** the soft "something's happening" ring (at most three pins) */
   pulse?: boolean;
+  /** a game from the viewer's own profile that this party features */
+  yourGame?: string | null;
 };
 
 const INTRO_KEY = "spuds-map-intro";
@@ -88,12 +90,23 @@ function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** The small heart on a pin for a party featuring one of the viewer's games. */
+function yourGameBadge() {
+  const badge = document.createElement("span");
+  badge.className = "spuds-yours";
+  badge.setAttribute("aria-hidden", "true");
+  badge.innerHTML =
+    '<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+  return badge;
+}
+
 function pinAriaLabel(p: MapParty) {
   return [
     p.title,
     p.live ? "happening now" : p.label,
     p.going ? `${p.going} going` : null,
     p.fullness === "full" ? "full, waitlist open" : p.fullness === "almost" ? "almost full" : null,
+    p.yourGame ? `you play ${p.yourGame}` : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -248,6 +261,8 @@ export function PartiesMap({
         el.appendChild(bubble);
       }
 
+      if (p.yourGame) el.appendChild(yourGameBadge());
+
       if (p.label) {
         const pill = document.createElement("span");
         pill.className = "spuds-pill";
@@ -317,8 +332,11 @@ export function PartiesMap({
         el.className = cn("spuds-pin spuds-cluster", live > 0 && "is-live");
         el.setAttribute(
           "aria-label",
-          `${ids.length} parties here${live ? `, ${live} happening now` : ""}. Zoom in to see them`
+          `${ids.length} parties here${live ? `, ${live} happening now` : ""}${
+            members.some((p) => p.yourGame) ? ", one with a game you play" : ""
+          }. Zoom in to see them`
         );
+        if (members.some((p) => p.yourGame)) el.appendChild(yourGameBadge());
         if (members.some((p) => p.pulse)) {
           const ring = document.createElement("span");
           ring.className = "spuds-pulse";

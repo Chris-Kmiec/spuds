@@ -6,6 +6,7 @@ import {
   pinLabel,
   pulsingIds,
   type PinParty,
+  yourGame,
 } from "./map-pins";
 
 const TZ = "America/Chicago";
@@ -151,5 +152,26 @@ describe("neighbourhood framing", () => {
     const { neighbourhoodIds } = await import("./map-pins");
     const ps = [{ id: "other state", latitude: 39.74, longitude: -104.99 }];
     expect(neighbourhoodIds(ps, me)).toEqual([]);
+  });
+});
+
+describe("yourGame", () => {
+  it("finds a game the viewer plays among the party's games", () => {
+    expect(yourGame(["Catan", "Mario Kart 8 Deluxe"], ["Mario Kart 8 Deluxe", "Halo"])).toBe(
+      "Mario Kart 8 Deluxe"
+    );
+  });
+  it("ignores case and stray spaces, and returns the party's spelling", () => {
+    expect(yourGame(["  mario kart  8 deluxe "], ["Mario Kart 8 Deluxe"])).toBe("mario kart  8 deluxe");
+  });
+  it("returns the first match when several games overlap", () => {
+    expect(yourGame(["Catan", "Halo"], ["Halo", "Catan"])).toBe("Catan");
+  });
+  it("is null with no overlap, no games, or no gaming profile", () => {
+    expect(yourGame(["Catan"], ["Halo"])).toBeNull();
+    expect(yourGame([], ["Halo"])).toBeNull();
+    expect(yourGame(["Catan"], [])).toBeNull();
+    expect(yourGame(null, undefined)).toBeNull();
+    expect(yourGame(["", " "], ["", " "])).toBeNull();
   });
 });
