@@ -8,7 +8,7 @@ What Spuds collects, where it lives, who can see it, why, and how long it is
 kept. The Terms, Privacy Policy and lawyer memo are built from this page.
 
 Every row was checked against the code and the database schema on
-2026-12-21 (migrations `00001` to `00039`). The "Source" column says where to
+2026-12-21 (migrations `00001` to `00040`). The "Source" column says where to
 look. If the product changes, change this page first.
 
 **How to read "who can see it":**
@@ -137,40 +137,50 @@ advertising or cross-site trackers.
 
 Spuds does not sell data, and shares it with no one else.
 
-## 10. What happens when an account is deleted today
+## 10. What happens when an account is deleted
 
-**There is no "delete my account" button yet** (planned: launch-pack B1).
-Today the founder would delete the user by hand in the Supabase dashboard.
-The database is set up so that deleting the sign-in record removes, in one
-step:
+Built in migration 00040 and `deleteAccount` in
+`src/app/(app)/profile/actions.ts`; **not shipped yet**. A member chooses
+Edit profile, then Delete account, and retypes their username. Tested in
+`tests/db/delete-account.test.ts` and `e2e-local/delete-account.spec.ts`.
 
-- the profile, gaming profile, approximate location and email preference
-- every party they host, with its address, guest list, notes, chat, reviews
-  and view counts
-- every clan they created, with its membership list
-- their RSVPs and notes to hosts
-- every message they sent
-- reviews they wrote and reviews written about them
-- follows in both directions, and blocks in both directions
-- their notifications
+In order:
+
+1. **Uploaded images are removed** from storage (profile photo, cover
+   photos, clan images: everything in the member's own folder).
+2. **Guests of their upcoming parties are told** the party is cancelled
+   (going, waitlisted or awaiting approval). In-app notice, no email.
+3. **Clans they created pass to another member** (an admin first, otherwise
+   whoever joined earliest). A clan with nobody else in it is deleted.
+4. **The sign-in record is deleted**, and with it, in one step:
+   - the profile, gaming profile, approximate location and email preference
+   - every party they hosted, past and upcoming, with its address, guest
+     list, notes, chat, reviews, view counts and invite codes
+   - their RSVPs and notes to hosts
+   - every message they sent
+   - reviews they wrote and reviews written about them
+   - follows in both directions, and blocks in both directions
+   - their notifications
 
 What stays:
 
-- **Reports** they filed or that were filed about them, without the link to
-  their account.
-- Notifications other people received that they caused, without their name.
-- Party view rows, without their user id.
-- **Uploaded images** (profile photo, cover photos, clan images). Deleting
-  the account does not delete files from storage. This is a gap; B1 should
-  close it.
+- **Reports** they filed or that were filed about them, with the link to
+  their account removed. A report about a deleted person therefore no
+  longer says who it was about; only the reason and the written details
+  remain. (Before 00040 a reported person could not be deleted at all,
+  because of a database rule. That is fixed.)
+- Notifications other people received that they caused, without their name
+  attached, and party view rows without their user id.
 - Copies in Supabase's backups, Vercel's logs, Resend's email logs and the
   recipients' inboxes, for as long as those services keep them.
 
-Two consequences the Privacy Policy and B1 need to deal with:
+Consequences worth knowing:
 
-1. Deleting a host deletes their upcoming parties without telling guests.
-   B1's default is to cancel and notify first.
-2. Deleting a user removes their messages from other people's chats.
+1. Deleting a user removes their messages from other people's chats.
+2. Deleting a host removes their past parties, so guests lose those from
+   their history, and reviews of that host disappear.
+3. Nothing stops a removed person signing up again with the same email.
+   Whether to keep an identifier to prevent that is a question in the memo.
 
 ## 11. Things Spuds does not collect
 

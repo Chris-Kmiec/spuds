@@ -186,10 +186,9 @@ reasonable costs.
 
 ## 14. Ending your account
 
-- You can stop using Spuds at any time. To delete your account, `[use
-  "Delete account" in Settings — planned, launch-pack B1; until then: email
-  [CONTACT EMAIL]]`. The Privacy Policy explains what is deleted and what is
-  kept.
+- You can stop using Spuds at any time. To delete your account, open your
+  profile, choose Edit profile, then Delete account. The Privacy Policy
+  explains what is deleted and what is kept.
 - We may suspend or remove your account if you break these terms, or if we
   stop offering Spuds.
 - Sections 4 (for content already shared), 6, 7 and 9 to 16 continue after

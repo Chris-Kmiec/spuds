@@ -48,8 +48,8 @@ bars.** That is the main source of risk.
 - **Providers:** Supabase (database, sign-in, images), Vercel (hosting,
   analytics), Mapbox (maps), Resend (email), Discord (optional sign-in),
   Unsplash (stock photos).
-- **Retention:** nothing is deleted on a schedule. Account deletion is
-  manual today; a self-serve button is planned. Reports are kept after
+- **Retention:** nothing is deleted on a schedule. Self-serve account
+  deletion is built and about to ship. Reports are kept after
   deletion.
 
 ## Attached drafts
@@ -134,6 +134,11 @@ address)?
   Anything to disclose beyond the privacy draft?
 - **Reviews** of hosts are public and written by guests. Defamation
   exposure, and do we need a way for hosts to respond or dispute?
+- **Banned or deleted users coming back.** Once an account is deleted we
+  keep nothing that identifies the person, so a report about them no longer
+  says who it was about and nothing stops them signing up again. May we, or
+  should we, keep an identifier (for example a hashed email) for people
+  removed for safety reasons?
 - **Deleting a host** deletes their parties and everyone's chat in them;
   deleting a user removes their messages from others' conversations. Any
   problem with that, or with keeping them instead?

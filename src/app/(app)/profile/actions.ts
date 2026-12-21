@@ -150,3 +150,56 @@ export async function followMany(targetIds: string[]) {
   revalidatePath("/profile");
   return {};
 }
+
+const IMAGE_BUCKETS = ["avatars", "event-images", "community-images"] as const;
+
+/**
+ * Deletes the signed-in person's account for good. Their uploaded images go
+ * first (through the Storage API, which is the only way to remove them),
+ * then the database function removes everything else and tells the guests
+ * of any upcoming party they host (migration 00040). `username` is what they
+ * typed to confirm; the database checks it again.
+ */
+export async function deleteAccount(username: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to delete your account." };
+
+  // Check the confirmation before touching anything, so a typo can't cost
+  // someone their photos while the account stays.
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("username")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!me || me.username.toLowerCase() !== username.trim().toLowerCase()) {
+    return { error: "Type your username exactly to confirm." };
+  }
+
+  // Every upload lives under "<user id>/" in its bucket.
+  for (const bucket of IMAGE_BUCKETS) {
+    for (let page = 0; page < 20; page++) {
+      const { data: files, error } = await supabase.storage
+        .from(bucket)
+        .list(user.id, { limit: 100 });
+      if (error || !files?.length) break;
+      const { error: removeError } = await supabase.storage
+        .from(bucket)
+        .remove(files.map((f) => `${user.id}/${f.name}`));
+      if (removeError) {
+        console.error("deleteAccount: could not remove images", bucket, removeError);
+        return { error: "We couldn't remove your photos, so your account was not deleted. Please try again." };
+      }
+    }
+  }
+
+  const { error } = await supabase.rpc("delete_my_account", { p_username: username.trim() });
+  if (error) return { error: userMessage(error) };
+
+  // The account is gone; clear this browser's session cookie.
+  await supabase.auth.signOut({ scope: "local" });
+  revalidatePath("/", "layout");
+  redirect("/goodbye");
+}

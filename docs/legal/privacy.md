@@ -155,18 +155,20 @@ When your account is deleted:
 - **Deleted:** your profile, gaming profile, location, email preference,
   parties you hosted (with their addresses, guest lists and chats), your
   RSVPs and notes, messages you sent, reviews you wrote and reviews about
-  you, your follows and blocks, your notifications, clans you created, and
-  images you uploaded.
+  you, your follows and blocks, your notifications, and images you
+  uploaded. A clan you created passes to another member, or is deleted if
+  you were the only one in it.
 - **Kept:** reports you made and reports about you, without your account
   attached, so we can still recognise repeated safety problems. `[LAWYER:
   confirm this is appropriate and for how long.]`
 - **Kept for a limited time:** copies in our providers' backups and logs,
   and emails already sent.
 
-`[BUILD NOTE, remove before publishing: account deletion is not built yet
-(launch-pack B1). Today uploaded images are NOT removed with the account and
-deletion is manual. The list above describes B1 as planned; do not publish
-until B1 matches it.]`
+`[BUILD NOTE, remove before publishing: account deletion is built (migration
+00040) but not shipped. It matches the list above, with two details worth a
+lawyer's eye: clans you created are handed to another member rather than
+deleted when they have other members, and a kept report no longer says who it
+was about once that person's account is gone.]`
 
 ## 7. Your choices
 
@@ -179,8 +181,8 @@ until B1 matches it.]`
   the link in emails. Consider adding one.]`
 - **Block** anyone, from their profile.
 - **Cancel** an RSVP, or leave a clan, at any time.
-- **Delete your account:** `[Settings, then "Delete account" — planned B1;
-  until then: email [CONTACT EMAIL]]`.
+- **Delete your account:** on your profile, choose Edit profile, then
+  Delete account.
 - **Ask for a copy** of your information, or ask us to correct it, by
   emailing `[CONTACT EMAIL]`.
 

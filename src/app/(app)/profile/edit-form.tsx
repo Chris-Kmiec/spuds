@@ -1,6 +1,7 @@
 "use client";
 
 import { updateProfile } from "./actions";
+import { DeleteAccount } from "./delete-account";
 import { logout } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -105,6 +106,7 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
           {pending ? "Saving…" : "Save"}
         </Button>
       </div>
+      <DeleteAccount username={profile.username} />
     </Card>
   );
 }

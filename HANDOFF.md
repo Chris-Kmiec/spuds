@@ -413,6 +413,22 @@ category by category and matches exactly.
     switching a party from public to invite-only keeps existing guests but
     drops anyone who had only viewed it.
 
+## Launch pack, Part B (in progress, on the branch, not shipped)
+
+- **B1 Account deletion** (migration 00040, built 2026-12-21). Profile, Edit
+  profile, Delete account; the dialog lists what goes and needs the
+  username retyped. `deleteAccount` (profile/actions.ts) removes the
+  member's uploaded images through the Storage API (SQL can't delete them),
+  then calls `delete_my_account()`, which tells guests of upcoming parties,
+  hands clans to another member, and deletes the sign-in record; foreign
+  keys do the rest. Reports are kept without the account attached. Lands on
+  `/goodbye`.
+  - Found and fixed on the way: `reports_check` made it impossible to delete
+    anyone who had been reported (the dashboard delete would have failed
+    too). The rule now applies only when a report is filed.
+  - `docs/legal/data-inventory.md` section 10 is the plain-language record
+    of what goes and what stays.
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**

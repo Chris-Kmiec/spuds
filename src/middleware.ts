@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   "/unsubscribe", // reached from an email link, so no session exists
   "/api", // machine-to-machine routes authenticate with their own secrets
   "/manifest.webmanifest", // fetched by the browser for "Add to Home Screen"
+  "/goodbye", // shown right after deleting an account, when no session exists
   "/robots.txt", // search engines; without this they were sent to the login page
   "/sitemap.xml",
 ];
