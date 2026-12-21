@@ -7,6 +7,9 @@ import { RsvpPanel } from "./rsvp-panel";
 import { ReviewForm } from "./review-form";
 import { ViewTracker } from "./view-tracker";
 import { ShareButton } from "@/components/share-button";
+import { AddToCalendar } from "@/components/add-to-calendar";
+import { calendarLocation } from "@/lib/calendar";
+import { siteOrigin } from "@/lib/site";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -206,6 +209,19 @@ export default async function EventDetailPage({
   // survives the refresh that follows submitting.
   const wentToPastParty = isPast && !isHost && myRsvp === "going";
   const hostName = event.host.display_name ?? event.host.username;
+  // Going guests and the host can put it in their calendar, address included.
+  const calendarParty =
+    canChat && !isPast && event.status !== "cancelled"
+      ? {
+          id: event.id,
+          title: event.title,
+          start_time: event.start_time,
+          end_time: event.end_time,
+          location: calendarLocation(event.location_name, location?.address, event.area),
+          hostName,
+          url: `${await siteOrigin()}/events/${event.id}`,
+        }
+      : null;
   const crew = partyCrew(event, viewer?.id ?? null);
   const showCrew =
     crew.isMember &&
@@ -648,9 +664,15 @@ export default async function EventDetailPage({
           )}
 
           {(canChat && conversation) ||
+          calendarParty ||
           (!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist" || myRsvp === "requested")) ? (
             <Section>
               <div className="space-y-2">
+                {calendarParty && (
+                  <div className="pb-2">
+                    <AddToCalendar party={calendarParty} />
+                  </div>
+                )}
                 {canChat && conversation && (
                   <Link href={`/messages/${conversation.id}`} className="block">
                     <Button variant="outline" className="w-full">

@@ -1,4 +1,6 @@
+import { AddToCalendar } from "@/components/add-to-calendar";
 import { Celebration } from "@/components/celebration";
+import { calendarLocation } from "@/lib/calendar";
 import { SharePanel } from "./share-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,7 +34,7 @@ export default async function SharePartyPage({
   const { data: party } = await supabase
     .from("events")
     .select(
-      "id, host_id, title, start_time, timezone, location_name, area, capacity, attendees:event_attendees(status, user_id)"
+      "id, host_id, title, start_time, end_time, timezone, location_name, area, capacity, status, host:profiles!events_host_id_fkey(display_name, username), attendees:event_attendees(status, user_id)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -48,6 +50,26 @@ export default async function SharePartyPage({
 
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  // Right after "You're in!" is when people want it in their calendar. The
+  // address comes from a table only the host and going guests can read.
+  let calendarParty = null;
+  if (justJoined && party.status !== "cancelled") {
+    const { data: place } = await supabase
+      .from("event_locations")
+      .select("address")
+      .eq("event_id", id)
+      .maybeSingle();
+    const host = party.host as unknown as { display_name: string | null; username: string } | null;
+    calendarParty = {
+      id: party.id,
+      title: party.title,
+      start_time: party.start_time,
+      end_time: party.end_time,
+      location: calendarLocation(party.location_name, place?.address, party.area),
+      hostName: host?.display_name || host?.username || null,
+      url: `${origin}/events/${id}`,
+    };
+  }
   const going = attendees.filter((a) => a.status === "going").length;
   const heading = justPublished
     ? "Your party is live"
@@ -80,6 +102,12 @@ export default async function SharePartyPage({
         <h1 className="mt-3 font-display text-3xl font-extrabold">{heading}</h1>
         <p className="mx-auto mt-2 max-w-sm text-soil-800/70">{blurb}</p>
       </div>
+
+      {calendarParty && (
+        <Card className="p-4">
+          <AddToCalendar party={calendarParty} />
+        </Card>
+      )}
 
       <Card className="overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
