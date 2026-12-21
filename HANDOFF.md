@@ -347,12 +347,16 @@ changed, and the rules it leaves behind:
   `discover-explorer.tsx`), cutting Discover's up-front JavaScript from 701 kB
   to 202 kB so the list and search respond first. The lab score for the map
   itself is not trustworthy here (the test browser has no graphics chip);
-  judge it on a real phone, or turn on Vercel Speed Insights.
+  judge it on a real phone, or turn on Vercel Speed Insights. Measured on
+  production after shipping: 54 (was 38), largest paint 3.2 s (was 6.0 s).
+  Still open: a layout shift of 0.116 on Discover as the party rail settles
+  (seen only on production, with the map running).
 - `robots.txt` and `sitemap.xml` exist and are reachable; they used to
   redirect search engines to the login page.
 
-**Migration 00038 is not applied to production yet** (the cancellation notice
-and six indexes). It is backward compatible; apply it when this work ships.
+**Shipped 2026-12-21** (main at `d6be0b9`), with migration 00038 applied to
+production afterwards. Production's schema was compared with the repo
+category by category and matches exactly.
 
 **Left for later, on purpose**
 - Supabase's performance scan flags row-security policies that call
@@ -362,7 +366,7 @@ and six indexes). It is backward compatible; apply it when this work ships.
   its visible "9+". Screen readers get the better text; voice-control users
   can say "Notifications".
 
-## Part 6 features (built 2026-12-21, on the branch)
+## Part 6 features (shipped 2026-12-21, except invite-only)
 
 - **Add to calendar.** Going guests and hosts get Google, Apple (.ics) and
   Outlook links right after "You're in!" and on the party page
@@ -371,9 +375,9 @@ and six indexes). It is backward compatible; apply it when this work ships.
   because it carries the street address. Times are written in UTC.
 - **"Your game" on the map.** A party featuring a game from the viewer's
   gaming profile gets a heart on its pin and "You play X" on its card
-  (`yourGame()` in `lib/map-pins.ts`). The pin itself can't be browser-tested
-  here (the Mapbox token only works on getspuds.com): look at it on the live
-  site after shipping.
+  (`yourGame()` in `lib/map-pins.ts`). The pin can't be browser-tested
+  locally (the Mapbox token only works on getspuds.com); it was checked on
+  the live site after shipping.
 - **Home-screen install prompt** (`components/install-prompt.tsx`,
   `lib/install.ts`). Phones and tablets only, shown on the profile and right
   after RSVPing or publishing. Android uses the browser's own prompt, caught
