@@ -413,7 +413,7 @@ category by category and matches exactly.
     switching a party from public to invite-only keeps existing guests but
     drops anyone who had only viewed it.
 
-## Launch pack, Part B (B1 shipped; B2 and B3 built, not shipped)
+## Launch pack, Part B (all shipped 2026-12-21, main `5101df9`)
 
 - **B1 Account deletion** (migration 00040, shipped 2026-12-21, main
   `748ee54`). The migrations went to production before the code this time,
@@ -432,7 +432,7 @@ category by category and matches exactly.
   - `docs/legal/data-inventory.md` section 10 is the plain-language record
     of what goes and what stays.
 
-- **B2 Legal pages** (built 2026-12-21, not shipped). `/terms`, `/privacy`,
+- **B2 Legal pages** (shipped 2026-12-21, with the draft banner). `/terms`, `/privacy`,
   `/safety`, `/guidelines`, public and static, rendered at build time from
   the Markdown in `docs/legal/` by `src/lib/legal.ts` and
   `components/legal-page.tsx`. Edit the Markdown and the pages follow.
@@ -446,7 +446,7 @@ category by category and matches exactly.
   - Linked from the landing footer, the profile, the legal pages' own
     footer, "Safety tips" on every party page, and the host wizard. **Not
     linked from signup yet**, on purpose.
-- **B3 Agreement at signup** (built, switched off; migration 00041 not
+- **B3 Agreement at signup** (shipped switched off; migration 00041 is
   applied to production). With `NEXT_PUBLIC_SIGNUP_AGREEMENT=on` at build
   time, signup shows a required "I'm 18 or older and agree to the Terms and
   Privacy Policy" box (and a line under the Discord button), and the answer
@@ -455,7 +455,8 @@ category by category and matches exactly.
   to write those columns. Discord and confirm-by-email signups are recorded
   when they finish setup. The age (18) and version live in
   `src/lib/legal-status.ts`.
-  - To switch on: apply 00041, set the env var in Vercel, redeploy. To test
+  - To switch on: set the env var in Vercel and redeploy (00041 is already
+    applied). To test
     it locally: `NEXT_PUBLIC_SIGNUP_AGREEMENT=on npm run build:test`, then
     run `e2e-local/legal.spec.ts` with the same variable.
   - Not built: asking existing members to accept, or re-asking when the
