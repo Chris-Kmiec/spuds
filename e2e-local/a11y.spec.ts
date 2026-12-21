@@ -46,7 +46,15 @@ for (const scheme of ["light", "dark"] as const) {
       const host = await createTestUser("host", { displayName: "Hana Host" });
       const party = await createTestParty(host);
       const page = await visitor();
-      for (const path of ["/", "/login", "/signup", `/events/${party.id}`, "/events/00000000-0000-4000-8000-000000000000"]) {
+      for (const path of [
+        "/",
+        "/login",
+        "/signup",
+        `/events/${party.id}`,
+        "/events/00000000-0000-4000-8000-000000000000",
+        // the sign-in page an invite link shows a signed-out visitor
+        `/events/00000000-0000-4000-8000-000000000000?invite=${"a".repeat(32)}`,
+      ]) {
         await page.goto(path);
         await page.waitForLoadState("networkidle");
         await check(page, `${scheme} ${path}`);

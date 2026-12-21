@@ -1,12 +1,13 @@
 import { Logo } from "@/components/brand";
 import { GuestJoinPanel } from "./guest-join-panel";
 import { PartyCover } from "@/components/party-cover";
-import { describeParty, loadInviter, loadParty } from "./load-party";
+import { describeParty, loadInviter, loadPartyWithInvite } from "./load-party";
 import { CancelRsvp } from "./cancel-rsvp";
 import { RsvpPanel } from "./rsvp-panel";
 import { ReviewForm } from "./review-form";
 import { ViewTracker } from "./view-tracker";
 import { ShareButton } from "@/components/share-button";
+import { InviteGate } from "./invite-gate";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { calendarLocation } from "@/lib/calendar";
 import { siteOrigin } from "@/lib/site";
@@ -24,6 +25,7 @@ import {
   formatEventTime,
   formatPrice,
   inviterUsername,
+  inviteCodeParam,
   partyInvitePath,
   timeZoneLabel,
 } from "@/lib/utils";
@@ -33,16 +35,17 @@ import {
   ChevronRight,
   Dices,
   Gamepad2,
-  Pencil,
-  Repeat,
-  Trophy,
-  Tv,
+  Lock,
   MapPin,
   MessageCircle,
+  Pencil,
+  Repeat,
   Shield,
   ShieldCheck,
   Star,
   Ticket,
+  Trophy,
+  Tv,
   UserCheck,
   Users,
   Wrench,
@@ -55,7 +58,7 @@ import { notFound, redirect } from "next/navigation";
 
 type Params = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ join?: string; from?: string }>;
+  searchParams: Promise<{ join?: string; from?: string; invite?: string }>;
 };
 
 /** What Discord, iMessage and friends show when a party link is pasted. */
@@ -63,10 +66,19 @@ export async function generateMetadata({
   params,
   searchParams,
 }: Params): Promise<Metadata> {
-  const event = await loadParty((await params).id);
-  if (!event) return { title: "Party not found" };
+  const query = await searchParams;
+  const inviteCode = inviteCodeParam(query.invite);
+  const event = await loadPartyWithInvite((await params).id, inviteCode);
+  // An invite-only party gives nothing away in a link preview.
+  const privateParty = {
+    title: "Private party on Spuds",
+    description: "You're invited. Sign in to see the details.",
+    robots: { index: false, follow: false },
+  };
+  if (!event) return inviteCode ? privateParty : { title: "Party not found" };
+  if (event.visibility === "invite") return { ...privateParty, title: event.title, openGraph: { title: privateParty.title, description: privateParty.description } };
 
-  const inviter = await loadInviter(inviterUsername((await searchParams).from));
+  const inviter = await loadInviter(inviterUsername(query.from));
   const description = describeParty(event);
   // "Dana invited you to Smash Night" reads warmer in a group chat.
   const shareTitle = inviter
@@ -94,7 +106,8 @@ export default async function EventDetailPage({
   searchParams,
 }: Params) {
   const { id } = await params;
-  const { join, from } = await searchParams;
+  const { join, from, invite } = await searchParams;
+  const inviteCode = inviteCodeParam(invite);
   const supabase = await createClient();
   const { profile: viewer } = await getCurrentProfile();
 
@@ -104,13 +117,19 @@ export default async function EventDetailPage({
     const back = new URLSearchParams();
     if (join) back.set("join", join);
     if (inviterUsername(from)) back.set("from", inviterUsername(from)!);
+    if (inviteCode) back.set("invite", inviteCode);
     const query = back.toString();
     redirect(
       `/onboarding?next=${encodeURIComponent(`/events/${id}${query ? `?${query}` : ""}`)}`
     );
   }
 
-  const event = await loadParty(id);
+  const event = await loadPartyWithInvite(id, inviteCode);
+  // Signed out with an invite link: they need an account before the
+  // database will show them anything. Say so, without confirming the party.
+  if (!event && inviteCode && !viewer) {
+    return <InviteGate next={partyInvitePath(id, inviterUsername(from), inviteCode)} />;
+  }
   if (!event) notFound();
 
   const isGuest = !viewer;
@@ -209,6 +228,17 @@ export default async function EventDetailPage({
   // survives the refresh that follows submitting.
   const wentToPastParty = isPast && !isHost && myRsvp === "going";
   const hostName = event.host.display_name ?? event.host.username;
+  // Only the host can share an invite-only party; the database hands the
+  // code to nobody else.
+  let hostInviteCode: string | null = null;
+  if (isHost && event.visibility === "invite") {
+    const { data } = await supabase
+      .from("event_invites")
+      .select("code")
+      .eq("event_id", event.id)
+      .maybeSingle();
+    hostInviteCode = data?.code ?? null;
+  }
   // Going guests and the host can put it in their calendar, address included.
   const calendarParty =
     canChat && !isPast && event.status !== "cancelled"
@@ -374,9 +404,9 @@ export default async function EventDetailPage({
                 <UserCheck className="size-4" /> Check in
               </Link>
             )}
-          {!isPast && (
+          {!isPast && (event.visibility !== "invite" || isHost) && (
             <ShareButton
-              path={partyInvitePath(event.id, viewer?.username)}
+              path={partyInvitePath(event.id, viewer?.username, hostInviteCode)}
               title={event.title}
             />
           )}
@@ -397,6 +427,14 @@ export default async function EventDetailPage({
               {isPast && (
                 <>
                   <span aria-hidden>·</span> Past party
+                </>
+              )}
+              {event.visibility === "invite" && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Lock className="size-3.5" aria-hidden /> Invite-only
+                  </span>
                 </>
               )}
             </p>
@@ -736,6 +774,7 @@ export default async function EventDetailPage({
                 isHost={isHost}
                 isPast={isPast}
                 joinMode={event.join_mode}
+                canInvite={event.visibility !== "invite" || isHost}
                 autoOpen={
                   join === "1" && (myRsvp === null || myRsvp === "cancelled")
                 }

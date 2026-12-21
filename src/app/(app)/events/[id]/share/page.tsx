@@ -2,6 +2,7 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { Celebration } from "@/components/celebration";
 import { InstallPrompt } from "@/components/install-prompt";
 import { calendarLocation } from "@/lib/calendar";
+import { ResetInviteLink } from "./reset-invite-link";
 import { SharePanel } from "./share-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -35,7 +36,7 @@ export default async function SharePartyPage({
   const { data: party } = await supabase
     .from("events")
     .select(
-      "id, host_id, title, start_time, end_time, timezone, location_name, area, capacity, status, host:profiles!events_host_id_fkey(display_name, username), attendees:event_attendees(status, user_id)"
+      "id, host_id, title, start_time, end_time, timezone, location_name, area, capacity, status, visibility, host:profiles!events_host_id_fkey(display_name, username), attendees:event_attendees(status, user_id)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -48,6 +49,21 @@ export default async function SharePartyPage({
     redirect(`/events/${id}`);
   const justPublished = isHost && query.new === "1";
   const justJoined = !isHost && query.rsvp === "1" && mine === "going";
+  // Invite-only: only the host invites. A guest still lands here for the
+  // "You're in!" moment, but has no link to pass on.
+  const inviteOnly = party.visibility === "invite";
+  if (inviteOnly && !isHost && !justJoined) redirect(`/events/${id}`);
+  let inviteCode: string | null = null;
+  if (inviteOnly && isHost) {
+    const { data } = await supabase
+      .from("event_invites")
+      .select("code")
+      .eq("event_id", id)
+      .maybeSingle();
+    inviteCode = data?.code ?? null;
+  }
+  const partyHost = party.host as unknown as { display_name: string | null; username: string } | null;
+  const partyHostName = partyHost?.display_name || partyHost?.username || "the host";
 
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
@@ -79,9 +95,13 @@ export default async function SharePartyPage({
       : isHost
         ? "Share your party"
         : "Invite your friends";
-  const blurb = isHost
-    ? "Parties fill up when hosts share them. Send the invite to everyone you'd want there."
-    : "Parties are better with your people. Send this to whoever you'd want there.";
+  const blurb = inviteOnly
+    ? isHost
+      ? "This party is invite-only. Only people who open your link can see it, and they'll need a Spuds account."
+      : `This party is invite-only, so only ${partyHostName} can invite people. Your spot is saved.`
+    : isHost
+      ? "Parties fill up when hosts share them. Send the invite to everyone you'd want there."
+      : "Parties are better with your people. Send this to whoever you'd want there.";
 
   return (
     <div className="space-y-5">
@@ -110,25 +130,40 @@ export default async function SharePartyPage({
         </Card>
       )}
 
-      <Card className="overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/events/${id}/share/preview`}
-          alt="The preview card your link will show"
-          width={1200}
-          height={630}
-          className="aspect-[1200/630] w-full bg-cream-200"
-        />
-        <p className="px-4 py-3 text-xs text-soil-800/70">
-          What your friends see when you paste the link
-        </p>
-      </Card>
+      {inviteOnly ? (
+        isHost && (
+          <p className="rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70">
+            When you paste the link, the preview only says &ldquo;Private party
+            on Spuds&rdquo;. The details stay with the people you invite.
+          </p>
+        )
+      ) : (
+        <Card className="overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/events/${id}/share/preview`}
+            alt="The preview card your link will show"
+            width={1200}
+            height={630}
+            className="aspect-[1200/630] w-full bg-cream-200"
+          />
+          <p className="px-4 py-3 text-xs text-soil-800/70">
+            What your friends see when you paste the link
+          </p>
+        </Card>
+      )}
 
-      <SharePanel
-        title={party.title}
-        pitch={invitePitch({ ...party, going }, isHost ? "host" : "guest")}
-        url={`${origin}${partyInvitePath(id, profile?.username)}`}
-      />
+      {(!inviteOnly || isHost) && (
+        <SharePanel
+          // A reset link is a new invite: start the message afresh.
+          key={inviteCode ?? "public"}
+          title={party.title}
+          pitch={invitePitch({ ...party, going }, isHost ? "host" : "guest")}
+          url={`${origin}${partyInvitePath(id, profile?.username, inviteCode)}`}
+        />
+      )}
+
+      {inviteOnly && isHost && <ResetInviteLink eventId={id} />}
 
       {(justPublished || justJoined) && <InstallPrompt />}
 

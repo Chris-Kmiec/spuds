@@ -53,6 +53,8 @@ export type EventRow = {
   capacity: number;
   /** "approval": guests request to join and the host approves each one. */
   join_mode: "open" | "approval";
+  /** "invite": hidden everywhere; only people with the host's link can see it */
+  visibility: "public" | "invite";
   price: number;
   skill_level: "all" | "beginner" | "intermediate" | "competitive";
   equipment: string | null;

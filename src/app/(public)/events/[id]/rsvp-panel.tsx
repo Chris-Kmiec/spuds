@@ -16,6 +16,7 @@ export function RsvpPanel({
   isHost,
   isPast,
   joinMode = "open",
+  canInvite = true,
   autoOpen = false,
 }: {
   eventId: string;
@@ -26,6 +27,8 @@ export function RsvpPanel({
   waitlistPosition: number | null;
   isHost: boolean;
   isPast: boolean;
+  /** false for guests of an invite-only party: only the host invites. */
+  canInvite?: boolean;
   /** Open straight to the RSVP sheet (arriving back from sign-up). */
   autoOpen?: boolean;
 }) {
@@ -95,7 +98,7 @@ export function RsvpPanel({
                   : "We'll bump you in automatically if a spot opens up."}
               </p>
             </div>
-            {myStatus === "going" && (
+            {myStatus === "going" && canInvite && (
               <Button
                 className="shrink-0"
                 onClick={() => router.push(`/events/${eventId}/share`)}

@@ -26,6 +26,7 @@ export type NewEventInput = {
   price: number;
   skill_level: string;
   join_mode: "open" | "approval";
+  visibility?: "public" | "invite";
   equipment: string;
   rules: string;
   community_id: string | null;
@@ -66,6 +67,7 @@ export async function createEvent(input: NewEventInput) {
       price: Math.max(0, input.price),
       skill_level: input.skill_level,
       join_mode: input.join_mode === "approval" ? "approval" : "open",
+      visibility: input.visibility === "invite" ? "invite" : "public",
       equipment: input.equipment.trim() || null,
       rules: input.rules.trim() || null,
       community_id: input.community_id,
@@ -105,6 +107,7 @@ export type EditEventInput = {
   capacity: number;
   price: number;
   join_mode: "open" | "approval";
+  visibility?: "public" | "invite";
   equipment: string;
   rules: string;
 };
@@ -153,6 +156,7 @@ export async function editEvent(eventId: string, input: EditEventInput) {
       capacity,
       price: Math.max(0, input.price),
       join_mode: input.join_mode === "approval" ? "approval" : "open",
+      visibility: input.visibility === "invite" ? "invite" : "public",
       equipment: input.equipment.trim() || null,
       rules: input.rules.trim() || null,
     })
@@ -223,4 +227,17 @@ export async function setPartyRepeat(
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/discover");
   return {};
+}
+
+/**
+ * Gives an invite-only party a new link. The old one stops working for
+ * anyone who hasn't opened it yet; people already let in keep their place.
+ */
+export async function resetInviteLink(eventId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reset_party_invite", { p_event: eventId });
+  if (error) return { error: userMessage(error) };
+  revalidatePath(`/events/${eventId}/share`);
+  revalidatePath(`/events/${eventId}`);
+  return { ok: true };
 }

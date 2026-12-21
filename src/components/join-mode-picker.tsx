@@ -30,3 +30,31 @@ export function JoinModePicker({
     </div>
   );
 }
+
+/** "Who can see it?" for the create wizard and edit form. */
+export function VisibilityPicker({
+  value,
+  onChange,
+}: {
+  value: EventRow["visibility"];
+  onChange: (v: EventRow["visibility"]) => void;
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-sm font-semibold">Who can see it?</p>
+      <div className="flex flex-wrap gap-2">
+        <Chip selected={value === "public"} onClick={() => onChange("public")}>
+          Everyone
+        </Chip>
+        <Chip selected={value === "invite"} onClick={() => onChange("invite")}>
+          Invite-only
+        </Chip>
+      </div>
+      <p className="mt-2 text-xs text-soil-800/70">
+        {value === "invite"
+          ? "Hidden from Discover and the map. Only people you send your invite link to can see it, and they need a Spuds account."
+          : "Shown on Discover and the map, so new people can find you."}
+      </p>
+    </div>
+  );
+}

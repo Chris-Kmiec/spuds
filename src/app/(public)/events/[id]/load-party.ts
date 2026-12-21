@@ -33,6 +33,20 @@ export const loadParty = cache(async (id: string) => {
   return (data as unknown as PartyWithPeople | null) ?? null;
 });
 
+/**
+ * Loads a party for someone arriving with an invite code. A signed-in
+ * visitor with the right code is let in first (the database records them and
+ * shows them the party from then on); a wrong code or a signed-out visitor
+ * changes nothing. One call per request, so the page and its metadata agree.
+ */
+export const loadPartyWithInvite = cache(async (id: string, inviteCode: string | null) => {
+  if (inviteCode) {
+    const supabase = await createClient();
+    await supabase.rpc("redeem_party_invite", { p_event: id, p_code: inviteCode });
+  }
+  return loadParty(id);
+});
+
 /** Who shared the link (the `?from=` username), for "Dana invited you". */
 export const loadInviter = cache(async (username: string | null) => {
   if (!username) return null;

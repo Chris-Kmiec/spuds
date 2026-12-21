@@ -42,6 +42,7 @@ export default async function CommunityDetailPage({
       )
       .eq("community_id", community.id)
       .eq("status", "published")
+      .eq("visibility", "public")
       .gte("start_time", new Date().toISOString())
       .order("start_time", { ascending: true }),
   ]);

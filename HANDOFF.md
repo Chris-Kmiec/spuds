@@ -366,7 +366,7 @@ category by category and matches exactly.
   its visible "9+". Screen readers get the better text; voice-control users
   can say "Notifications".
 
-## Part 6 features (shipped 2026-12-21, except invite-only)
+## Part 6 features (shipped 2026-12-21, except invite-only, which is built)
 
 - **Add to calendar.** Going guests and hosts get Google, Apple (.ics) and
   Outlook links right after "You're in!" and on the party page
@@ -384,9 +384,34 @@ category by category and matches exactly.
   site-wide by a small script in the root layout (`install-capture.tsx`)
   because Chrome announces it once, early. iPhone gets the two taps spelled
   out. Never shown when already installed; "Not now" silences it for 90 days.
-- **Invite-only parties: not started.** Waiting on two answers from the user:
-  can guests forward the link or only the host invite, and does host approval
-  also apply.
+- **Invite-only parties** (built 2026-12-21, **not shipped**; migration 00039
+  not applied to production). Decisions from the user: only the host
+  invites; a forwarded link still needs a signed-in account and the host
+  sees who opened it; "Request to join" stays a separate, optional setting.
+  - `events.visibility` is `public` or `invite`, picked under "Who can see
+    it?" in the wizard and edit form.
+  - Hidden by row-level security, not just the app: the party row and its
+    guest list are readable only by the host, people in
+    `event_invite_access`, and guests (`can_see_party()`). Discover and clan
+    pages also filter it out for people who are invited.
+  - The host's share screen builds a link with `?invite=<code>`. The code
+    lives in `event_invites`, readable only by the host. Opening the link
+    signed in calls `redeem_party_invite()`, which records the person and
+    lets them in. Signed out, they see a "private party" page that reveals
+    nothing and sends them through login or signup and back.
+  - Guests get no share screen and no Share button. An RSVP without an
+    invitation is refused by a trigger, even with the party's id.
+  - Link previews say only "Private party on Spuds".
+  - The host can reset the link (`reset_party_invite()`); people already let
+    in stay in.
+  - No friend alerts. A repeating invite-only party stays invite-only and
+    lets last time's guests see the next one.
+  - Tests: `tests/db/invite-only.test.ts` (15) and
+    `e2e-local/invite-only.spec.ts`.
+  - Known limits: reviews of an invite-only party's host are public like any
+    review (they name the reviewer and host, not the party's details); and
+    switching a party from public to invite-only keeps existing guests but
+    drops anyone who had only viewed it.
 
 ## Open items / next steps
 

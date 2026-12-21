@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-import { JoinModePicker } from "@/components/join-mode-picker";
+import { JoinModePicker, VisibilityPicker } from "@/components/join-mode-picker";
 import { LocationPicker } from "@/components/location-picker";
 import { CoverPicker } from "@/components/cover-picker";
 import { PartyCover } from "@/components/party-cover";
@@ -72,6 +72,7 @@ export function EventWizard({
   const [capacity, setCapacity] = useState(8);
   const [price, setPrice] = useState(0);
   const [joinMode, setJoinMode] = useState<"open" | "approval">("open");
+  const [visibility, setVisibility] = useState<"public" | "invite">("public");
   const [communityId, setCommunityId] = useState<string | null>(null);
   const [repeat, setRepeat] = useState<RepeatFrequency | null>(null);
   // Details
@@ -167,6 +168,7 @@ export function EventWizard({
         price,
         skill_level: "all",
         join_mode: joinMode,
+        visibility,
         equipment,
         rules,
         community_id: communityId,
@@ -393,6 +395,7 @@ export function EventWizard({
               />
             </label>
           </div>
+          <VisibilityPicker value={visibility} onChange={setVisibility} />
           <JoinModePicker value={joinMode} onChange={setJoinMode} />
           {communities.length > 0 && (
             <div>
@@ -486,6 +489,7 @@ export function EventWizard({
               {startIso &&
                 `${formatEventDate(startIso, timezone)} · ${formatEventTime(startIso, timezone)}`}{" "}
               · {locationName} · {formatPrice(price)} · {capacity} spots
+              {visibility === "invite" && " · Invite-only"}
               {joinMode === "approval" && " · Request to join"}
             </p>
             {description && (

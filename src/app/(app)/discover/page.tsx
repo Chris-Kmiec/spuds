@@ -54,6 +54,8 @@ export default async function DiscoverPage({
       "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
     )
     .eq("status", "published")
+    // Invite-only parties never appear here, even for people invited to them.
+    .eq("visibility", "public")
     // Parties stay on Discover until they end, so live ones show on the
     // map. No end time: assume they run DEFAULT_PARTY_HOURS.
     .or(

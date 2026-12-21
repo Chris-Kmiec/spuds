@@ -193,10 +193,23 @@ export function initials(name: string) {
  * A party link that remembers who shared it ("Dana invited you"). Usernames
  * are public, so nothing private rides along.
  */
-export function partyInvitePath(eventId: string, username?: string | null) {
-  return username
-    ? `/events/${eventId}?from=${encodeURIComponent(username)}`
-    : `/events/${eventId}`;
+export function partyInvitePath(
+  eventId: string,
+  username?: string | null,
+  /** an invite-only party's secret code; only ever the host's to share */
+  inviteCode?: string | null,
+) {
+  const q = new URLSearchParams();
+  if (username) q.set("from", username);
+  if (inviteCode) q.set("invite", inviteCode);
+  const query = q.toString();
+  return query ? `/events/${eventId}?${query}` : `/events/${eventId}`;
+}
+
+/** The `invite` param, if it looks like one of our codes (32 hex characters). */
+export function inviteCodeParam(invite: string | string[] | undefined) {
+  const value = Array.isArray(invite) ? invite[0] : invite;
+  return value && /^[a-f0-9]{32}$/.test(value) ? value : null;
 }
 
 /** The `from` param, if it's a well-formed username ([a-z0-9_], 3–24). */

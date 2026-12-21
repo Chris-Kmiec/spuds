@@ -8,7 +8,7 @@ What Spuds collects, where it lives, who can see it, why, and how long it is
 kept. The Terms, Privacy Policy and lawyer memo are built from this page.
 
 Every row was checked against the code and the database schema on
-2026-12-21 (migrations `00001` to `00038`). The "Source" column says where to
+2026-12-21 (migrations `00001` to `00039`). The "Source" column says where to
 look. If the product changes, change this page first.
 
 **How to read "who can see it":**
@@ -52,6 +52,9 @@ history. One rounded point is stored per user, replaced each time.
 | Public map pin | `events.latitude/longitude`, moved 150 to 400 metres from the real spot in a random direction | Anyone | A pin on the map that does not reveal the address | Same | Migration 00018 |
 | Exact street address and exact coordinates | `event_locations` | Only the host and guests whose RSVP is "going" (and Spuds) | So confirmed guests can find the party | Same | `event_locations` select policy; tested in `tests/db/visibility.test.ts` |
 | Cover photo, if the host uploads one | Supabase Storage, `event-images` bucket (public) | Anyone with the link | Shown on the party | See section 9 | `src/lib/upload.ts` |
+| Invite-only parties: the whole party, including its guest list | `events.visibility = 'invite'` | Only the host, people who opened the host's invite link while signed in, and guests | Private game nights | Same | Migration 00039; `tests/db/invite-only.test.ts` |
+| Invite code for an invite-only party | `event_invites` | Only the host (and Spuds) | The secret in the host's invite link | Until the party is deleted or the host resets it | Migration 00039 |
+| Who opened an invite link: user, party, when | `event_invite_access` | That user and the host (and Spuds) | Lets an invited person see the party; shows the host who has the link | Until the party or the account is deleted | Migration 00039 |
 | Repeat schedule (weekly and so on) | `party_series` | Anyone | Creates the next party automatically | Until the host's account is deleted | Migration 00020 |
 
 ## 4. RSVPs and attendance
