@@ -296,8 +296,8 @@ applied then. Before relying on a migration, check the live schema.
 **Operational gotchas learned the hard way:**
 - **`next build` depends on Google Fonts being reachable.** On 2026-12-20 a
   CI build failed inside `next/font` ("Cannot read properties of null") and
-  passed on a re-run with no changes. The Test database job retries its
-  build once. The same blip could fail a Vercel deploy (redeploy fixes it);
+  passed on a re-run with no changes, and it happened again the same night
+  in another job. Every CI build step now retries once. The same blip could fail a Vercel deploy (redeploy fixes it);
   self-hosting the two fonts with `next/font/local` would remove the risk.
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —
   it coincided with a bluescreen. Verify UI with headless Playwright instead.

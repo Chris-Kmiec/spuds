@@ -34,7 +34,9 @@ jobs:
       - run: npm test
 
       # The build needs these to exist; values are irrelevant for a type/compile check.
-      - run: npm run build
+      # One retry: the build downloads fonts from Google, which now and then
+      # answers with something next/font can't parse.
+      - run: npm run build || { echo "Build failed, retrying once"; sleep 5; npm run build; }
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
