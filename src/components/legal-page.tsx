@@ -76,9 +76,11 @@ function Piece({ block }: { block: Block }) {
       return <Items items={block.items} ordered={block.ordered} />;
     case "table":
       return (
-        // Wide tables scroll sideways on a phone instead of squashing.
-        <div className="-mx-4 overflow-x-auto px-4" tabIndex={0} role="region" aria-label="Table">
-          <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
+        // Two-column tables fit a phone; wider ones scroll sideways instead of squashing.
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
+          <table
+            className={`w-full border-collapse text-left text-sm ${block.head.length > 2 ? "min-w-[32rem]" : ""}`}
+          >
             <thead>
               <tr>
                 {block.head.map((cell, i) => (
