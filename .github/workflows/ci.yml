@@ -65,6 +65,13 @@ jobs:
 
       # Fails here if any migration doesn't apply from scratch, or the seed
       # no longer fits the schema. Only the services the app uses are started.
+      # supabase/config.toml uses ports 44320-44324 (picked to dodge
+      # Windows' reserved ranges). On Linux those are in the range the system
+      # hands out for outgoing connections, so one can already be taken and
+      # the database then fails to start. Reserve them first.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=44320-44329
+
       - name: Start Supabase (all migrations, then the seed)
         run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta
 
@@ -128,6 +135,13 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.122.1
+
+      # supabase/config.toml uses ports 44320-44324 (picked to dodge
+      # Windows' reserved ranges). On Linux those are in the range the system
+      # hands out for outgoing connections, so one can already be taken and
+      # the database then fails to start. Reserve them first.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=44320-44329
 
       - name: Start Supabase (all migrations, then the seed)
         run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta

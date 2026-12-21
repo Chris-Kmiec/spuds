@@ -123,6 +123,9 @@ npm run db:reset   # wipe and rebuild from migrations + seed
 npm run db:stop
 ```
 
+- On Linux, ports 44320-44324 can be grabbed by an outgoing connection
+  before Supabase starts ("address already in use"). CI reserves them with
+  `sysctl net.ipv4.ip_local_reserved_ports`; locally just start again.
 - Needs Docker and the Supabase CLI **2.x** (CI pins 2.122.1; CLI 3.x rejects
   the `[inbucket]` section of `supabase/config.toml`).
 - `scripts/test-db-env.mjs` reads the local URL and keys from
