@@ -21,6 +21,8 @@ export type EventCardData = EventRow & {
   /** The clan hosting it, if any. Left out where the clan is obvious. */
   clan?: ClanSummary | null;
   series?: PartySeries | null;
+  /** a demo party, while the founder has demos labelled or hidden */
+  example?: boolean;
 };
 
 export function EventCard({
@@ -61,6 +63,11 @@ export function EventCard({
             <Badge className="shrink-0 bg-surface/90 text-soil-800/70 backdrop-blur">
               {EVENT_TYPE_LABELS[event.event_type]}
             </Badge>
+            {event.example && (
+              <Badge className="shrink-0 bg-surface/90 text-soil-800/70 backdrop-blur">
+                Example
+              </Badge>
+            )}
             {event.series?.active && (
               <Badge className="min-w-0 bg-surface/90 text-soil-800/70 backdrop-blur">
                 <span className="truncate">

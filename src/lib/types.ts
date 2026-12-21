@@ -55,6 +55,8 @@ export type EventRow = {
   join_mode: "open" | "approval";
   /** "invite": hidden everywhere; only people with the host's link can see it */
   visibility: "public" | "invite";
+  /** hosted by a demo account; set by the database (migration 00042) */
+  demo: boolean;
   price: number;
   skill_level: "all" | "beginner" | "intermediate" | "competitive";
   equipment: string | null;

@@ -7,6 +7,8 @@ import { RsvpPanel } from "./rsvp-panel";
 import { ReviewForm } from "./review-form";
 import { ViewTracker } from "./view-tracker";
 import { ShareButton } from "@/components/share-button";
+import { labelsDemoParties } from "@/lib/demo";
+import { getDemoMode } from "@/lib/demo-mode";
 import { InviteGate } from "./invite-gate";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { calendarLocation } from "@/lib/calendar";
@@ -148,6 +150,8 @@ export default async function EventDetailPage({
       ? waitlist.findIndex((a) => a.user_id === viewer?.id) + 1
       : null;
   const isHost = viewer?.id === event.host_id;
+  // A demo party says so whenever the founder has demos labelled or hidden.
+  const isExample = event.demo && labelsDemoParties(await getDemoMode());
   const approval = event.join_mode === "approval";
   // Host and viewer blocked each other (either way): no RSVP (the database
   // refuses it too), just a quiet note.
@@ -442,6 +446,13 @@ export default async function EventDetailPage({
               {event.title}
             </h1>
           </header>
+
+          {isExample && (
+            <p role="note" className="mt-5 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70">
+              <span className="font-semibold text-soil-800">Example party.</span>{" "}
+              It&apos;s here to show how Spuds works. Nobody will be at this one.
+            </p>
+          )}
 
           {showInviter && inviter && (
             <div className="mt-5 flex items-center gap-3 rounded-2xl bg-spud-50 p-4">

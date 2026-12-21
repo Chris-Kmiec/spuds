@@ -4,6 +4,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
+import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
+import { getDemoMode } from "@/lib/demo-mode";
 import { createClient } from "@/lib/supabase/server";
 import type { Community, EventRow, Profile } from "@/lib/types";
 import { ArrowLeft, MapPin, Users } from "lucide-react";
@@ -29,6 +31,8 @@ export default async function CommunityDetailPage({
   if (!communityData) notFound();
   const community = communityData as Community;
 
+  const demoMode = await getDemoMode();
+  const hideDemos = hidesDemoParties(demoMode, viewer?.id);
   const [{ data: memberRows }, { data: eventsData }] = await Promise.all([
     supabase
       .from("community_members")
@@ -44,6 +48,8 @@ export default async function CommunityDetailPage({
       .eq("status", "published")
       .eq("visibility", "public")
       .gte("start_time", new Date().toISOString())
+      // The founder's switch can keep demo parties off clan pages.
+      .in("demo", hideDemos ? [false] : [false, true])
       .order("start_time", { ascending: true }),
   ]);
 
@@ -148,7 +154,7 @@ export default async function CommunityDetailPage({
           {events.map((e) => (
             <EventCard
               key={e.id}
-              event={e}
+              event={{ ...e, example: labelsDemoParties(demoMode) && e.demo }}
               viewer={
                 viewer
                   ? { latitude: viewer.latitude, longitude: viewer.longitude }

@@ -3,6 +3,8 @@ import { DiscoverSearchCompact } from "@/components/discover-search";
 import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
+import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
+import { getDemoMode } from "@/lib/demo-mode";
 import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, GamingProfile, Profile, ClanSummary, PartySeries } from "@/lib/types";
@@ -20,10 +22,12 @@ type RawEvent = EventRow & {
 
 function toCard(
   e: RawEvent,
-  ratings: Map<string, number>
+  ratings: Map<string, number>,
+  labelDemos: boolean
 ): EventCardData {
   return {
     ...e,
+    example: labelDemos && e.demo,
     going: e.attendees.filter((a) => a.status === "going").length,
     hostRating: ratings.get(e.host_id) ?? null,
   };
@@ -47,6 +51,7 @@ export default async function DiscoverPage({
   const params = await searchParams;
   const supabase = await createClient();
   const { profile } = await getCurrentProfile();
+  const demoMode = await getDemoMode();
 
   let query = supabase
     .from("events")
@@ -72,6 +77,8 @@ export default async function DiscoverPage({
     query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
   }
   if (params.type) query = query.eq("event_type", params.type);
+  // The founder's switch: demo parties can be kept off Discover and the map.
+  if (hidesDemoParties(demoMode, profile?.id)) query = query.eq("demo", false);
 
   const [
     { data: eventsData },
@@ -115,7 +122,7 @@ export default async function DiscoverPage({
     }
   }
 
-  let cards = events.map((e) => toCard(e, ratings));
+  let cards = events.map((e) => toCard(e, ratings, labelsDemoParties(demoMode)));
   const gp = gamingProfile as GamingProfile | null;
 
   // Day-of-week filter (Sat/Sun = weekend), matching how dates are displayed.
