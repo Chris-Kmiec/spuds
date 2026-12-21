@@ -153,3 +153,59 @@ export async function retrievePlace(
     return null;
   }
 }
+
+export type AreaSuggestion = { id: string; name: string; detail: string };
+export type PickedArea = { label: string; latitude: number; longitude: number };
+
+/** Cities, towns, neighbourhoods and ZIP codes, for "where should Discover look?" */
+export async function suggestAreas(
+  query: string,
+  session: string,
+  signal?: AbortSignal,
+): Promise<AreaSuggestion[]> {
+  if (!TOKEN || query.trim().length < 2) return [];
+  const params = new URLSearchParams({
+    q: query.trim(),
+    access_token: TOKEN,
+    session_token: session,
+    limit: "6",
+    country: "us",
+    language: "en",
+    types: "place,locality,neighborhood,postcode",
+    proximity: "ip",
+  });
+  try {
+    const res = await fetch(`${BASE}/suggest?${params}`, { signal });
+    if (!res.ok) return [];
+    const data = (await res.json()) as SuggestResponse;
+    return (data.suggestions ?? []).map((s) => ({
+      id: s.mapbox_id,
+      name: s.name,
+      detail: withoutCountry(s.place_formatted),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function retrieveArea(
+  id: string,
+  session: string,
+): Promise<PickedArea | null> {
+  if (!TOKEN) return null;
+  const params = new URLSearchParams({ access_token: TOKEN, session_token: session });
+  try {
+    const res = await fetch(`${BASE}/retrieve/${encodeURIComponent(id)}?${params}`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as RetrieveResponse;
+    const f = data.features?.[0];
+    const [longitude, latitude] = f?.geometry?.coordinates ?? [];
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    const p = f!.properties ?? {};
+    const state = p.context?.region?.region_code ?? "";
+    const label = [p.name, state].filter(Boolean).join(", ");
+    return { label, latitude: latitude!, longitude: longitude! };
+  } catch {
+    return null;
+  }
+}

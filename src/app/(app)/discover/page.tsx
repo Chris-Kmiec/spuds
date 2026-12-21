@@ -146,6 +146,7 @@ export default async function DiscoverPage({
       forYouIds={forYouIds}
       viewer={viewer}
       center={mapCenter}
+      areaLabel={profile?.location ?? null}
       token={process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? null}
       filtering={filtering}
       greeting={

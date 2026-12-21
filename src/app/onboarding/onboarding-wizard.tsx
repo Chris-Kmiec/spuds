@@ -1,6 +1,7 @@
 "use client";
 
 import { saveOnboarding } from "./actions";
+import { geocodeAddress } from "@/lib/geocode";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,19 @@ export function OnboardingWizard({
   function finish() {
     setError(null);
     startTransition(async () => {
+      // Typed a city but didn't share their location: look the city up, so
+      // Discover opens there instead of on the default city.
+      let point = coords;
+      const typed = location.trim();
+      if (!point && typed && typed !== "Near me") {
+        const hit = await geocodeAddress(typed);
+        if (hit) {
+          point = {
+            lat: Math.round(hit.latitude * 100) / 100,
+            lng: Math.round(hit.longitude * 100) / 100,
+          };
+        }
+      }
       const result = await saveOnboarding({
         favorite_games: games,
         platforms,
@@ -89,8 +103,8 @@ export function OnboardingWizard({
         availability,
         goals,
         location: location.trim(),
-        latitude: coords?.lat ?? null,
-        longitude: coords?.lng ?? null,
+        latitude: point?.lat ?? null,
+        longitude: point?.lng ?? null,
       }, next);
       if (result?.error) setError(result.error);
     });

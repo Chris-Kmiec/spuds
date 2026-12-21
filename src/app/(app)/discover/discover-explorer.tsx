@@ -28,6 +28,8 @@ import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
 import { CalendarDays, MapPin, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { saveMyLocation } from "./actions";
+import { AreaPicker } from "@/components/area-picker";
+import type { PickedArea } from "@/lib/place-search";
 import {
   useCallback,
   useEffect,
@@ -65,6 +67,7 @@ export function DiscoverExplorer({
   forYouIds,
   viewer: savedViewer,
   center: savedCenter,
+  areaLabel = null,
   token,
   filtering,
   greeting,
@@ -76,6 +79,8 @@ export function DiscoverExplorer({
   forYouIds: string[];
   viewer: Viewer;
   center: { lat: number; lng: number };
+  /** the place name on their profile, e.g. "Corktown, Detroit" */
+  areaLabel?: string | null;
   token: string | null;
   filtering: boolean;
   greeting: string | null;
@@ -104,10 +109,47 @@ export function DiscoverExplorer({
       { timeout: 10_000, maximumAge: 10 * 60_000 },
     );
   }, [hasSaved]);
-  const viewer: Viewer = hasSaved ? savedViewer : geo ?? savedViewer;
+  // An area chosen from "Change" wins over both, for this visit and (saved)
+  // the next.
+  const [picked, setPicked] = useState<PickedArea | null>(null);
+  const here: { latitude: number; longitude: number } | null =
+    picked ?? (hasSaved ? null : geo);
+  const viewer: Viewer = here
+    ? { latitude: here.latitude, longitude: here.longitude }
+    : savedViewer;
   const center = useMemo(
-    () => (geo && !hasSaved ? { lat: geo.latitude, lng: geo.longitude } : savedCenter),
-    [geo, hasSaved, savedCenter],
+    () => (here ? { lat: here.latitude, lng: here.longitude } : savedCenter),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [here?.latitude, here?.longitude, savedCenter],
+  );
+  const shownArea =
+    picked?.label ??
+    (hasSaved ? areaLabel || "Near you" : geo ? "Near you" : "Detroit, MI");
+
+  function pickArea(area: PickedArea) {
+    setPicked(area);
+    void saveMyLocation(area.latitude, area.longitude, area.label);
+  }
+
+  const useMyLocation =
+    typeof navigator !== "undefined" && "geolocation" in navigator
+      ? () =>
+          new Promise<boolean>((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                const latitude = Math.round(pos.coords.latitude * 100) / 100;
+                const longitude = Math.round(pos.coords.longitude * 100) / 100;
+                setPicked({ label: "Near you", latitude, longitude });
+                void saveMyLocation(latitude, longitude);
+                resolve(true);
+              },
+              () => resolve(false),
+              { timeout: 10_000 },
+            );
+          })
+      : null;
+  const areaPicker = (
+    <AreaPicker label={shownArea} onPick={pickArea} onUseMyLocation={useMyLocation} />
   );
 
   const areaRef = useRef<HTMLDivElement>(null);
@@ -351,6 +393,13 @@ export function DiscoverExplorer({
             </Link>
             .
           </p>
+          {filtering && (
+            <p className="mt-2 text-xs">
+              Searching for a city? Use{" "}
+              <span className="font-semibold">Change</span> next to the
+              location at the top.
+            </p>
+          )}
         </Card>
       ) : (
         <section className="space-y-4">
@@ -431,7 +480,10 @@ export function DiscoverExplorer({
           ref={topRef}
           className="absolute inset-x-0 top-0 z-30 border-b border-soil-800/5 bg-cream-50/95 px-4 pb-3 lg:px-6 pt-[max(env(safe-area-inset-top),0.75rem)] shadow-sm shadow-soil-800/5 backdrop-blur"
         >
-          <div className="mx-auto max-w-xl">{topBar}</div>
+          <div className="mx-auto max-w-xl">
+            {topBar}
+            <div className="mt-2">{areaPicker}</div>
+          </div>
         </div>
       )}
 
@@ -442,6 +494,7 @@ export function DiscoverExplorer({
           style={{ top: topHeight }}
         >
           <div className="px-4 pb-3 pt-4 lg:px-6">
+            <div className="mb-2">{areaPicker}</div>
             <h1 className="font-display text-lg font-extrabold">{title}</h1>
             {greeting && (
               <p className="text-xs text-soil-800/50">{greeting}</p>
