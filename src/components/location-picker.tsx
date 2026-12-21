@@ -275,8 +275,10 @@ function PlaceSearch({
                   <Icon className="mt-0.5 size-4 shrink-0 text-soil-800/40" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{s.name}</span>
-                    {s.detail && (
+                    {(s.detail || s.miles != null) && (
                       <span className="block truncate text-xs text-soil-800/60">
+                        {s.miles != null &&
+                          `${s.miles < 10 ? s.miles.toFixed(1) : Math.round(s.miles)} mi · `}
                         {s.detail}
                       </span>
                     )}

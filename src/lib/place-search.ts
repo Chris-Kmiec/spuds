@@ -23,6 +23,8 @@ export type PlaceSuggestion = {
   /** The rest of the address, to tell same-named places apart */
   detail: string;
   kind: "venue" | "address";
+  /** miles from the host, when we know where they are */
+  miles: number | null;
 };
 
 export type PickedPlace = {
@@ -49,6 +51,8 @@ type SuggestResponse = {
     name: string;
     full_address?: string;
     place_formatted?: string;
+    /** metres from `origin`, when one was sent */
+    distance?: number;
   }[];
 };
 
@@ -63,24 +67,34 @@ export async function suggestPlaces(
     q: query.trim(),
     access_token: TOKEN,
     session_token: session,
-    limit: "6",
+    limit: "10",
     country: "us",
     language: "en",
     types: "poi,address",
     // Nearest first: the host's saved spot, else a guess from their IP.
     proximity: near ? `${near.lng},${near.lat}` : "ip",
   });
+  if (near) params.set("origin", `${near.lng},${near.lat}`);
   try {
     const res = await fetch(`${BASE}/suggest?${params}`, { signal });
     if (!res.ok) return [];
     const data = (await res.json()) as SuggestResponse;
-    return (data.suggestions ?? []).map((s) => {
+    // Mapbox ranks by how well the name matches, so "board game" can put a
+    // café three states away first. Nearest first reads better here.
+    const ranked = [...(data.suggestions ?? [])];
+    if (near) {
+      ranked.sort(
+        (a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity),
+      );
+    }
+    return ranked.slice(0, 6).map((s) => {
       const venue = s.feature_type === "poi";
       return {
         id: s.mapbox_id,
         name: s.name,
         detail: withoutCountry(venue ? s.full_address : s.place_formatted),
         kind: venue ? "venue" : "address",
+        miles: s.distance != null ? s.distance / 1609.34 : null,
       };
     });
   } catch {
