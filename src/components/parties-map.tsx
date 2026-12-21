@@ -395,8 +395,14 @@ export function PartiesMap({
     // top leaves room for the "near you tonight" chip
     const padding = { top: 96, left: 40, right: 40, bottom: insetRef.current + 32 };
     // framing several points (or the viewer plus a party)
-    const canFit = home ? located.length > 0 : located.length > 1;
-    if (!canFit && located.length === 1) {
+    const nothingNear =
+      !!home &&
+      neighbourhoodIds(located, { latitude: home.lat, longitude: home.lng }).length === 0;
+    const canFit = home ? !nothingNear : located.length > 1;
+    if (nothingNear) {
+      // Stay on their town, empty, so "host the first one" makes sense.
+      map.jumpTo({ center: [home!.lng, home!.lat], zoom: 11 });
+    } else if (!canFit && located.length === 1) {
       map.jumpTo({
         center: [located[0].longitude!, located[0].latitude!],
         zoom: 13,

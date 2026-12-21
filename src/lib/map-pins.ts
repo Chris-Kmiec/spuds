@@ -234,5 +234,8 @@ export function neighbourhoodIds(
     }))
     .sort((a, b) => a.d - b.d);
   const close = ranked.filter((x) => x.d <= radiusMiles).slice(0, max);
-  return (close.length ? close : ranked.slice(0, 1)).map((x) => x.id);
+  if (close.length) return close.map((x) => x.id);
+  // Nothing in the neighbourhood: the nearest party, if it's still "near
+  // you". Further than that, framing it would fling the map across states.
+  return ranked.filter((x) => x.d <= NEAR_MILES).slice(0, 1).map((x) => x.id);
 }

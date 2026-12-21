@@ -147,4 +147,9 @@ describe("neighbourhood framing", () => {
     ];
     expect(neighbourhoodIds(ps, me)).toEqual(["less far"]);
   });
+  it("frames nothing when the nearest party is beyond 25 miles", async () => {
+    const { neighbourhoodIds } = await import("./map-pins");
+    const ps = [{ id: "other state", latitude: 39.74, longitude: -104.99 }];
+    expect(neighbourhoodIds(ps, me)).toEqual([]);
+  });
 });
