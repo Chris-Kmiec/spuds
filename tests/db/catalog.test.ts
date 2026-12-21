@@ -28,6 +28,7 @@ const CALLABLE_WHEN_SIGNED_IN = [
   "public.delete_my_account", // the caller's own account, username retyped
   "public.host_party_views", // the caller's own parties
   "public.is_admin", // answers about the caller only
+  "public.record_signup_source", // the caller's own row, written once
   "public.redeem_party_invite", // needs the host's secret code
   "public.reset_party_invite", // host only (checked inside)
   "public.respond_to_request", // host only (checked inside)

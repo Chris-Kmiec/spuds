@@ -8,7 +8,7 @@ What Spuds collects, where it lives, who can see it, why, and how long it is
 kept. The Terms, Privacy Policy and lawyer memo are built from this page.
 
 Every row was checked against the code and the database schema on
-2026-12-21 (migrations `00001` to `00041`). The "Source" column says where to
+2026-12-21 (migrations `00001` to `00043`). The "Source" column says where to
 look. If the product changes, change this page first.
 
 **How to read "who can see it":**
@@ -31,6 +31,7 @@ look. If the product changes, change this page first.
 | Profile photo | Supabase Storage, `avatars` bucket (public) | Anyone with the link | Same | Until replaced or the account is deleted (see section 9) | `src/lib/upload.ts` |
 | Location label the user types or picks, such as "Ferndale, MI" | `profiles.location` | Anyone | Shown on the profile | Until changed or the account is deleted | `src/app/(app)/discover/actions.ts` |
 | Gaming profile: favourite games, platforms, play styles, availability, goals | `gaming_profiles` | Anyone | Party suggestions, the "your game" map marker, shown on the profile | Until changed or the account is deleted | `src/app/onboarding/actions.ts` |
+| How a new member arrived: the first party page they opened in their first week, and who invited them if the link said | `signup_sources` | Only the member (and Spuds). The inviter cannot see it | To learn which links and hosts bring people | Until the account is deleted. The inviter or party is blanked if either is deleted | Migration 00043; `tests/db/signup-sources.test.ts` |
 | Sign-in times, IP address and browser of sign-ins | Supabase Auth logs | Spuds | Security. Supabase records these automatically | Per Supabase's log retention | Supabase Auth |
 
 ## 2. Location
@@ -83,6 +84,7 @@ and may do so when handling a report.
 | Follows: who follows whom | `follows` | Anyone | Friend activity ("Dana is going") | Until either account is deleted | |
 | Clans: name, description, image, games, area, members and their roles | `communities`, `community_members` | Anyone | Groups | Until the creator's account is deleted (the clan goes with it) | |
 | Blocks: who blocked whom | `blocks` | Only the person who blocked (and Spuds) | Hides each person from the other and stops RSVPs, messages and follows between them | Until unblocked or either account is deleted | Migration 00024 |
+| Whether a member is an admin | `app_admins` | Only that member (and Spuds) | Lets the founder use the numbers page and the demo switch | Until removed | Migration 00042 |
 | Reports: who reported, who or which party was reported, reason, details, status | `reports` | Only Spuds. Not even the reporter can read it back | Safety | **Kept after either account is deleted.** The link to the account is removed, the reason and details stay | Migration 00024 |
 
 ## 7. Notifications and email

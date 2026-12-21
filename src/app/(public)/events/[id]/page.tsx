@@ -152,6 +152,15 @@ export default async function EventDetailPage({
   const isHost = viewer?.id === event.host_id;
   // A demo party says so whenever the founder has demos labelled or hidden.
   const isExample = event.demo && labelsDemoParties(await getDemoMode());
+
+  // New members: remember the first party they opened and who invited them
+  // (migration 00043). The database ignores it after the first time.
+  if (viewer && Date.now() - new Date(viewer.created_at).getTime() < 7 * 86_400_000) {
+    await supabase.rpc("record_signup_source", {
+      p_event: event.id,
+      p_from: inviterUsername(from),
+    });
+  }
   const approval = event.join_mode === "approval";
   // Host and viewer blocked each other (either way): no RSVP (the database
   // refuses it too), just a quiet note.

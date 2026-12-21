@@ -94,6 +94,15 @@ test("a shared party link survives sign-up: back on the party with the RSVP shee
   await page.getByRole("button", { name: "Confirm RSVP" }).click();
   await page.waitForURL(/\/share\?rsvp=1/);
   await expect(shown(page, /You're in/)).toBeVisible();
+
+  // Who brought them, and to which party, is remembered.
+  const { data: me } = await adminClient().from("profiles").select("id").eq("username", username).single();
+  const { data: source } = await adminClient()
+    .from("signup_sources")
+    .select("invited_by, first_event_id")
+    .eq("user_id", me!.id)
+    .single();
+  expect(source).toEqual({ invited_by: host.id, first_event_id: party.id });
 });
 
 test("logging in with a wrong password shows an error; the right one works", async ({
