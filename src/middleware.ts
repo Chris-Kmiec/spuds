@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   "/privacy",
   "/safety",
   "/guidelines",
+  "/parties", // the public list of what's on
   "/goodbye", // shown right after deleting an account, when no session exists
   "/robots.txt", // search engines; without this they were sent to the login page
   "/sitemap.xml",

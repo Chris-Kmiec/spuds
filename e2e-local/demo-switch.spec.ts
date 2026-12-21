@@ -30,6 +30,11 @@ test("show, label and hide, as a real member sees them", async ({ as, visitor })
   await page.goto(`/events/${SMASH}`);
   await expect(page.getByText("Example party.")).toHaveCount(0);
 
+  // Signed out, it is on the public list too.
+  const peek = await visitor();
+  await peek.goto("/parties");
+  await expect(peek.getByRole("link", { name: /Smash Ultimate Weekly/ }).first()).toBeVisible();
+
   await setMode("label");
   await page.goto(SEARCH);
   await expect(card).toContainText("Example");
@@ -44,8 +49,11 @@ test("show, label and hide, as a real member sees them", async ({ as, visitor })
   await page.goto(`/events/${SMASH}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Smash Ultimate Weekly");
   await expect(page.getByRole("note")).toContainText("Example party.");
-  // Signed out, the link works too.
+  // Signed out, the link works too, and the public list leaves it out.
   const out = await visitor();
+  await out.goto("/parties");
+  await expect(out.getByRole("heading", { level: 1, name: "Game nights near Detroit" })).toBeVisible();
+  await expect(out.getByRole("link", { name: /Smash Ultimate Weekly/ })).toHaveCount(0);
   await out.goto(`/events/${SMASH}`);
   await expect(out.getByRole("heading", { level: 1 })).toContainText("Smash Ultimate Weekly");
   await expect(out.getByRole("note")).toContainText("Example party.");

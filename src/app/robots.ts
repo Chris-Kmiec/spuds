@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/events/"],
+      allow: ["/", "/events/", "/parties"],
       disallow: ["/api/", "/auth/", "/onboarding", "/discover", "/clans", "/create", "/messages", "/notifications", "/profile", "/unsubscribe"],
     },
     sitemap: "https://getspuds.com/sitemap.xml",

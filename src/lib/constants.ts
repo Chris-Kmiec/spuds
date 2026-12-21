@@ -194,3 +194,14 @@ export function badgesFor(stats: {
     badges.push({ emoji: "🔥", label: "Regular Player" });
   return badges;
 }
+
+/**
+ * Where Spuds is launching. The public parties page lists what's on within
+ * this distance of the centre; change these to move or widen it.
+ */
+export const LAUNCH_AREA = {
+  name: "Detroit",
+  latitude: 42.3314,
+  longitude: -83.0458,
+  miles: 40,
+} as const;

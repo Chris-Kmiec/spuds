@@ -92,6 +92,11 @@ export default async function LandingPage() {
               </Button>
             </Link>
           </div>
+          <p className="mt-4 text-sm">
+            <Link href="/parties" className="font-semibold text-soil-800/70 underline hover:text-soil-800">
+              Or see what&apos;s on near Detroit first
+            </Link>
+          </p>
           <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-soil-800/70">
             {[
               { icon: ShieldCheck, text: "Hosts with profiles and reviews" },
