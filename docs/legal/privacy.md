@@ -53,6 +53,9 @@ who sees it, and what you can do about it.
 - **Attendance.** A host can mark that you came to their party.
 - **Party page views.** We count how many people view a party, using a
   random id saved in your browser.
+- **How you found us.** In your first week we note the first party page you
+  opened and, if you came through someone's invite link, who invited you.
+  Only you and Spuds can see this; the person who invited you cannot.
 - **Basic usage.** Which pages are visited, the site you came from, your
   country, and your device and browser type. This is collected without
   cookies.

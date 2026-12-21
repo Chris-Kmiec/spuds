@@ -38,6 +38,10 @@ export default async function PublicPartiesPage() {
   const demoMode = await getDemoMode();
   const now = Date.now();
 
+  // One degree of latitude is about 69 miles; longitude shrinks with latitude.
+  const latSpan = LAUNCH_AREA.miles / 69;
+  const lngSpan = LAUNCH_AREA.miles / (69 * Math.cos((LAUNCH_AREA.latitude * Math.PI) / 180));
+
   let query = supabase
     .from("events")
     .select(
@@ -48,6 +52,12 @@ export default async function PublicPartiesPage() {
     .or(
       `end_time.gt.${new Date(now).toISOString()},and(end_time.is.null,start_time.gt.${new Date(now - DEFAULT_PARTY_HOURS * 3_600_000).toISOString()})`,
     )
+    // A box around the launch area first, so a busy city elsewhere can't
+    // crowd these out of the query; the exact distance is checked below.
+    .gte("latitude", LAUNCH_AREA.latitude - latSpan)
+    .lte("latitude", LAUNCH_AREA.latitude + latSpan)
+    .gte("longitude", LAUNCH_AREA.longitude - lngSpan)
+    .lte("longitude", LAUNCH_AREA.longitude + lngSpan)
     .order("start_time", { ascending: true })
     .limit(200);
   if (hidesDemoParties(demoMode, userId)) query = query.eq("demo", false);

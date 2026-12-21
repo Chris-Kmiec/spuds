@@ -2,9 +2,10 @@
  * The public "what's on" page: open to signed-out visitors, limited to the
  * launch area, and never showing more than a party page would.
  */
-import { createTestParty, createTestUser, expect, test } from "./support/app";
+import { createTestParty, createTestUser, expect, hoursFromNow, test } from "./support/app";
 
-const DETROIT = { latitude: 42.36, longitude: -83.07 };
+// Soon, so they sort to the top of the list whatever else is in the database.
+const DETROIT = { latitude: 42.36, longitude: -83.07, start_time: hoursFromNow(1), end_time: hoursFromNow(3) };
 
 test("a signed-out visitor sees nearby public parties, without addresses, and can open one", async ({
   visitor,

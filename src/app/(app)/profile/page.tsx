@@ -6,7 +6,7 @@ import { ProfileView } from "@/components/profile-view";
 import { getCurrentProfile, getProfileViewData } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Profile, ClanSummary, PartySeries } from "@/lib/types";
-import { ChevronRight, LayoutDashboard } from "lucide-react";
+import { ChartNoAxesColumn, ChevronRight, LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -21,6 +21,7 @@ export default async function MyProfilePage() {
 
   // Upcoming events I'm going to
   const supabase = await createClient();
+  const { data: isAdmin } = await supabase.rpc("is_admin");
   const { data: upcomingData } = await supabase
     .from("event_attendees")
     .select(
@@ -76,6 +77,24 @@ export default async function MyProfilePage() {
         </span>
         <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
       </Link>
+
+      {isAdmin === true && (
+        <Link
+          href="/admin"
+          className="flex items-center gap-3 rounded-card bg-surface p-4 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-spud-400/10 text-spud-500">
+            <ChartNoAxesColumn className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display font-extrabold">Numbers</span>
+            <span className="block text-sm text-soil-800/70">
+              Weekly signups, parties and turnout
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
+        </Link>
+      )}
 
       {upcoming.length > 0 && (
         <section className="space-y-3">

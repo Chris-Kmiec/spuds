@@ -340,6 +340,8 @@ group by e.id, e.title order by views desc;
 
 ### What needs build to measure properly
 
+**Built 2026-12-21 (launch pack Part C):** who invited each new member is now saved, and the `/admin` numbers page shows these queries week by week. See `HANDOFF.md`.
+
 - **Store who invited a new user and which party they first landed on**
   (the `?from=` invite already survives sign-up but isn't saved). This
   unlocks link → signup and "who brings the most people".

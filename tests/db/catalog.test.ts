@@ -24,6 +24,8 @@ const CALLABLE_BY_ANYONE = [
 ];
 const CALLABLE_WHEN_SIGNED_IN = [
   "public.accept_terms", // the caller's own record, stamped by the database
+  "public.admin_totals", // admins only (checked inside)
+  "public.admin_weekly_numbers", // admins only (checked inside)
   "public.blocked_user_ids", // the caller's own blocks, both directions
   "public.delete_my_account", // the caller's own account, username retyped
   "public.host_party_views", // the caller's own parties

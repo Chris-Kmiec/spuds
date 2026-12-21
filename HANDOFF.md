@@ -462,6 +462,44 @@ category by category and matches exactly.
   - Not built: asking existing members to accept, or re-asking when the
     version changes.
 
+## Launch pack, Part C (built 2026-12-21, on the branch, not shipped)
+
+Migrations 00042 to 00045 are **not applied to production**. All are
+backward compatible, but the code reads `events.demo` and `app_settings`, so
+apply them **before** the code goes out.
+
+- **C1 Demo parties switch** (00042). `events.demo` is set by the database
+  for parties hosted by a demo account. One setting, `app_settings`
+  `demo_parties`, is `show`, `label` or `hide`:
+  - `label`: demo parties carry an "Example" badge on cards and a note on
+    the party page.
+  - `hide`: they are left out of Discover, the map, clan pages and
+    `/parties` for real members and visitors. Their links still open
+    (labelled), and **the demo accounts still see them**, so the production
+    tests and live demos keep working.
+  - Flipped from `/admin`, at once, no deploy. Helpers in `src/lib/demo.ts`.
+- **Admins** (00042). A row in `app_admins`. There is deliberately no way to
+  add one from the app: in the Supabase SQL editor run
+  `insert into app_admins (user_id) select id from profiles where username = '<name>';`
+  Until someone is an admin, `/admin` is a 404 for everyone and the switch
+  stays on `show`.
+- **C2 Who invited each new member** (00043). `signup_sources`: the first
+  party page a member opens in their first week, and the inviter from
+  `?from=` if there was one. Written once by `record_signup_source()`,
+  called from the party page. Private to the member.
+- **C3 Public parties page** (`/parties`). Signed-out visitors see upcoming
+  public parties within 40 miles of Detroit (`LAUNCH_AREA` in
+  `src/lib/constants.ts`), with area and venue name, never an address.
+  Linked from the landing page hero and in the sitemap.
+- **C4 Share-again nudge** (00044). Hourly job `share-again-nudges`: a host
+  whose party starts in 3 to 24 hours and still has spots gets one in-app
+  notification that opens the share screen. Not for demo parties. No email.
+- **C5 Numbers page** (`/admin`, 00045). Totals, eight weeks of signups,
+  signups from an invite, parties posted, RSVPs, check-ins and parties with
+  3 or more checked in, plus whose links brought the most members. Real
+  people and real parties only; weeks start Monday, Detroit time. The
+  functions check `is_admin()` again in the database.
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**
