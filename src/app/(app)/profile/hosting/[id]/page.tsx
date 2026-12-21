@@ -41,6 +41,21 @@ export default async function ManagePartyPage({
   const e = data as unknown as HostedEvent | null;
   if (!e) notFound();
 
+  // Guests' notes to the host are private (rsvp_notes, migration 00035):
+  // only the guest and the host can read them. Falls back to the old
+  // column so this works on either side of that migration.
+  const { data: noteRows } = await supabase
+    .from("rsvp_notes")
+    .select("user_id, message")
+    .eq("event_id", e.id);
+  const notes = new Map(
+    ((noteRows ?? []) as { user_id: string; message: string }[]).map((n) => [
+      n.user_id,
+      n.message,
+    ])
+  );
+  for (const a of e.attendees) a.message = notes.get(a.user_id) ?? a.message;
+
   const viewers =
     ((viewRows ?? []) as { event_id: string; viewers: number }[]).find(
       (r) => r.event_id === e.id

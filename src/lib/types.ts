@@ -90,6 +90,11 @@ export type Attendee = {
   /** requested/declined only on approval parties; visible to that guest and the host. */
   status: "going" | "waitlist" | "cancelled" | "requested" | "declined";
   guests: number;
+  /**
+   * The guest's note to the host. Always null when read from
+   * event_attendees: it lives in rsvp_notes, which only the guest and the
+   * host can read.
+   */
   message: string | null;
   joined_at: string;
   /** Set by the host via set_attendance(); null until checked in. */

@@ -47,7 +47,9 @@ export async function rsvp(
       user_id: user.id,
       status,
       guests: Math.max(0, Math.min(4, input.guests)),
-      message: input.message.trim() || null,
+      // Moved to rsvp_notes by a DB trigger (private to the guest and the
+      // host); "" clears an earlier note.
+      message: input.message.trim(),
     },
     { onConflict: "event_id,user_id" }
   ).select("status").single();
