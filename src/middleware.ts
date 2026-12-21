@@ -9,6 +9,8 @@ const PUBLIC_PATHS = [
   "/unsubscribe", // reached from an email link, so no session exists
   "/api", // machine-to-machine routes authenticate with their own secrets
   "/manifest.webmanifest", // fetched by the browser for "Add to Home Screen"
+  "/robots.txt", // search engines; without this they were sent to the login page
+  "/sitemap.xml",
 ];
 
 // A party page and its link-preview image are how Spuds spreads: links get

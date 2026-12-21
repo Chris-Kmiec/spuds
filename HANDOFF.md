@@ -270,12 +270,13 @@ Left as they are, on purpose or for a decision:
 
 Things noticed along the way, for the audit pass:
 
-- When a host cancels, guests aren't told, and the party page becomes a
-  bare "404 This page could not be found" for them.
+- ~~When a host cancels, guests aren't told, and the party page becomes a
+  bare 404.~~ Fixed in the launch audit: an in-app notice (migration 00038)
+  and a "This party isn't available" page.
 - A taken username is silently swapped for a free one at sign-up (by
   design in migration 00010, but the person is never told).
-- The review stars and the selectable chips have no accessible names or
-  pressed state. On the host dashboard, a tap on a repeat option while the
+- ~~The review stars and the selectable chips have no accessible names or
+  pressed state.~~ Fixed in the launch audit. Still open: on the host dashboard, a tap on a repeat option while the
   previous one is still saving is ignored.
 - `create_next_parties()` fails with a foreign-key error if two runs
   overlap, and one failure stops the whole run. Production runs it from a
@@ -300,11 +301,74 @@ The demo data has drifted from the seed (for example the Mario Kart party is
 in Ferndale, MI on production). That's expected: the seed is for local and
 CI use.
 
+## Launch audit (2026-12-21)
+
+A pass over security, accessibility, performance and error handling. What it
+changed, and the rules it leaves behind:
+
+**Security**
+- Supabase's security scan is clean apart from two known items: `host_stats`
+  is a security-definer view on purpose, and leaked-password protection is a
+  dashboard toggle (needs the user).
+- `/api/cron/reminders` refuses to run unless `CRON_SECRET` is set, and both
+  API routes compare secrets in constant time (`src/lib/secrets.ts`).
+- Links in emails are forced onto getspuds.com (`spudsLink`), so a notification
+  can never carry someone else's URL.
+- Search text is cleaned before it reaches the query (`searchTerm` in
+  `src/lib/utils.ts`); commas and brackets used to break the search or change
+  its meaning.
+- Every response carries anti-framing and no-sniff headers (`next.config.ts`).
+- `next=` redirects all go through `safeNext`; nothing redirects to a raw
+  parameter.
+
+**Errors**
+- Server actions never show a raw database message. `userMessage()` in
+  `src/lib/errors.ts` passes through the sentences our own triggers raise and
+  maps everything else to plain words, logging the original. **Use it for any
+  new action.**
+- Real 404 and error pages (`not-found.tsx`, `error.tsx`, `global-error.tsx`),
+  and a party-specific "This party isn't available".
+- Every signed-in screen has a loading skeleton: `(app)/loading.tsx` is the
+  default, with specific ones where the layout is known.
+- Guests of a cancelled party get an in-app notice (migration 00038,
+  `party_cancelled`; in-app only, no email).
+
+**Accessibility** (rules are in DESIGN.md)
+- `e2e-local/a11y.spec.ts` runs axe (WCAG 2.2 AA) over the main screens in
+  light and dark, phone and desktop, plus keyboard-only tests for dialogs and
+  leaving a review. It found 113 problems from five causes; all fixed.
+- Not covered by a machine: a real screen reader (VoiceOver / TalkBack) and
+  Safari. Worth ten minutes by hand before launch.
+
+**Performance** (Lighthouse, phone profile, against production)
+- Landing 99, party page 100 (signed out) and 93 (signed in).
+- Discover was the outlier at 38, almost all of it the map. The map library
+  (about 500 KB) now loads separately from the page (`next/dynamic` in
+  `discover-explorer.tsx`), cutting Discover's up-front JavaScript from 701 kB
+  to 202 kB so the list and search respond first. The lab score for the map
+  itself is not trustworthy here (the test browser has no graphics chip);
+  judge it on a real phone, or turn on Vercel Speed Insights.
+- `robots.txt` and `sitemap.xml` exist and are reachable; they used to
+  redirect search engines to the login page.
+
+**Migration 00038 is not applied to production yet** (the cancellation notice
+and six indexes). It is backward compatible; apply it when this work ships.
+
+**Left for later, on purpose**
+- Supabase's performance scan flags row-security policies that call
+  `auth.uid()` once per row. Harmless at this size; wrap them as
+  `(select auth.uid())` when tables reach the tens of thousands of rows.
+- The notification bell's label ("Notifications, 17 unread") doesn't contain
+  its visible "9+". Screen readers get the better text; voice-control users
+  can say "Notifications".
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**
 - [ ] Switch on the nightly drift check: five minutes, steps under
       "Drift check" below (a database password and one GitHub secret).
+- [ ] Add `CRON_SECRET` to Vercel (any long random string). Until it is set
+      the day-before reminder emails don't go out; see "Launch audit".
 - [ ] Add `REPORTS_EMAIL` to Vercel (where report alerts go). Without it
       reports are still saved, just not emailed.
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder
@@ -458,11 +522,13 @@ one at a time as above and trust the drift check, not the history table.
 ## Operational notes
 
 **Operational gotchas learned the hard way:**
-- **`next build` depends on Google Fonts being reachable.** On 2026-12-20 a
-  CI build failed inside `next/font` ("Cannot read properties of null") and
-  passed on a re-run with no changes, and it happened again the same night
-  in another job. Every CI build step now retries once. The same blip could fail a Vercel deploy (redeploy fixes it);
-  self-hosting the two fonts with `next/font/local` would remove the risk.
+- **Fonts ship with the app** (`src/fonts`, loaded in `src/lib/fonts.ts`).
+  Builds used to download them from Google and failed at random when Google
+  hiccuped (twice in CI on 2026-12-20). Nothing is fetched at build time now,
+  so the CI retry is gone; a failed build is a real failure.
+- **`CRON_SECRET` must be set in Vercel.** The day-before reminder route
+  (`/api/cron/reminders`) now answers 503 without it, instead of running for
+  anyone who calls it. Vercel sends the secret automatically once it exists.
 - **Don't use the Claude desktop app's built-in browser pane on this PC** —
   it coincided with a bluescreen. Verify UI with headless Playwright instead.
 - Route groups: `/events/[id]` lives in `(public)`, `/events/[id]/edit` in

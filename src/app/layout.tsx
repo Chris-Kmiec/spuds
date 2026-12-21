@@ -1,16 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Analytics } from "@/components/analytics";
 import { WholeUpdates } from "@/components/whole-updates";
+import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-// Headings: a geometric sans with some warmth; Inter for everything else.
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  weight: ["600", "700", "800"],
-});
 
 export const metadata: Metadata = {
   // Link previews need absolute URLs; previews of preview deploys point at
@@ -52,7 +44,7 @@ export default function RootLayout({
     // The font variables go on <html>: the theme's --font-sans/--font-display
     // are declared on :root and resolve there, so on <body> they'd be unset
     // and every page would fall back to the system font.
-    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
+    <html lang="en" style={fontVariables}>
       <body className="antialiased">
         <WholeUpdates />
         {children}

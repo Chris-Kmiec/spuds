@@ -39,9 +39,7 @@ jobs:
       - run: npm test
 
       # The build needs these to exist; values are irrelevant for a type/compile check.
-      # One retry: the build downloads fonts from Google, which now and then
-      # answers with something next/font can't parse.
-      - run: npm run build || { echo "Build failed, retrying once"; sleep 5; npm run build; }
+      - run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
@@ -89,10 +87,8 @@ jobs:
         run: npm run test:db
 
       # The app itself, built and served against the test database.
-      # One retry: the build downloads fonts from Google, which now and then
-      # answers with something next/font can't parse (seen 2026-12-20).
       - name: Build the app against the test database
-        run: npm run build || { echo "Build failed, retrying once"; sleep 5; npm run build; }
+        run: npm run build
 
       - name: The app serves a seeded party from the test database
         run: |
@@ -157,7 +153,7 @@ jobs:
         run: node scripts/test-db-env.mjs
 
       - name: Build the app against the test database
-        run: npm run build || { echo "Build failed, retrying once"; sleep 5; npm run build; }
+        run: npm run build
 
       - run: npx playwright install --with-deps chromium
 

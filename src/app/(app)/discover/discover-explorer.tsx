@@ -1,9 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Mascot } from "@/components/brand";
 import { PartyCover } from "@/components/party-cover";
 import { EventCard, type EventCardData } from "@/components/event-card";
-import { PartiesMap } from "@/components/parties-map";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,14 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+
+// The map library is by far the heaviest thing on this screen (about 500 KB).
+// Loading it separately lets the list and search appear and respond first;
+// the map fills in behind them a moment later.
+const PartiesMap = dynamic(
+  () => import("@/components/parties-map").then((m) => m.PartiesMap),
+  { ssr: false, loading: () => <div className="size-full bg-cream-100" /> },
+);
 
 const DESKTOP = "(min-width: 768px)";
 

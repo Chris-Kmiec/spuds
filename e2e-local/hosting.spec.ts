@@ -140,10 +140,12 @@ test("only the host can open the edit page", async ({ as }) => {
   const stranger = await createTestUser("stranger");
   const party = await createTestParty(host);
   const page = await as(stranger);
-  const response = await page.goto(`/events/${party.id}/edit`);
-  // Either a 404 or a bounce back to the party: never the form.
+  await page.goto(`/events/${party.id}/edit`);
+  // They are sent back to the party page, and never see the form. (The bounce
+  // lands just after the loading screen, so wait for it.)
+  await expect(page).toHaveURL(new RegExp(`/events/${party.id}$`));
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
-  expect(response!.status() === 404 || !page.url().endsWith("/edit")).toBe(true);
+  await expect(page.getByRole("heading", { name: party.title })).toBeVisible();
 });
 
 test("host cancels a party: it leaves the host's live list and nobody can join", async ({

@@ -19,7 +19,9 @@ import {
 } from "./support/app";
 
 async function check(page: Page, label: string) {
-  // Colours are measured as they settle, not halfway through a fade.
+  // Wait for late-loading pieces (the map) so the page is measured as a
+  // person sees it, and for colours to settle rather than halfway through a fade.
+  await page.waitForLoadState("networkidle").catch(() => {});
   await page.addStyleTag({
     content: "*,*::before,*::after{transition:none!important;animation:none!important}",
   });
