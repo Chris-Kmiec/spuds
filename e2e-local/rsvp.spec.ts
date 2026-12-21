@@ -37,7 +37,15 @@ test("guest RSVPs with two friends and a message; the host hears about it", asyn
     .eq("event_id", party.id)
     .eq("user_id", guest.id)
     .single();
-  expect(row).toEqual({ status: "going", guests: 2, message: "First timer, I main Kirby" });
+  // The note is kept apart from the public guest list (rsvp_notes).
+  expect(row).toEqual({ status: "going", guests: 2, message: null });
+  const { data: note } = await adminClient()
+    .from("rsvp_notes")
+    .select("message")
+    .eq("event_id", party.id)
+    .eq("user_id", guest.id)
+    .single();
+  expect(note!.message).toBe("First timer, I main Kirby");
 
   // Now the address and the party chat are unlocked.
   await page.goto(`/events/${party.id}`);

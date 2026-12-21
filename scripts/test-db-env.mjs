@@ -44,7 +44,13 @@ const app = {
 };
 // Deliberately not named SUPABASE_SERVICE_ROLE_KEY: the app under test
 // should never pick this up. Only test setup uses it.
-const all = { ...app, TEST_SUPABASE_SERVICE_ROLE_KEY: service };
+// The direct database URL is for tests that read Postgres's own catalog
+// ("does every table have row-level security?").
+const all = {
+  ...app,
+  TEST_SUPABASE_SERVICE_ROLE_KEY: service,
+  TEST_DB_URL: status.DB_URL,
+};
 
 const lines = (vars) =>
   Object.entries(vars)

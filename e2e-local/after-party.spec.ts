@@ -96,12 +96,14 @@ test("a guest reviews the host after the party; it shows on the host's next part
   const host = await createTestUser("host", { displayName: "Hana Host" });
   const guest = await createTestUser("guest", { displayName: "Gus Guest" });
   const stranger = await createTestUser("stranger");
-  // Ended two hours ago.
-  const past = await createTestParty(host, {
-    start_time: hoursFromNow(-5),
-    end_time: hoursFromNow(-2),
-  });
+  // The guest RSVPs while it's still ahead (the database refuses RSVPs to
+  // a finished party), then the party ends two hours ago.
+  const past = await createTestParty(host);
   await rsvp(guest, past.id);
+  await adminClient()
+    .from("events")
+    .update({ start_time: hoursFromNow(-5), end_time: hoursFromNow(-2) })
+    .eq("id", past.id);
   const next = await createTestParty(host);
 
   const page = await as(guest);
@@ -151,15 +153,16 @@ test("a guest reviews the host after the party; it shows on the host's next part
   });
   expect(again.error).not.toBeNull();
 
-  // Hosts can't review themselves. (Whether someone who never came can
-  // review is a known gap: see tests/db/known-gaps.test.ts.)
-  const selfReview = await host.client.from("reviews").insert({
-    reviewer_id: host.id,
-    reviewed_user_id: host.id,
-    event_id: past.id,
-    rating: 5,
-  });
-  expect(selfReview.error).not.toBeNull();
+  // Someone who wasn't there can't review, and hosts can't review themselves.
+  for (const who of [stranger, host]) {
+    const { error } = await who.client.from("reviews").insert({
+      reviewer_id: who.id,
+      reviewed_user_id: host.id,
+      event_id: past.id,
+      rating: 5,
+    });
+    expect(error, `${who.username} must not be able to review`).not.toBeNull();
+  }
 
   // The host's upcoming party now carries the rating and the words.
   const strangerPage = await as(stranger);

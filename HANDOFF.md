@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-20.
+can pick up cold. Last updated: 2026-12-21.
 
 - **Live:** https://getspuds.com (also www → apex redirect)
 - **Repo:** https://github.com/Chris-Kmiec/spuds (`main`)
@@ -141,8 +141,8 @@ npm run db:stop
   `127.0.0.1`/`localhost`.
 - The demo seed is loaded too (8 demo users, 11 parties). Treat it as
   read-only scenery in tests.
-- `tests/db/smoke.test.ts` is the starting point for the database security
-  suite.
+- `tests/db/smoke.test.ts` checks the stack itself; the security suite is
+  described below.
 
 ### Write-path E2E (added 2026-12-20)
 
@@ -209,29 +209,76 @@ Writing more:
 - **A wrong password wiped the email field**, and a sign-up error wiped the
   whole form. Both now keep what was typed (never the password).
 
-### Known gaps, not fixed yet
+### Database security suite (added 2026-12-21)
 
-Database rules the app enforces only in its own code, so a direct API call
-skips them. Each is written down as an expected-to-fail test in
-`tests/db/known-gaps.test.ts`, ready for the database security work:
+`tests/db/` (run with `npm run test:db`, and in CI's "Test database" job):
+about 110 checks of who can see and do what, made through the same public
+API the browser uses, as each kind of person. `tests/support/world.ts`
+builds the cast: a host, guests who are going / waitlisted / requested /
+declined, a blocked user, a signed-in stranger, and a logged-out visitor.
 
-- Anyone signed in can post a review of any host for any party, without
-  having gone (the insert policy only checks who the reviewer is).
-- The database accepts an RSVP to a cancelled party.
-- On a full open party, writing `going` directly skips the waitlist.
+| File | What it pins down |
+| --- | --- |
+| `catalog.test.ts` | Read from Postgres itself: every table has row-level security; only the listed functions are callable from the API; nothing in `private` is reachable; elevated functions pin `search_path`. **A new function or table that breaks the rule fails here.** |
+| `visibility.test.ts` | Exact addresses (host and going guests only), requested/declined RSVPs (that guest and the host), party chat, `profile_private` (owner only), reports (nobody), notifications, blocks, drafts and cancelled parties |
+| `rsvp-rules.test.ts` | Capacity, the waitlist, which parties can be joined, Request to join, blocks: all enforced even when the app is skipped |
+| `chat.test.ts` | Who can get into a party chat or a DM |
+| `reviews.test.ts` | Only guests who went, only after the party, only of its host |
+| `ownership.test.ts` | Every table people write to: your own rows only; featured parties, clan roles and clan parties |
+| `functions.test.ts` | Each callable function called by people who shouldn't get anything from it |
+| `notes-and-limits.test.ts` | RSVP notes are private; size and format limits |
+| `storage.test.ts` | Uploads: own folder only, images only, 5 MB |
+
+When you add a table, a column people shouldn't all see, or a function:
+add the case here first, watch it fail, then write the migration.
+
+### Holes the suite found (closed by migrations 00031–00036)
+
+All were cases where the app applied a rule in its own code and the
+database didn't, so a direct API call skipped it. Production data was
+checked on 2026-12-21 (read-only): **no sign any of them was ever used.**
+
+| Migration | What was possible before |
+| --- | --- |
+| `00031_rsvp_rules` | Take a spot at a full party or jump off the waitlist; RSVP to a cancelled, draft or finished party; **move an RSVP to another party, skipping host approval and blocks and unlocking its address and chat**; back-date yourself to the front of the waitlist; claim hundreds of extra guests |
+| `00032_chat_membership` | **Add yourself to any party chat or DM given its id** (a guest removed from a party already knows it); add anyone else to a chat you're in; keep the chat after stepping down to the waitlist |
+| `00033_reviews_need_attendance` | Review any host for any party without having gone, or before it happened |
+| `00034_party_and_clan_integrity` | Feature your own party on Discover; attach a party to a clan you're not in; join a clan as "owner"; call six internal helper functions |
+| `00035_private_rsvp_notes` | **Read every guest's note to the host, logged out.** Notes now live in `rsvp_notes` (guest and host only); a trigger moves them off the public row, like street addresses |
+| `00036_input_limits` | Store a 50,000-character title or a username with spaces |
+
+None of these is applied to production yet. The live app already behaves
+the way the new rules expect, so 00029–00034 and 00036 can be applied
+before or after the code ships. **00035 goes with the code**: once it is
+applied, hosts only see guests' notes with the new host-dashboard code
+(`profile/hosting/[id]/page.tsx` reads `rsvp_notes`, and falls back to the
+old column, so deploying the code first is safe).
+
+How RSVP writes are checked now (all BEFORE triggers on `event_attendees`,
+run in name order): `enforce_block_rsvp` → `enforce_join_mode` →
+`enforce_rsvp_rules` → `protect_checked_in_at` → `split_rsvp_note`. The
+first three only judge a guest's own writes; the host approving, the
+waitlist moving up, blocks and scheduled jobs pass through. The app saves
+RSVPs as an upsert, which runs the INSERT triggers and then the UPDATE
+triggers on the same row: see the comment in 00031 before changing any
+of them.
+
+Left as they are, on purpose or for a decision:
+
+- When A blocks B, B is taken off A's guest lists, but A stays on B's.
+- Anyone can inflate a party's view count by calling `record_party_view`
+  with made-up visitor ids. It only affects the host's own analytics.
+- Guests' "+1/+2/+3" still don't count toward capacity.
 
 Things noticed along the way, for the audit pass:
 
 - When a host cancels, guests aren't told, and the party page becomes a
   bare "404 This page could not be found" for them.
-- Guests' "+1/+2/+3" don't count toward capacity: a party for 4 can take 4
-  RSVPs of +3 each.
 - A taken username is silently swapped for a free one at sign-up (by
   design in migration 00010, but the person is never told).
 - The review stars and the selectable chips have no accessible names or
   pressed state. On the host dashboard, a tap on a repeat option while the
   previous one is still saving is ignored.
-- The database lets someone RSVP to a party that has already ended.
 - `create_next_parties()` fails with a foreign-key error if two runs
   overlap, and one failure stops the whole run. Production runs it from a
   single hourly job, so this hasn't bitten; the tests retry around it.
