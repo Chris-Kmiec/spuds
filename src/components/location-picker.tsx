@@ -152,6 +152,7 @@ function PlaceSearch({
 }) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const session = useRef(newSearchSession());
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceSuggestion[]>([]);
@@ -219,8 +220,16 @@ function PlaceSearch({
   const q = query.trim();
   const open = results.length > 0;
 
+  // On a phone the suggestions open below the fold, under the bottom bar and
+  // the keyboard. Lift the search box to the top of the screen so they show.
+  useEffect(() => {
+    if (open && window.innerWidth < 768) {
+      boxRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, [open]);
+
   return (
-    <div className="space-y-2">
+    <div ref={boxRef} className="scroll-mt-4 space-y-2">
       <label className="block space-y-1.5">
         <span className="block text-sm font-semibold">Where&apos;s the party?</span>
         <div className="relative">

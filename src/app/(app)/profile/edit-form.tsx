@@ -25,11 +25,16 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
   if (!editing) {
     return (
       <div className="flex justify-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="whitespace-nowrap"
+          onClick={() => setEditing(true)}
+        >
           <Pencil className="size-4" /> Edit profile
         </Button>
         <form action={logout}>
-          <Button variant="ghost" size="sm" type="submit">
+          <Button variant="ghost" size="sm" type="submit" className="whitespace-nowrap">
             <LogOut className="size-4" /> Log out
           </Button>
         </form>
