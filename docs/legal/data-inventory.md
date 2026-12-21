@@ -8,7 +8,7 @@ What Spuds collects, where it lives, who can see it, why, and how long it is
 kept. The Terms, Privacy Policy and lawyer memo are built from this page.
 
 Every row was checked against the code and the database schema on
-2026-12-21 (migrations `00001` to `00040`). The "Source" column says where to
+2026-12-21 (migrations `00001` to `00041`). The "Source" column says where to
 look. If the product changes, change this page first.
 
 **How to read "who can see it":**
@@ -90,6 +90,7 @@ and may do so when handling a report.
 | Data | Where stored | Who can see it | Why | Kept | Source |
 | --- | --- | --- | --- | --- | --- |
 | In-app notifications: type, text, link, who caused it, read or unread, whether an email was sent | `notifications` | Only the recipient (and Spuds) | The bell | Until the account is deleted | |
+| Agreement to the Terms: when, and which version | `profile_private.accepted_terms_at`, `accepted_terms_version` | Only the user (and Spuds) | Proof of agreement and of the age confirmation. **Not collected yet:** signup's agreement step is built but switched off | Until the account is deleted | Migration 00041; `tests/db/terms-acceptance.test.ts` |
 | Email preference and unsubscribe token | `profile_private.email_opt_in`, `unsubscribe_token` | Only the user (and Spuds) | Honour "unsubscribe" | Until the account is deleted | `src/app/unsubscribe` |
 | Emails sent | Resend (see section 8) | Spuds, Resend | Delivery | Per Resend's retention | `src/lib/email.ts` |
 

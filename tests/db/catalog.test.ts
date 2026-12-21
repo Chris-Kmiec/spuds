@@ -23,6 +23,7 @@ const CALLABLE_BY_ANYONE = [
   "public.can_see_party", // used inside policies; answers about the caller only
 ];
 const CALLABLE_WHEN_SIGNED_IN = [
+  "public.accept_terms", // the caller's own record, stamped by the database
   "public.blocked_user_ids", // the caller's own blocks, both directions
   "public.delete_my_account", // the caller's own account, username retyped
   "public.host_party_views", // the caller's own parties

@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { SIGNUP_AGREEMENT, TERMS_VERSION } from "@/lib/legal-status";
 import { safeNext } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -52,6 +53,12 @@ export async function saveOnboarding(input: {
       { onConflict: "user_id" }
     );
   if (privError) return { error: userMessage(privError) };
+
+  // Signing up means agreeing to the Terms (the signup screen says so and,
+  // for email signups, has a box to tick). Everyone passes through here once,
+  // whichever way they signed up, so this is where it is recorded if it
+  // wasn't already. Switched off until a lawyer approves the wording.
+  if (SIGNUP_AGREEMENT) await supabase.rpc("accept_terms", { p_version: TERMS_VERSION });
 
   revalidatePath("/", "layout");
   redirect(safeNext(next));

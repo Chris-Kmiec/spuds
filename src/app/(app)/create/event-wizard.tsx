@@ -397,6 +397,18 @@ export function EventWizard({
           </div>
           <VisibilityPicker value={visibility} onChange={setVisibility} />
           <JoinModePicker value={joinMode} onChange={setJoinMode} />
+          <p className="text-sm text-soil-800/70">
+            Hosting at your place?{" "}
+            <a
+              href="/safety#tips-for-hosts"
+              target="_blank"
+              rel="noopener"
+              className="font-semibold text-spud-500 underline"
+            >
+              Read our safety tips for hosts
+            </a>
+            .
+          </p>
           {communities.length > 0 && (
             <div>
               <p className="mb-2 text-sm font-semibold">

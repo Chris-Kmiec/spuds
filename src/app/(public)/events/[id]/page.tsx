@@ -731,15 +731,21 @@ export default async function EventDetailPage({
             </Section>
           ) : null}
 
-          {!isHost && (
-            <div className="pt-2 text-center lg:text-left">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 pt-2 lg:justify-start">
+            <Link
+              href="/safety"
+              className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-soil-800/70 hover:text-soil-800 hover:underline"
+            >
+              <ShieldCheck className="size-4" aria-hidden /> Safety tips
+            </Link>
+            {!isHost && (
               <ReportPartyLink
                 eventId={event.id}
                 hostId={event.host_id}
                 signedIn={!isGuest}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* wide screens: a booking box that stays in view */}

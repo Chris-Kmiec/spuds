@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
 import { Logo, Mascot } from "@/components/brand";
 import { ChatVisual, MapVisual, SafetyVisual, WeeklyVisual } from "@/components/landing-visuals";
+import { LegalLinks } from "@/components/legal-page";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { KeyRound, MessageCircle, ShieldCheck } from "lucide-react";
@@ -159,6 +160,7 @@ export default async function LandingPage() {
           <Logo markClassName="size-6" className="text-soil-800/70" />
           <span>getspuds.com</span>
         </div>
+        <LegalLinks className="px-5 pb-6" />
       </footer>
     </main>
   );

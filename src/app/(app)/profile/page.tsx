@@ -1,4 +1,5 @@
 import { InstallPrompt } from "@/components/install-prompt";
+import { LegalLinks } from "@/components/legal-page";
 import { ProfileSettings } from "./edit-form";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { ProfileView } from "@/components/profile-view";
@@ -93,6 +94,8 @@ export default async function MyProfilePage() {
           ))}
         </section>
       )}
+
+      <LegalLinks className="pt-4" />
     </div>
   );
 }

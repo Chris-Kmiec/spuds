@@ -52,6 +52,11 @@ for (const scheme of ["light", "dark"] as const) {
         "/signup",
         `/events/${party.id}`,
         "/events/00000000-0000-4000-8000-000000000000",
+        "/terms",
+        "/privacy",
+        "/safety",
+        "/guidelines",
+        "/goodbye",
         // the sign-in page an invite link shows a signed-out visitor
         `/events/00000000-0000-4000-8000-000000000000?invite=${"a".repeat(32)}`,
       ]) {

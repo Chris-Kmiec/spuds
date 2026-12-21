@@ -1,5 +1,6 @@
 "use client";
 
+import { MINIMUM_AGE, SIGNUP_AGREEMENT } from "@/lib/legal-status";
 import { Logo } from "@/components/brand";
 import { signup, type AuthState } from "../actions";
 import { DiscordButton } from "../discord-button";
@@ -30,6 +31,13 @@ function SignupForm() {
 
       <div className="mt-6">
         <DiscordButton label="Sign up with Discord" next={next} />
+        {SIGNUP_AGREEMENT && (
+          <p className="mt-2 text-xs text-soil-800/70">
+            By continuing with Discord you confirm you&apos;re {MINIMUM_AGE} or
+            older and agree to the <LegalLink href="/terms">Terms</LegalLink>{" "}
+            and <LegalLink href="/privacy">Privacy Policy</LegalLink>.
+          </p>
+        )}
       </div>
 
       <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
@@ -62,6 +70,21 @@ function SignupForm() {
           required
           minLength={8}
         />
+        {SIGNUP_AGREEMENT && (
+          <label className="flex items-start gap-3 text-sm text-soil-800/70">
+            <input
+              type="checkbox"
+              name="agree"
+              required
+              className="mt-0.5 size-5 shrink-0 accent-spud-400"
+            />
+            <span>
+              I&apos;m {MINIMUM_AGE} or older and agree to the{" "}
+              <LegalLink href="/terms">Terms</LegalLink> and{" "}
+              <LegalLink href="/privacy">Privacy Policy</LegalLink>.
+            </span>
+          </label>
+        )}
         {state.error && (
           <p className="text-sm font-medium text-red-500">{state.error}</p>
         )}
@@ -95,5 +118,14 @@ export default function SignupPage() {
         <SignupForm />
       </Suspense>
     </main>
+  );
+}
+
+/** Opens in a new tab so a half-filled form isn't lost. */
+function LegalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener" className="font-semibold text-spud-500 underline">
+      {children}
+    </a>
   );
 }

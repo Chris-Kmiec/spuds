@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
 import { adminClient, createTestParty, createTestUser, expect, shown, test } from "./support/app";
 
 async function completeOnboarding(page: import("@playwright/test").Page) {
@@ -16,6 +17,12 @@ async function completeOnboarding(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Show me parties" }).click();
 }
 
+/** Ticks the Terms box when signup shows one (it is switched off for now). */
+async function agreeIfAsked(page: Page) {
+  const box = page.getByRole("checkbox", { name: /agree to the/ });
+  if (await box.count()) await box.check();
+}
+
 test("sign up, finish onboarding and land on Discover", async ({ visitor }) => {
   const page = await visitor();
   const username = `t_new_${randomUUID().slice(0, 8)}`;
@@ -24,6 +31,7 @@ test("sign up, finish onboarding and land on Discover", async ({ visitor }) => {
   await page.getByPlaceholder(/Username/).fill(username);
   await page.getByPlaceholder("Email").fill(`${username}@test.getspuds.com`);
   await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
+  await agreeIfAsked(page);
   await page.getByRole("button", { name: "Create account" }).click();
 
   await page.waitForURL(/\/onboarding/);
@@ -75,6 +83,7 @@ test("a shared party link survives sign-up: back on the party with the RSVP shee
   await page.getByPlaceholder(/Username/).fill(username);
   await page.getByPlaceholder("Email").fill(`${username}@test.getspuds.com`);
   await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
+  await agreeIfAsked(page);
   await page.getByRole("button", { name: "Create account" }).click();
 
   await page.waitForURL(/\/onboarding\?next=/);
@@ -124,6 +133,7 @@ test("a sign-up error keeps what was typed", async ({ visitor }) => {
   await page.getByPlaceholder(/Username/).fill("has space");
   await page.getByPlaceholder("Email").fill(email);
   await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
+  await agreeIfAsked(page);
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page.getByText(/Username must be 3–24 characters/)).toBeVisible();
@@ -141,6 +151,7 @@ test("a taken username doesn't block sign-up: the newcomer gets a free one", asy
   await page.getByPlaceholder(/Username/).fill(existing.username);
   await page.getByPlaceholder("Email").fill(email);
   await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
+  await agreeIfAsked(page);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/onboarding/);
 

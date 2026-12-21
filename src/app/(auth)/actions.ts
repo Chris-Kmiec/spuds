@@ -1,5 +1,6 @@
 "use server";
 
+import { MINIMUM_AGE, SIGNUP_AGREEMENT, TERMS_VERSION } from "@/lib/legal-status";
 import { createClient } from "@/lib/supabase/server";
 import { NEXT_COOKIE, safeNext } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
@@ -78,6 +79,14 @@ export async function signup(
   const next = safeNext(String(formData.get("next") ?? ""), "");
   const values = { email, username };
 
+  // Switched off until a lawyer approves the wording (src/lib/legal-status.ts).
+  if (SIGNUP_AGREEMENT && formData.get("agree") !== "on") {
+    return {
+      error: `Please confirm you're ${MINIMUM_AGE} or older and agree to the Terms and Privacy Policy.`,
+      values,
+    };
+  }
+
   if (!/^[a-z0-9_]{3,24}$/.test(username)) {
     return {
       error:
@@ -97,6 +106,10 @@ export async function signup(
   if (!data.session) {
     return { message: "Check your email to confirm your account, then log in." };
   }
+
+  // They ticked the box a moment ago; the database stamps the time. (People
+  // who confirm by email or use Discord are recorded when they finish setup.)
+  if (SIGNUP_AGREEMENT) await supabase.rpc("accept_terms", { p_version: TERMS_VERSION });
 
   revalidatePath("/", "layout");
   redirect(next ? `/onboarding?next=${encodeURIComponent(next)}` : "/onboarding");
