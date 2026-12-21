@@ -201,8 +201,10 @@ export default async function EventDetailPage({
   const reviewCount = Number(hostStats?.review_count ?? 0);
   const hostedCount = Number(hostStats?.events_hosted ?? 0);
   const canChat = isHost || myRsvp === "going";
-  const canReview =
-    isPast && !isHost && myRsvp === "going" && !myReviewRes.data;
+  // Guests who went can review once the party is over. The section stays
+  // in place after they have (it then shows nothing), so the thank-you
+  // survives the refresh that follows submitting.
+  const wentToPastParty = isPast && !isHost && myRsvp === "going";
   const hostName = event.host.display_name ?? event.host.username;
   const crew = partyCrew(event, viewer?.id ?? null);
   const showCrew =
@@ -636,16 +638,13 @@ export default async function EventDetailPage({
           )}
 
           {/* review after the event */}
-          {canReview && (
-            <Section>
-              <div id="review" className="scroll-mt-4">
-                <ReviewForm
-                  eventId={event.id}
-                  hostId={event.host_id}
-                  hostName={hostName}
-                />
-              </div>
-            </Section>
+          {wentToPastParty && (
+            <ReviewForm
+              eventId={event.id}
+              hostId={event.host_id}
+              hostName={hostName}
+              reviewed={!!myReviewRes.data}
+            />
           )}
 
           {(canChat && conversation) ||
