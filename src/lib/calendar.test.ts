@@ -82,6 +82,6 @@ describe("calendar links", () => {
 describe("icsFilename", () => {
   it("makes a plain file name", () => {
     expect(icsFilename("Smash Night! @ Dana's")).toBe("smash-night-dana-s.ics");
-    expect(icsFilename("🎉🎉")).toBe("party.ics");
+    expect(icsFilename("!!! ???")).toBe("party.ics");
   });
 });

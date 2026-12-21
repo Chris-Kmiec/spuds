@@ -362,6 +362,28 @@ and six indexes). It is backward compatible; apply it when this work ships.
   its visible "9+". Screen readers get the better text; voice-control users
   can say "Notifications".
 
+## Part 6 features (built 2026-12-21, on the branch)
+
+- **Add to calendar.** Going guests and hosts get Google, Apple (.ics) and
+  Outlook links right after "You're in!" and on the party page
+  (`components/add-to-calendar.tsx`, `lib/calendar.ts`). The .ics comes from
+  `/events/[id]/calendar`, which answers only the host and going guests
+  because it carries the street address. Times are written in UTC.
+- **"Your game" on the map.** A party featuring a game from the viewer's
+  gaming profile gets a heart on its pin and "You play X" on its card
+  (`yourGame()` in `lib/map-pins.ts`). The pin itself can't be browser-tested
+  here (the Mapbox token only works on getspuds.com): look at it on the live
+  site after shipping.
+- **Home-screen install prompt** (`components/install-prompt.tsx`,
+  `lib/install.ts`). Phones and tablets only, shown on the profile and right
+  after RSVPing or publishing. Android uses the browser's own prompt, caught
+  site-wide by a small script in the root layout (`install-capture.tsx`)
+  because Chrome announces it once, early. iPhone gets the two taps spelled
+  out. Never shown when already installed; "Not now" silences it for 90 days.
+- **Invite-only parties: not started.** Waiting on two answers from the user:
+  can guests forward the link or only the host invite, and does host approval
+  also apply.
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**

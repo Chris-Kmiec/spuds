@@ -1,3 +1,4 @@
+import { InstallPrompt } from "@/components/install-prompt";
 import { ProfileSettings } from "./edit-form";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { ProfileView } from "@/components/profile-view";
@@ -54,6 +55,8 @@ export default async function MyProfilePage() {
   return (
     <div className="space-y-4 pt-2">
       <ProfileView data={data} actions={<ProfileSettings profile={profile} />} />
+
+      <InstallPrompt />
 
       <Link
         href="/profile/hosting"

@@ -1,5 +1,6 @@
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Celebration } from "@/components/celebration";
+import { InstallPrompt } from "@/components/install-prompt";
 import { calendarLocation } from "@/lib/calendar";
 import { SharePanel } from "./share-panel";
 import { Button } from "@/components/ui/button";
@@ -128,6 +129,8 @@ export default async function SharePartyPage({
         pitch={invitePitch({ ...party, going }, isHost ? "host" : "guest")}
         url={`${origin}${partyInvitePath(id, profile?.username)}`}
       />
+
+      {(justPublished || justJoined) && <InstallPrompt />}
 
       <Link href={`/events/${id}`} className="block">
         <Button variant="ghost" className="w-full">

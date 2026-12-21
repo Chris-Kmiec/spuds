@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@/components/analytics";
+import { InstallCapture } from "@/components/install-capture";
 import { WholeUpdates } from "@/components/whole-updates";
 import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
@@ -46,6 +47,7 @@ export default function RootLayout({
     // and every page would fall back to the system font.
     <html lang="en" style={fontVariables}>
       <body className="antialiased">
+        <InstallCapture />
         <WholeUpdates />
         {children}
         <Analytics />
