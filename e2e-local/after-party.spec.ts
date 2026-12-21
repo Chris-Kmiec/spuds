@@ -165,7 +165,7 @@ test("a guest reviews the host after the party; it shows on the host's next part
   const strangerPage = await as(stranger);
   await strangerPage.goto(`/events/${next.id}`);
   // One review, however many parties the host has run (this used to be
-  // multiplied by the number of parties: migration 00029).
+  // multiplied by the number of parties: migration 00030).
   await expect(
     strangerPage.locator("p", { hasText: /5\.0 · 1 review\s*· 2 parties hosted/ }),
   ).toBeVisible();

@@ -200,7 +200,7 @@ Writing more:
   in `request-to-join.spec.ts`, which fails 9 times in 10 without the fix.
 - **Review counts multiplied by parties hosted.** `host_stats` counted each
   review once per party, so a host with 3 reviews and 4 parties showed
-  "12 reviews" (confirmed on production). **Migration 00029** counts each
+  "12 reviews" (confirmed on production). **Migration 00030** counts each
   review once. Not applied to production yet; it changes no column, so it
   is safe before or after the code ships.
 - **The review thank-you flashed and vanished.** Submitting a review
@@ -244,8 +244,8 @@ jobs, storage buckets, realtime). They match, with two notes:
 
 - `host_party_views` was callable by logged-out users on a from-scratch
   build. Production had been fixed by hand ("00016b" in its migration
-  history, never committed). **Migration 00028** puts that fix in the repo
-  (00027 is the Detroit demo move, on its own branch).
+  history, never committed). **Migration 00029** puts that fix in the repo
+  (00027 and 00028 are the Detroit and campus demo data).
   It is a no-op on production and has **not** been applied there yet.
 - Four functions on production have their inline comments stripped
   (`create_next_parties`, `enforce_join_mode`, `notify_on_rsvp`,
