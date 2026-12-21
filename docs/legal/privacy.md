@@ -164,8 +164,8 @@ When your account is deleted:
 - **Kept for a limited time:** copies in our providers' backups and logs,
   and emails already sent.
 
-`[BUILD NOTE, remove before publishing: account deletion is built (migration
-00040) but not shipped. It matches the list above, with two details worth a
+`[BUILD NOTE, remove before publishing: account deletion is built and live
+(migration 00040). It matches the list above, with two details worth a
 lawyer's eye: clans you created are handed to another member rather than
 deleted when they have other members, and a kept report no longer says who it
 was about once that person's account is gone.]`

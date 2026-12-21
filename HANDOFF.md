@@ -366,7 +366,7 @@ category by category and matches exactly.
   its visible "9+". Screen readers get the better text; voice-control users
   can say "Notifications".
 
-## Part 6 features (shipped 2026-12-21, except invite-only, which is built)
+## Part 6 features (all shipped 2026-12-21)
 
 - **Add to calendar.** Going guests and hosts get Google, Apple (.ics) and
   Outlook links right after "You're in!" and on the party page
@@ -384,8 +384,8 @@ category by category and matches exactly.
   site-wide by a small script in the root layout (`install-capture.tsx`)
   because Chrome announces it once, early. iPhone gets the two taps spelled
   out. Never shown when already installed; "Not now" silences it for 90 days.
-- **Invite-only parties** (built 2026-12-21, **not shipped**; migration 00039
-  not applied to production). Decisions from the user: only the host
+- **Invite-only parties** (shipped 2026-12-21, main `748ee54`; migration
+  00039 applied to production). Decisions from the user: only the host
   invites; a forwarded link still needs a signed-in account and the host
   sees who opened it; "Request to join" stays a separate, optional setting.
   - `events.visibility` is `public` or `invite`, picked under "Who can see
@@ -413,9 +413,12 @@ category by category and matches exactly.
     switching a party from public to invite-only keeps existing guests but
     drops anyone who had only viewed it.
 
-## Launch pack, Part B (in progress, on the branch, not shipped)
+## Launch pack, Part B (B1 shipped; B2 and B3 not started)
 
-- **B1 Account deletion** (migration 00040, built 2026-12-21). Profile, Edit
+- **B1 Account deletion** (migration 00040, shipped 2026-12-21, main
+  `748ee54`). The migrations went to production before the code this time,
+  because the code reads `events.visibility`; **when new code needs a new
+  column, apply the migration first.** Profile, Edit
   profile, Delete account; the dialog lists what goes and needs the
   username retyped. `deleteAccount` (profile/actions.ts) removes the
   member's uploaded images through the Storage API (SQL can't delete them),

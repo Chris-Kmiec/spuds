@@ -140,7 +140,7 @@ Spuds does not sell data, and shares it with no one else.
 ## 10. What happens when an account is deleted
 
 Built in migration 00040 and `deleteAccount` in
-`src/app/(app)/profile/actions.ts`; **not shipped yet**. A member chooses
+`src/app/(app)/profile/actions.ts`; live since 2026-12-21. A member chooses
 Edit profile, then Delete account, and retypes their username. Tested in
 `tests/db/delete-account.test.ts` and `e2e-local/delete-account.spec.ts`.
 
