@@ -155,7 +155,7 @@ export function EventCard({
                 {event.host.display_name ?? event.host.username}
               </span>
               {event.hostRating != null && event.hostRating > 0 && (
-                <span className="flex shrink-0 items-center gap-0.5 text-amber-500">
+                <span className="flex shrink-0 items-center gap-0.5">
                   <Star className="size-3.5 fill-amber-400 text-amber-400" />
                   {Number(event.hostRating).toFixed(1)}
                 </span>

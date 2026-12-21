@@ -129,7 +129,7 @@ export function ProfileView({
                 <span className="font-semibold">
                   {r.reviewer?.display_name ?? r.reviewer?.username}
                 </span>
-                <span className="flex items-center gap-0.5 text-amber-500">
+                <span className="flex items-center gap-0.5">
                   <Star className="size-3.5 fill-amber-400 text-amber-400" />
                   {r.rating}
                 </span>

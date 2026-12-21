@@ -54,6 +54,7 @@ Display font (Plus Jakarta Sans, 800 max) is reserved for the two title steps; I
 - Radii: cards `rounded-card` (24px), inputs and buttons `rounded-xl` (12px), chips and badges pill.
 - Contrast: Spuds Pink (`spud-400`, #d6335a) and `sprout-600` (#1f7a3a) both pass WCAG AA with white text and as text on white. `spud-300` (#ff6b8a, the original light pink) is for tints and decoration only, never text or filled buttons.
 - Muted text is `text-soil-800/70` and never lighter. `/60` and below fail WCAG AA on the cream and card backgrounds in one theme or the other. Lighter tints (`/40`, `/50`) are for icons, borders and dividers only. Placeholders are `/60`.
+- Amber is for the star icon only. The rating number beside it is normal text: amber text on a white card is unreadable.
 - Spuds Pink is the same value (#d6335a) in dark mode: the brighter pink it used to switch to failed AA under white button text.
 - Every focusable element shows a 2px pink focus ring for keyboard users (one global `:focus-visible` rule in `globals.css`). Don't remove outlines on individual components.
 - Anything that toggles says so to screen readers: `Chip` sets `aria-pressed`; rating stars are a radio group. An icon-only button needs an `aria-label`, and if it also shows text the label starts with that text.

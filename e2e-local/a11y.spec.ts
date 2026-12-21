@@ -97,6 +97,32 @@ for (const scheme of ["light", "dark"] as const) {
       await check(page, `${scheme} report dialog`);
     });
 
+    test("a host with a star rating, on a party card and their profile", async ({ as }) => {
+      // The rating only shows once a host has a review, so set one up: it is
+      // easy to miss otherwise (it was, until CI happened to list a rated host first).
+      const host = await createTestUser("host", { displayName: "Hana Host" });
+      const guest = await createTestUser("guest", { displayName: "Gus Guest" });
+      const past = await createTestParty(host);
+      await rsvp(guest, past.id);
+      await adminClient()
+        .from("events")
+        .update({ start_time: hoursFromNow(-5), end_time: hoursFromNow(-2) })
+        .eq("id", past.id);
+      const { error } = await guest.client
+        .from("reviews")
+        .insert({ reviewer_id: guest.id, reviewed_user_id: host.id, event_id: past.id, rating: 5 });
+      expect(error).toBeNull();
+      const upcoming = await createTestParty(host);
+      const page = await as(guest);
+      await page.goto(`/discover?q=${encodeURIComponent(upcoming.title)}`);
+      const card = page.getByRole("link", { name: new RegExp(upcoming.title) }).first();
+      await expect(card).toContainText("5.0");
+      await check(page, `${scheme} party card with a rating`);
+      await page.goto(`/profile/${host.username}`);
+      await expect(page.getByText("5.0").first()).toBeVisible();
+      await check(page, `${scheme} profile with a rating`);
+    });
+
     test("hosting screens, chat and the review form", async ({ as }) => {
       const host = await createTestUser("host", { displayName: "Hana Host" });
       const guest = await createTestUser("guest", { displayName: "Gus Guest" });
