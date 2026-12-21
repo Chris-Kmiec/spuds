@@ -108,6 +108,7 @@ export type PartyOverrides = Partial<{
   capacity: number;
   price: number;
   join_mode: "open" | "approval";
+  visibility: "public" | "invite";
   status: "draft" | "published" | "cancelled" | "completed";
   community_id: string | null;
 }>;

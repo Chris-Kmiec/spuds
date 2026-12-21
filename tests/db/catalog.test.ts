@@ -20,10 +20,13 @@ const CALLABLE_BY_ANYONE = [
   "public.is_conversation_participant", // used inside policies; answers about the caller only
   "public.can_add_participant", // used inside a policy; answers about the caller only
   "public.can_review", // used inside a policy; answers about the caller only
+  "public.can_see_party", // used inside policies; answers about the caller only
 ];
 const CALLABLE_WHEN_SIGNED_IN = [
   "public.blocked_user_ids", // the caller's own blocks, both directions
   "public.host_party_views", // the caller's own parties
+  "public.redeem_party_invite", // needs the host's secret code
+  "public.reset_party_invite", // host only (checked inside)
   "public.respond_to_request", // host only (checked inside)
   "public.set_attendance", // host only (checked inside)
   "public.set_party_repeat", // host only (checked inside)
