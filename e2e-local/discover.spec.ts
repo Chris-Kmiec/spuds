@@ -30,3 +30,18 @@ test("drafts and cancelled parties never show on Discover", async ({ as }) => {
   await expect(page.getByText(`Draft ${tag}`)).toHaveCount(0);
   await expect(page.getByText(`Cancelled ${tag}`)).toHaveCount(0);
 });
+
+test("searching with punctuation doesn't break Discover", async ({ as }) => {
+  const host = await createTestUser("host");
+  const tag = host.username.slice(-8);
+  await createTestParty(host, { title: `Catan anyone ${tag}` });
+  const page = await as(await createTestUser("guest"));
+  for (const q of [`Catan, anyone ${tag}`, `(Catan) anyone ${tag}`, `Catan%anyone*${tag}`]) {
+    await page.goto(`/discover?q=${encodeURIComponent(q)}`);
+    await expect(page.getByText(`Catan anyone ${tag}`).filter({ visible: true }).first()).toBeVisible();
+  }
+  // Text that tries to rewrite the filter is just text: nothing matches.
+  await page.goto(`/discover?q=${encodeURIComponent("x),status.eq.draft,(title.ilike.")}`);
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
+  await expect(page.getByText(`Catan anyone ${tag}`)).toHaveCount(0);
+});

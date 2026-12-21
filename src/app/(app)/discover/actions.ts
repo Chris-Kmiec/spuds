@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { userMessage } from "@/lib/errors";
 
 /**
  * Saves where the viewer roughly is, so Discover opens near them next time.
@@ -27,7 +28,7 @@ export async function saveMyLocation(lat: number, lng: number, label?: string) {
     },
     { onConflict: "user_id" },
   );
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   // A place they picked by name also becomes the area on their profile.
   const place = label?.trim().slice(0, 80);

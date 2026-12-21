@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { userMessage } from "@/lib/errors";
 
 export async function updateProfile(input: {
   display_name: string;
@@ -28,7 +29,7 @@ export async function updateProfile(input: {
     .update(patch)
     .eq("id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath("/profile");
   return {};
@@ -106,18 +107,18 @@ export async function startDm(targetId: string) {
   const { error: convError } = await supabase
     .from("conversations")
     .insert({ id: conv.id, type: "dm" });
-  if (convError) return { error: convError.message };
+  if (convError) return { error: userMessage(convError) };
 
   // Insert self first so the participant policy lets us invite the other person
   const { error: selfError } = await supabase
     .from("conversation_participants")
     .insert({ conversation_id: conv.id, user_id: user.id });
-  if (selfError) return { error: selfError.message };
+  if (selfError) return { error: userMessage(selfError) };
 
   const { error: otherError } = await supabase
     .from("conversation_participants")
     .insert({ conversation_id: conv.id, user_id: targetId });
-  if (otherError) return { error: otherError.message };
+  if (otherError) return { error: userMessage(otherError) };
 
   redirect(`/messages/${conv.id}`);
 }
@@ -144,7 +145,7 @@ export async function followMany(targetIds: string[]) {
       onConflict: "follower_id,following_id",
       ignoreDuplicates: true,
     });
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath("/profile");
   return {};

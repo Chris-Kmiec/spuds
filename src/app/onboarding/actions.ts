@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { userMessage } from "@/lib/errors";
 
 export async function saveOnboarding(input: {
   favorite_games: string[];
@@ -32,7 +33,7 @@ export async function saveOnboarding(input: {
     },
     { onConflict: "user_id" }
   );
-  if (gpError) return { error: gpError.message };
+  if (gpError) return { error: userMessage(gpError) };
 
   const { error: pError } = await supabase
     .from("profiles")
@@ -41,7 +42,7 @@ export async function saveOnboarding(input: {
       onboarded: true,
     })
     .eq("id", user.id);
-  if (pError) return { error: pError.message };
+  if (pError) return { error: userMessage(pError) };
 
   // Coordinates are private: only this user can read them back.
   const { error: privError } = await supabase
@@ -50,7 +51,7 @@ export async function saveOnboarding(input: {
       { user_id: user.id, latitude: input.latitude, longitude: input.longitude },
       { onConflict: "user_id" }
     );
-  if (privError) return { error: privError.message };
+  if (privError) return { error: userMessage(privError) };
 
   revalidatePath("/", "layout");
   redirect(safeNext(next));

@@ -173,6 +173,56 @@ test("host cancels a party: it leaves the host's live list and nobody can join",
   // Guests and strangers can no longer open it.
   const guestPage = await as(guest);
   await guestPage.goto(`/events/${party.id}`);
-  await expect(guestPage.getByText("This page could not be found.")).toBeVisible();
+  await expect(guestPage.getByRole("heading", { name: "This party isn't available" })).toBeVisible();
+  await expect(guestPage.getByText(/The host may have cancelled it/)).toBeVisible();
   await expect(guestPage.getByRole("button", { name: /Join this party/ })).toHaveCount(0);
+  await guestPage.getByRole("button", { name: "Find another party" }).click();
+  await guestPage.waitForURL(/\/discover/);
+});
+
+test("guests with a place are told when the host cancels", async ({ as }) => {
+  const host = await createTestUser("host", { displayName: "Hana Host" });
+  const going = await createTestUser("going");
+  const waiting = await createTestUser("waiting");
+  const bystander = await createTestUser("bystander");
+  const party = await createTestParty(host, { capacity: 1 });
+  await rsvp(going, party.id);
+  await rsvp(waiting, party.id);
+
+  const page = await as(host);
+  await page.goto(`/profile/hosting/${party.id}`);
+  await page.getByRole("button", { name: "Cancel party" }).click();
+  await page.getByRole("button", { name: "Yes, cancel" }).click();
+  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
+
+  for (const guest of [going, waiting]) {
+    const { data } = await guest.client
+      .from("notifications")
+      .select("type, body, link")
+      .eq("type", "party_cancelled");
+    expect(data, guest.username).toHaveLength(1);
+    expect(data![0].body).toContain(`Hana Host cancelled ${party.title}`);
+    expect(data![0].link).toBe("/discover");
+  }
+  const { data: none } = await bystander.client.from("notifications").select("type");
+  expect(none).toEqual([]);
+
+  // The guest sees it in their inbox.
+  const guestPage = await as(going);
+  await guestPage.goto("/notifications");
+  await expect(guestPage.getByText(`Hana Host cancelled ${party.title}`, { exact: false })).toBeVisible();
+});
+
+test("an address that leads nowhere gets a proper page", async ({ as, visitor }) => {
+  // Signed in: a friendly page with a way forward.
+  const page = await as(await createTestUser("lost"));
+  await page.goto("/this-page-does-not-exist");
+  await expect(page.getByRole("heading", { name: "We couldn't find that page" })).toBeVisible();
+  await page.getByRole("button", { name: "Find parties near you" }).click();
+  await page.waitForURL(/\/discover/);
+
+  // A party link that leads nowhere, opened logged out (party pages are public).
+  const out = await visitor();
+  await out.goto("/events/00000000-0000-4000-8000-000000000000");
+  await expect(out.getByRole("heading", { name: "This party isn't available" })).toBeVisible();
 });

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { Bell, Repeat, Star, Ticket, UserCheck, UserPlus, Users } from "lucide-react";
+import { Bell, CalendarX, Repeat, Star, Ticket, UserCheck, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -22,6 +22,7 @@ const typeIcon = {
   friend_going: UserCheck,
   join_request: UserPlus,
   request_approved: Ticket,
+  party_cancelled: CalendarX,
 } as const;
 
 export default async function NotificationsPage() {

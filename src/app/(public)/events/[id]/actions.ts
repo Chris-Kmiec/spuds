@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { userMessage } from "@/lib/errors";
 
 export async function rsvp(
   eventId: string,
@@ -54,7 +55,7 @@ export async function rsvp(
     { onConflict: "event_id,user_id" }
   ).select("status").single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/messages");
@@ -74,7 +75,7 @@ export async function cancelRsvp(eventId: string) {
     .eq("event_id", eventId)
     .eq("user_id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath(`/events/${eventId}`);
   return {};
@@ -103,7 +104,7 @@ export async function submitReview(
   if (error) {
     if (error.code === "23505")
       return { error: "You already reviewed this party." };
-    return { error: error.message };
+    return { error: userMessage(error) };
   }
 
   revalidatePath(`/events/${eventId}`);
@@ -121,7 +122,7 @@ export async function respondToRequest(
     p_attendee_id: attendeeId,
     p_approve: approve,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath(`/profile/hosting/${eventId}`);
   revalidatePath(`/events/${eventId}`);

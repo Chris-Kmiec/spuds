@@ -5,6 +5,32 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/events/**": ["./assets/og/**"],
   },
+  // Headers every page gets. Nothing here changes how the site works for a
+  // visitor; each one closes off a way another site could misuse ours.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Spuds can't be loaded inside a frame on someone else's page
+          // (invisible-overlay "clickjacking").
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          // Browsers must trust the file type we declare, not guess it.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Other sites learn only that a visitor came from getspuds.com,
+          // not which party or profile they were looking at.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // Location is used (onboarding, Discover); camera and microphone
+          // never are.
+          {
+            key: "Permissions-Policy",
+            value: "geolocation=(self), camera=(), microphone=(), payment=()",
+          },
+        ],
+      },
+    ];
+  },
   // Communities were renamed Clans (2026-12); keep old links working.
   async redirects() {
     return [

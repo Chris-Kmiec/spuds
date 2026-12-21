@@ -6,6 +6,7 @@ import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, GamingProfile, Profile, ClanSummary, PartySeries } from "@/lib/types";
+import { searchTerm } from "@/lib/utils";
 import { Suspense } from "react";
 
 export const metadata = { title: "Discover" };
@@ -61,10 +62,12 @@ export default async function DiscoverPage({
     .order("start_time", { ascending: true })
     .limit(60);
 
-  if (params.q) {
-    query = query.or(
-      `title.ilike.%${params.q}%,description.ilike.%${params.q}%`
-    );
+  // The search text goes into a filter expression, where commas, brackets
+  // and wildcards have meaning: a search for "Catan, anyone?" used to break
+  // the query. Keep words, drop the punctuation.
+  const q = searchTerm(params.q);
+  if (q) {
+    query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
   }
   if (params.type) query = query.eq("event_type", params.type);
 

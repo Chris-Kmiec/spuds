@@ -4,6 +4,7 @@ import { sendReportEmail } from "@/lib/email";
 import { REPORT_REASONS, type ReportReason } from "@/lib/report-reasons";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { userMessage } from "@/lib/errors";
 
 export async function blockUser(targetId: string, path: string) {
   const supabase = await createClient();
@@ -19,7 +20,7 @@ export async function blockUser(targetId: string, path: string) {
       { blocker_id: user.id, blocked_id: targetId },
       { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true }
     );
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath(path);
   revalidatePath("/discover");
@@ -39,7 +40,7 @@ export async function unblockUser(targetId: string, path: string) {
     .delete()
     .eq("blocker_id", user.id)
     .eq("blocked_id", targetId);
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath(path);
   revalidatePath("/discover");
@@ -71,7 +72,7 @@ export async function submitReport(input: {
     reason: input.reason,
     details,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   // Best effort: the report is already saved if the email fails.
   await sendReportEmail({

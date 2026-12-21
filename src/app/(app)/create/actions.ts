@@ -4,6 +4,7 @@ import type { RepeatFrequency } from "@/lib/repeat";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { userMessage } from "@/lib/errors";
 
 export type NewEventInput = {
   title: string;
@@ -73,7 +74,7 @@ export async function createEvent(input: NewEventInput) {
     .select("id")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   // The party exists now, so don't bounce the host back to the form if this
   // fails (they'd post it twice): the dashboard shows whether it repeats.
@@ -158,7 +159,7 @@ export async function editEvent(eventId: string, input: EditEventInput) {
     .eq("id", eventId)
     .eq("host_id", user.id); // RLS also enforces this
 
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/profile/hosting", "layout");
@@ -179,7 +180,7 @@ export async function cancelEvent(eventId: string) {
     .eq("id", eventId)
     .eq("host_id", user.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   revalidatePath("/profile/hosting", "layout");
   revalidatePath("/discover");
@@ -197,7 +198,7 @@ export async function setAttendance(attendeeId: string, present: boolean) {
     // Migration 00017 not applied yet.
     if (error.code === "PGRST202")
       return { error: "Check-in isn't switched on yet." };
-    return { error: error.message };
+    return { error: userMessage(error) };
   }
   revalidatePath("/profile/hosting", "layout");
   return { checkedInAt: (data as string | null) ?? null };
@@ -216,7 +217,7 @@ export async function setPartyRepeat(
   if (error) {
     if (error.code === "PGRST202")
       return { error: "Repeating parties aren't switched on yet." };
-    return { error: error.message };
+    return { error: userMessage(error) };
   }
   revalidatePath("/profile/hosting", "layout");
   revalidatePath(`/events/${eventId}`);

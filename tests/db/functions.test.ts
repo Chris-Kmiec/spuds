@@ -113,3 +113,25 @@ describe("functions anyone may call", () => {
     expect((await anonClient().rpc("is_conversation_participant", { conv_id: w.chatId })).data).toBe(false);
   });
 });
+
+describe("cancelling a party", () => {
+  it("tells everyone with a place, once, and only for an upcoming party", async () => {
+    const host = await createTestUser("host");
+    const guest = await createTestUser("guest");
+    const upcoming = await createTestParty(host);
+    const ended = await createTestParty(host);
+    for (const p of [upcoming, ended]) {
+      await adminClient().from("event_attendees").insert({ event_id: p.id, user_id: guest.id, status: "going" });
+    }
+    await adminClient().from("events").update({ start_time: new Date(Date.now() - 5 * 3600_000).toISOString(), end_time: new Date(Date.now() - 2 * 3600_000).toISOString() }).eq("id", ended.id);
+    const told = async () => (await guest.client.from("notifications").select("event_id").eq("type", "party_cancelled")).data!.map((n) => n.event_id);
+
+    await host.client.from("events").update({ status: "cancelled" }).eq("id", ended.id);
+    expect(await told()).toEqual([]);
+    await host.client.from("events").update({ status: "cancelled" }).eq("id", upcoming.id);
+    expect(await told()).toEqual([upcoming.id]);
+    // Saving it again as cancelled doesn't repeat the message.
+    await host.client.from("events").update({ status: "cancelled", title: "still cancelled" }).eq("id", upcoming.id);
+    expect(await told()).toEqual([upcoming.id]);
+  });
+});

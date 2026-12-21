@@ -1,4 +1,5 @@
 import { sendSpudsEmail, type SpudsEmail } from "@/lib/email";
+import { sameSecret, spudsLink } from "@/lib/secrets";
 import { NextResponse } from "next/server";
 
 /**
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
   if (!secret) {
     return NextResponse.json({ error: "not configured" }, { status: 503 });
   }
-  if (request.headers.get("x-spuds-secret") !== secret) {
+  if (!sameSecret(request.headers.get("x-spuds-secret"), secret)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -35,7 +36,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "missing to/type" }, { status: 400 });
   }
 
-  const link = payload.link ?? "https://getspuds.com";
+  // Emails only ever link to Spuds, whatever the payload says.
+  const link = spudsLink(payload.link);
   let email: SpudsEmail;
 
   switch (type) {

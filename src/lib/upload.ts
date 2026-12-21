@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { userMessage } from "@/lib/errors";
 
 export type UploadBucket = "event-images" | "avatars" | "community-images";
 
@@ -33,7 +34,7 @@ export async function uploadImage(
     .from(bucket)
     .upload(path, file, { cacheControl: "3600", upsert: false });
 
-  if (error) return { error: error.message };
+  if (error) return { error: userMessage(error) };
 
   const {
     data: { publicUrl },

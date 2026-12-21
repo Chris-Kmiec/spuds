@@ -10,6 +10,7 @@ import {
   inviterUsername,
   partyInvitePath,
   safeNext,
+  searchTerm,
   timeZoneLabel,
   utcToZonedFields,
   zonedToUtcIso,
@@ -205,5 +206,23 @@ describe("invite links", () => {
     expect(inviterUsername("Dana")).toBeNull();
     expect(inviterUsername("a<b>")).toBeNull();
     expect(inviterUsername("x".repeat(30))).toBeNull();
+  });
+});
+
+describe("searchTerm", () => {
+  it("keeps ordinary searches as they are", () => {
+    expect(searchTerm("mario kart")).toBe("mario kart");
+    expect(searchTerm("  Smash  Bros. Ultimate ")).toBe("Smash Bros. Ultimate");
+    expect(searchTerm("Pokémon & D&D night #3")).toBe("Pokémon & D&D night #3");
+  });
+  it("drops characters that mean something in a filter", () => {
+    expect(searchTerm("Catan, anyone?")).toBe("Catan anyone?");
+    expect(searchTerm("x),status.eq.draft,(title.ilike.%")).toBe("x status.eq.draft title.ilike.");
+    expect(searchTerm("100% (free)*")).toBe("100 free");
+  });
+  it("copes with nothing and with far too much", () => {
+    expect(searchTerm(undefined)).toBe("");
+    expect(searchTerm("   ")).toBe("");
+    expect(searchTerm("a".repeat(500))).toHaveLength(60);
   });
 });

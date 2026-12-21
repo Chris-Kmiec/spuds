@@ -204,3 +204,17 @@ export function inviterUsername(from: string | string[] | undefined) {
   const value = Array.isArray(from) ? from[0] : from;
   return value && /^[a-z0-9_]{3,24}$/.test(value) ? value : null;
 }
+
+/**
+ * A search box's text, made safe to drop into a PostgREST filter
+ * (`title.ilike.%…%`). There, commas separate conditions, brackets group
+ * them, and % and * are wildcards, so they are replaced with spaces. Letters
+ * in any language, numbers and ordinary punctuation inside words stay.
+ */
+export function searchTerm(value: string | null | undefined) {
+  return (value ?? "")
+    .replace(/[,()%*\\"':;{}[\]<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+}

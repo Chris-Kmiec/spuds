@@ -1,4 +1,5 @@
 import { sendSpudsEmail } from "@/lib/email";
+import { sameSecret } from "@/lib/secrets";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -12,12 +13,14 @@ export const dynamic = "force-dynamic";
  * Invoked by Vercel Cron, which sends CRON_SECRET as a bearer token.
  */
 export async function GET(request: Request) {
+  // Closed unless the caller proves it is Vercel Cron. Without CRON_SECRET
+  // set in Vercel this used to run for anyone who found the URL.
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
+  if (!cronSecret) {
+    return NextResponse.json({ error: "not configured" }, { status: 503 });
+  }
+  if (!sameSecret(request.headers.get("authorization"), `Bearer ${cronSecret}`)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -47,7 +50,8 @@ export async function GET(request: Request) {
     .lte("start_time", windowEnd.toISOString());
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[spuds] reminders: couldn't load parties:", error.message);
+    return NextResponse.json({ error: "couldn't load parties" }, { status: 500 });
   }
 
   let sent = 0;
