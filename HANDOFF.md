@@ -195,14 +195,14 @@ Writing more:
   probe. Cause: the React build inside Next 15.5 (still there in 15.5.31)
   can lose part of an update that arrives in several network pieces.
   Fix: `src/components/whole-updates.tsx` reads Next's own update responses
-  to the end before the router gets them. The file explains how to retire
+  to the end before the router gets them. After shipping, the same probe
+  on getspuds.com completed 16 of 16. The file explains how to retire
   it after a Next upgrade. Guarded by "the page keeps up with every change"
   in `request-to-join.spec.ts`, which fails 9 times in 10 without the fix.
 - **Review counts multiplied by parties hosted.** `host_stats` counted each
   review once per party, so a host with 3 reviews and 4 parties showed
   "12 reviews" (confirmed on production). **Migration 00030** counts each
-  review once. Not applied to production yet; it changes no column, so it
-  is safe before or after the code ships.
+  review once (applied 2026-12-21; that host now shows 3).
 - **The review thank-you flashed and vanished.** Submitting a review
   refreshed the page, which removed the form that was showing "Thanks".
   The review section now stays mounted (`review-form.tsx`, `reviewed` prop).
@@ -247,12 +247,10 @@ checked on 2026-12-21 (read-only): **no sign any of them was ever used.**
 | `00035_private_rsvp_notes` | **Read every guest's note to the host, logged out.** Notes now live in `rsvp_notes` (guest and host only); a trigger moves them off the public row, like street addresses |
 | `00036_input_limits` | Store a 50,000-character title or a username with spaces |
 
-None of these is applied to production yet. The live app already behaves
-the way the new rules expect, so 00029–00034 and 00036 can be applied
-before or after the code ships. **00035 goes with the code**: once it is
-applied, hosts only see guests' notes with the new host-dashboard code
-(`profile/hosting/[id]/page.tsx` reads `rsvp_notes`, and falls back to the
-old column, so deploying the code first is safe).
+All applied to production on 2026-12-21, after the code shipped. (00035
+had to follow the code: once it is applied, hosts only see guests' notes
+through the new host-dashboard code, which reads `rsvp_notes` and falls
+back to the old column.) The 17 notes that existed were moved across.
 
 How RSVP writes are checked now (all BEFORE triggers on `event_attendees`,
 run in name order): `enforce_block_rsvp` → `enforce_join_mode` →
@@ -293,7 +291,7 @@ jobs, storage buckets, realtime). They match, with two notes:
   build. Production had been fixed by hand ("00016b" in its migration
   history, never committed). **Migration 00029** puts that fix in the repo
   (00027 and 00028 are the Detroit and campus demo data).
-  It is a no-op on production and has **not** been applied there yet.
+  It is a no-op on production (applied 2026-12-21 for the record).
 - Four functions on production have their inline comments stripped
   (`create_next_parties`, `enforce_join_mode`, `notify_on_rsvp`,
   `record_party_view`); the code is identical.
@@ -442,11 +440,11 @@ An agent with the Supabase connector can check without any of that: run
 `select private.schema_fingerprint()` there, save the result to a file,
 and `npm run db:drift -- --live-file <file>`.
 
-**State on 2026-12-21:** production matches `main` (2a3bbce) exactly, in
-all 13 categories, except that `host_party_views` is correctly closed to
-logged-out callers on production and open in a from-scratch build (fixed
-by 00029). Migrations 00029 to 00037 are on `claude/launch-readiness` and
-not applied.
+**State on 2026-12-21 (after shipping 961d663):** migrations 00029 to
+00037 are applied to production, and production matches the repo exactly
+in all 13 categories. The `drift_check` role exists but has no login yet,
+so the scheduled check still reports "not checked" until the one-time
+setup above is done.
 
 ### Don't use `supabase db push` (yet)
 
