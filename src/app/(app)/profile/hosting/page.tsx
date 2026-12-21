@@ -66,7 +66,7 @@ export default async function HostDashboardPage() {
         </Link>
         <div>
           <h1 className="font-display text-2xl font-extrabold">Host dashboard</h1>
-          <p className="text-sm text-soil-800/60">
+          <p className="text-sm text-soil-800/70">
             Your parties, your people, your numbers.
           </p>
         </div>
@@ -114,14 +114,14 @@ export default async function HostDashboardPage() {
       <Section title="Upcoming" events={upcoming} />
       <Section title="Past" events={past} />
       {past.length > 0 && (
-        <p className="flex items-center gap-1 px-1 text-xs text-soil-800/60">
+        <p className="flex items-center gap-1 px-1 text-xs text-soil-800/70">
           <Star className="size-3.5" /> Guests can review you after parties end.
           Reviews make up your host rating.
         </p>
       )}
 
       {events.length === 0 && (
-        <Card className="p-8 text-center text-soil-800/60">
+        <Card className="p-8 text-center text-soil-800/70">
           <Mascot className="mx-auto size-16" />
           <p className="mt-2 font-semibold">You haven&apos;t hosted yet.</p>
           <p className="mt-1 text-sm">
@@ -154,17 +154,17 @@ function Stats({ items }: { items: Stat[] }) {
         <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card bg-surface p-5 sm:grid-cols-3">
           {ready.map((i) => (
             <div key={i.label}>
-              <p className="text-xs font-medium text-soil-800/60">{i.label}</p>
+              <p className="text-xs font-medium text-soil-800/70">{i.label}</p>
               <p className="mt-0.5 font-display text-2xl font-extrabold tabular-nums">
                 {i.value}
               </p>
-              <p className="text-xs text-soil-800/60">{i.hint}</p>
+              <p className="text-xs text-soil-800/70">{i.hint}</p>
             </div>
           ))}
         </div>
       )}
       {pending.length > 0 && (
-        <p className="px-1 text-xs text-soil-800/60">
+        <p className="px-1 text-xs text-soil-800/70">
           {ready.length === 0 ? "Your numbers show up here as guests RSVP. " : "Still to come: "}
           {ready.length === 0 ? null : pending.map((i) => i.pending).join(", ") + "."}
         </p>
@@ -212,7 +212,7 @@ function Section({
                       </Badge>
                     )}
                   </div>
-                  <p className="text-sm text-soil-800/60">
+                  <p className="text-sm text-soil-800/70">
                     {formatEventDate(e.start_time, e.timezone)} ·{" "}
                     {formatEventTime(e.start_time, e.timezone)}
                   </p>

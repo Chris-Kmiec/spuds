@@ -43,7 +43,7 @@ export default function ErrorPage({
         </Button>
       </div>
       {error.digest && (
-        <p className="mt-6 text-xs text-soil-800/50">Reference: {error.digest}</p>
+        <p className="mt-6 text-xs text-soil-800/70">Reference: {error.digest}</p>
       )}
     </main>
   );

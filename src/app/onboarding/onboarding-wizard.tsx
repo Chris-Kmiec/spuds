@@ -126,13 +126,13 @@ export function OnboardingWizard({
       </div>
 
       <div className="flex-1 py-8">
-        <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/50">
+        <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/70">
           Step {step + 1} of {steps.length}
         </p>
         <h1 className="mt-2 font-display text-3xl font-extrabold">
           {steps[step].title}
         </h1>
-        <p className="mt-1 text-soil-800/60">{steps[step].hint}</p>
+        <p className="mt-1 text-soil-800/70">{steps[step].hint}</p>
 
         <div className="mt-6">
           {step === 0 && (
@@ -248,7 +248,7 @@ export function OnboardingWizard({
                     ? "Location captured"
                     : "Use my precise location"}
               </Button>
-              <p className="text-xs text-soil-800/50">
+              <p className="text-xs text-soil-800/70">
                 Your exact location is never shown to other players — only
                 rough distances to parties.
               </p>

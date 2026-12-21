@@ -68,7 +68,7 @@ export default async function LandingPage() {
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-6 sm:pt-12 lg:grid-cols-[1fr_auto] lg:px-8 lg:pb-24">
         <div>
           <Mascot className="mb-5 size-20 lg:hidden" />
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-soil-800/50">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-soil-800/70">
             Game nights near you
           </p>
           <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
@@ -91,7 +91,7 @@ export default async function LandingPage() {
               </Button>
             </Link>
           </div>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-soil-800/60">
+          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-soil-800/70">
             {[
               { icon: ShieldCheck, text: "Hosts with profiles and reviews" },
               { icon: KeyRound, text: "Address shared only after RSVP" },
@@ -155,7 +155,7 @@ export default async function LandingPage() {
       </section>
 
       <footer className="border-t border-soil-800/10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 text-sm text-soil-800/60 lg:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 text-sm text-soil-800/70 lg:px-8">
           <Logo markClassName="size-6" className="text-soil-800/70" />
           <span>getspuds.com</span>
         </div>

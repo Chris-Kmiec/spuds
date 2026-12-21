@@ -49,11 +49,11 @@ export default async function NotificationsPage() {
 
       <header className="pt-2">
         <h1 className="font-display text-3xl font-extrabold">Notifications</h1>
-        <p className="text-soil-800/60">What you&apos;ve missed.</p>
+        <p className="text-soil-800/70">What you&apos;ve missed.</p>
       </header>
 
       {notifications.length === 0 ? (
-        <Card className="p-8 text-center text-soil-800/60">
+        <Card className="p-8 text-center text-soil-800/70">
           <Bell className="mx-auto size-8 text-spud-300" />
           <p className="mt-2 font-semibold">Nothing yet.</p>
           <p className="mt-1 text-sm">
@@ -86,7 +86,7 @@ export default async function NotificationsPage() {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-soil-800/90">{n.body}</p>
-                    <p className="mt-0.5 text-xs text-soil-800/50">
+                    <p className="mt-0.5 text-xs text-soil-800/70">
                       {formatDistanceToNow(new Date(n.created_at), {
                         addSuffix: true,
                       })}

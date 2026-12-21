@@ -62,7 +62,7 @@ export function ImageUpload({
         )}
         <div
           className={cn(
-            "z-10 flex items-center gap-1 text-sm font-semibold text-soil-800/60",
+            "z-10 flex items-center gap-1 text-sm font-semibold text-soil-800/70",
             shape === "compact" ? "flex-row gap-2" : "flex-col",
             value && !uploading && "rounded-lg bg-surface/85 px-3 py-2 backdrop-blur"
           )}

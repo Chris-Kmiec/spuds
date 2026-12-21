@@ -38,7 +38,7 @@ export default async function CommunitiesPage() {
       <header className="flex items-start justify-between gap-4 pt-2">
         <div>
           <h1 className="font-display text-3xl font-extrabold">Clans</h1>
-          <p className="text-soil-800/60">
+          <p className="text-soil-800/70">
             Parties make friends. Clans keep them.
           </p>
         </div>
@@ -65,7 +65,7 @@ export default async function CommunitiesPage() {
           {myCommunities.length > 0 ? "More to explore" : "Near you"}
         </h2>
         {discover.length === 0 && myCommunities.length === 0 && (
-          <Card className="p-8 text-center text-soil-800/60">
+          <Card className="p-8 text-center text-soil-800/70">
             <div className="text-3xl">🏘️</div>
             <p className="mt-2 font-semibold">No clans yet.</p>
             <p className="mt-1 text-sm">
@@ -112,15 +112,15 @@ function CommunityCard({
           <div className="flex items-center gap-2">
             <h3 className="truncate font-display font-extrabold">{c.name}</h3>
             {isMember && (
-              <span className="shrink-0 text-xs font-medium text-soil-800/60">
+              <span className="shrink-0 text-xs font-medium text-soil-800/70">
                 Joined
               </span>
             )}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-sm text-soil-800/60">
+          <p className="mt-0.5 line-clamp-2 text-sm text-soil-800/70">
             {c.description}
           </p>
-          <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-soil-800/50">
+          <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-soil-800/70">
             <Users className="size-3.5" />
             {c.members?.[0]?.count ?? 0} members
             {c.location && <> · {c.location.split(",")[0]}</>}

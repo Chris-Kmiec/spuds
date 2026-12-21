@@ -104,13 +104,13 @@ export default async function MessagesPage() {
     <div className="space-y-4">
       <header className="pt-2">
         <h1 className="font-display text-3xl font-extrabold">Messages</h1>
-        <p className="text-soil-800/60">
+        <p className="text-soil-800/70">
           Party chats open automatically when you RSVP.
         </p>
       </header>
 
       {sorted.length === 0 && (
-        <Card className="p-8 text-center text-soil-800/60">
+        <Card className="p-8 text-center text-soil-800/70">
           <MessageCircle className="mx-auto size-8 text-spud-300" />
           <p className="mt-2 font-semibold">No conversations yet.</p>
           <p className="mt-1 text-sm">
@@ -155,12 +155,12 @@ export default async function MessagesPage() {
                       {title}
                     </p>
                     {c.type === "event" && c.event && (
-                      <span className="shrink-0 text-xs text-soil-800/50">
+                      <span className="shrink-0 text-xs text-soil-800/70">
                         {formatEventDate(c.event.start_time, c.event.timezone)}
                       </span>
                     )}
                   </div>
-                  <p className="truncate text-sm text-soil-800/60">
+                  <p className="truncate text-sm text-soil-800/70">
                     {last
                       ? `${last.sender?.display_name?.split(" ")[0] ?? last.sender?.username ?? "Player"}: ${last.content}`
                       : "Say hi"}

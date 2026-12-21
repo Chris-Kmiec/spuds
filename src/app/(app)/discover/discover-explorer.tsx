@@ -358,7 +358,7 @@ export function DiscoverExplorer({
           <h2 className="mt-3 font-display text-lg font-extrabold">
             No parties around here yet
           </h2>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-soil-800/60">
+          <p className="mx-auto mt-1 max-w-xs text-sm text-soil-800/70">
             Be the first to host one. A couch, a console and a few snacks is
             plenty.
           </p>
@@ -381,7 +381,7 @@ export function DiscoverExplorer({
           </div>
         </Card>
       ) : count === 0 ? (
-        <Card className="p-8 text-center text-soil-800/60">
+        <Card className="p-8 text-center text-soil-800/70">
           <Mascot className="mx-auto size-16" />
           <p className="mt-2 font-semibold">
             {bounds ? "No parties in this area yet." : "No parties match — yet."}
@@ -465,7 +465,7 @@ export function DiscoverExplorer({
                 </>
               ) : (
                 <>
-                  <CalendarDays className="size-4 text-soil-800/50" />
+                  <CalendarDays className="size-4 text-soil-800/70" />
                   Next party near you: {summary.when}
                 </>
               )}
@@ -497,7 +497,7 @@ export function DiscoverExplorer({
             <div className="mb-2">{areaPicker}</div>
             <h1 className="font-display text-lg font-extrabold">{title}</h1>
             {greeting && (
-              <p className="text-xs text-soil-800/50">{greeting}</p>
+              <p className="text-xs text-soil-800/70">{greeting}</p>
             )}
           </div>
           <div className="@container flex-1 overflow-y-auto overscroll-contain">
@@ -516,9 +516,11 @@ export function DiscoverExplorer({
           <div
             role="button"
             tabIndex={0}
-            aria-label={
+            // Starts with the visible title, so what a screen reader says
+            // matches what is on screen (and voice control can find it).
+            aria-label={`${title}. ${
               snap === "full" ? "Show the map" : "Show more of the list"
-            }
+            }`}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -576,7 +578,7 @@ function SelectedParty({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-2 top-2 z-10 rounded-full bg-surface/90 p-1.5 text-soil-800/60 shadow-sm backdrop-blur transition-colors hover:text-soil-800"
+        className="absolute right-2 top-2 z-10 rounded-full bg-surface/90 p-1.5 text-soil-800/70 shadow-sm backdrop-blur transition-colors hover:text-soil-800"
       >
         <X className="size-4" />
       </button>

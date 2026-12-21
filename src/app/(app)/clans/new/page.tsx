@@ -36,7 +36,7 @@ export default function NewCommunityPage() {
           <h1 className="font-display text-2xl font-extrabold">
             Start a clan
           </h1>
-          <p className="text-sm text-soil-800/60">
+          <p className="text-sm text-soil-800/70">
             For recurring crews: clubs, scenes, and squads.
           </p>
         </div>
@@ -92,7 +92,7 @@ export default function NewCommunityPage() {
           }}
           label="Upload a banner"
         />
-        <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-soil-800/50">
+        <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
           Or pick one
         </p>
         <div className="grid grid-cols-3 gap-2">

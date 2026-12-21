@@ -42,7 +42,7 @@ export default async function PublicProfilePage({
     <div className="space-y-4 pt-2">
       <Link
         href="/discover"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-soil-800/60"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-soil-800/70"
       >
         <ArrowLeft className="size-4" /> Back
       </Link>

@@ -32,7 +32,7 @@ export function PublicProfileActions({
     return (
       <div className="flex flex-col items-center gap-2">
         <div className="flex justify-center gap-2">
-          <p className="self-center text-sm text-soil-800/60">
+          <p className="self-center text-sm text-soil-800/70">
             {blockedByMe
               ? `You blocked ${name}.`
               : "You can't follow or message this person."}

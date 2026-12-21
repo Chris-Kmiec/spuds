@@ -113,7 +113,7 @@ export function EditEventForm({
         </Link>
         <div>
           <h1 className="font-display text-2xl font-extrabold">Edit party</h1>
-          <p className="text-sm text-soil-800/60">
+          <p className="text-sm text-soil-800/70">
             Changes are visible to guests right away.
           </p>
         </div>
@@ -205,7 +205,7 @@ export function EditEventForm({
         <label className="space-y-1">
           <span className="text-sm font-semibold">
             Start{" "}
-            <span className="font-normal text-soil-800/50">
+            <span className="font-normal text-soil-800/70">
               ({timeZoneLabel(event.start_time, tz)})
             </span>
           </span>

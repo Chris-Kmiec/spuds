@@ -42,7 +42,7 @@ If everything is colored, color stops communicating. Default to neutral.
 | Screen title | `font-display text-3xl font-extrabold` | One per screen |
 | Section/card title | `font-display text-lg font-extrabold` | Section headers, card titles |
 | Body | `text-sm` / `text-base` | Everything |
-| Caption | `text-xs text-soil-800/50` | Metadata, timestamps |
+| Caption | `text-xs text-soil-800/70` | Metadata, timestamps |
 
 Display font (Plus Jakarta Sans, 800 max) is reserved for the two title steps; Inter for everything else.
 
@@ -53,6 +53,11 @@ Display font (Plus Jakarta Sans, 800 max) is reserved for the two title steps; I
 - `Button` has `primary` (pink), `outline`, `ghost`, `danger`. There is no green button.
 - Radii: cards `rounded-card` (24px), inputs and buttons `rounded-xl` (12px), chips and badges pill.
 - Contrast: Spuds Pink (`spud-400`, #d6335a) and `sprout-600` (#1f7a3a) both pass WCAG AA with white text and as text on white. `spud-300` (#ff6b8a, the original light pink) is for tints and decoration only, never text or filled buttons.
+- Muted text is `text-soil-800/70` and never lighter. `/60` and below fail WCAG AA on the cream and card backgrounds in one theme or the other. Lighter tints (`/40`, `/50`) are for icons, borders and dividers only. Placeholders are `/60`.
+- Spuds Pink is the same value (#d6335a) in dark mode: the brighter pink it used to switch to failed AA under white button text.
+- Every focusable element shows a 2px pink focus ring for keyboard users (one global `:focus-visible` rule in `globals.css`). Don't remove outlines on individual components.
+- Anything that toggles says so to screen readers: `Chip` sets `aria-pressed`; rating stars are a radio group. An icon-only button needs an `aria-label`, and if it also shows text the label starts with that text.
+- Dialogs and sheets use `useDialogFocus` (`src/lib/use-dialog-focus.ts`): focus moves in on open, Tab stays inside, Escape closes, focus returns to the opener.
 - Form fields get a visible label above (`Field`); placeholders are examples, not questions.
 - Status words are human ("Live", "Done", "Cancelled"), never raw database values.
 

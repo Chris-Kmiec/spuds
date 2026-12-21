@@ -111,7 +111,7 @@ export function EventCard({
                 {event.location_name ?? "Location TBA"}
               </span>
               {distance != null && (
-                <span className="shrink-0 text-soil-800/50">
+                <span className="shrink-0 text-soil-800/70">
                   · {distance.toFixed(1)} mi
                 </span>
               )}
@@ -135,7 +135,7 @@ export function EventCard({
                   <span className="truncate font-semibold">
                     {event.clan.name}
                   </span>
-                  <span className="shrink-0 text-soil-800/50">
+                  <span className="shrink-0 text-soil-800/70">
                     · clan party
                   </span>
                 </>

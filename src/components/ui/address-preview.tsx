@@ -66,7 +66,7 @@ export function AddressPreview({
 
   if (state.kind === "looking") {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-soil-800/50">
+      <p className="flex items-center gap-1.5 text-xs text-soil-800/70">
         <LoaderCircle className="size-3.5 animate-spin" />
         Finding this place…
       </p>
@@ -75,7 +75,7 @@ export function AddressPreview({
 
   if (state.kind === "missing") {
     return (
-      <p className="flex items-start gap-1.5 text-xs text-soil-800/60">
+      <p className="flex items-start gap-1.5 text-xs text-soil-800/70">
         <CircleAlert className="mt-px size-3.5 shrink-0 text-soil-800/40" />
         We couldn&apos;t place this on the map. You can still publish — adding a
         street address and city helps people find you.

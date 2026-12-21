@@ -64,19 +64,28 @@ export function ReviewForm({
         <h2 className="font-display text-lg font-extrabold">
           How was {hostName}&apos;s party?
         </h2>
-        <p className="text-sm text-soil-800/60">
+        <p className="text-sm text-soil-800/70">
           Reviews build trust for the whole community.
         </p>
       </div>
 
-      <div className="flex gap-1">
+      <div className="flex gap-1" role="radiogroup" aria-label="Your rating">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" onClick={() => setRating(n)}>
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={rating === n}
+            aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+            onClick={() => setRating(n)}
+            className="rounded-lg p-1.5"
+          >
             <Star
+              aria-hidden
               className={`size-8 transition-colors ${
                 n <= rating
                   ? "fill-amber-400 text-amber-400"
-                  : "text-soil-800/20"
+                  : "text-soil-800/50"
               }`}
             />
           </button>

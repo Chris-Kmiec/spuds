@@ -24,7 +24,7 @@ function SignupForm() {
         <Logo markClassName="size-10" />
       </Link>
       <h1 className="mt-6 text-2xl font-extrabold">Join the party</h1>
-      <p className="mt-1 text-sm text-soil-800/60">
+      <p className="mt-1 text-sm text-soil-800/70">
         Find your people. IRL. One game at a time.
       </p>
 
@@ -32,7 +32,7 @@ function SignupForm() {
         <DiscordButton label="Sign up with Discord" next={next} />
       </div>
 
-      <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-soil-800/40">
+      <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
         <span className="h-px flex-1 bg-soil-800/10" />
         or
         <span className="h-px flex-1 bg-soil-800/10" />
@@ -75,7 +75,7 @@ function SignupForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-soil-800/60">
+      <p className="mt-6 text-center text-sm text-soil-800/70">
         Already have an account?{" "}
         <Link
           href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}

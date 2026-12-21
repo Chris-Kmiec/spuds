@@ -41,7 +41,7 @@ export function CheckInList({ guests }: { guests: Guest[] }) {
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold">Check-in</p>
-        <p className="text-xs text-soil-800/50">
+        <p className="text-xs text-soil-800/70">
           {here} of {guests.length} here
         </p>
       </div>
@@ -54,7 +54,7 @@ export function CheckInList({ guests }: { guests: Guest[] }) {
             <span className="min-w-0 flex-1 truncate font-semibold">
               {name}
               {g.guests > 0 && (
-                <span className="font-normal text-soil-800/50">
+                <span className="font-normal text-soil-800/70">
                   {" "}
                   +{g.guests}
                 </span>

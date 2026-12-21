@@ -240,7 +240,7 @@ export default async function EventDetailPage({
         <p className="font-semibold">
           {formatEventDate(event.start_time, event.timezone)}
         </p>
-        <p className="text-sm text-soil-800/60">
+        <p className="text-sm text-soil-800/70">
           {formatEventTime(event.start_time, event.timezone)}
           {event.end_time &&
             ` – ${formatEventTime(event.end_time, event.timezone)}`}{" "}
@@ -258,14 +258,14 @@ export default async function EventDetailPage({
           {event.location_name ?? area ?? "Location TBA"}
         </p>
         {location?.address ? (
-          <p className="text-sm text-soil-800/60">{location.address}</p>
+          <p className="text-sm text-soil-800/70">{location.address}</p>
         ) : (
           <>
             {area && event.location_name && (
-              <p className="text-sm text-soil-800/60">{area}</p>
+              <p className="text-sm text-soil-800/70">{area}</p>
             )}
             {!isHost && myRsvp !== "going" && (
-              <p className="text-sm text-soil-800/60">
+              <p className="text-sm text-soil-800/70">
                 {approval
                   ? "Exact address shared once the host approves you"
                   : "Exact address shared once you're going"}
@@ -278,7 +278,7 @@ export default async function EventDetailPage({
         <p className="font-semibold">
           {going.length} going · {spotsLine}
         </p>
-        <p className="text-sm text-soil-800/60">
+        <p className="text-sm text-soil-800/70">
           {formatPrice(event.price)} · {event.capacity} spots in total
         </p>
         {approval && (
@@ -304,7 +304,7 @@ export default async function EventDetailPage({
             />
           ))}
         </div>
-        <span className="ml-3 text-sm text-soil-800/60">
+        <span className="ml-3 text-sm text-soil-800/70">
           {going.length} going
         </span>
       </div>
@@ -371,7 +371,7 @@ export default async function EventDetailPage({
         {/* details */}
         <div>
           <header className="pt-5 lg:pt-8">
-            <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-soil-800/60">
+            <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-soil-800/70">
               <TypeIcon className="size-4" />
               {EVENT_TYPE_LABELS[event.event_type]}
               <span aria-hidden>·</span>
@@ -427,7 +427,7 @@ export default async function EventDetailPage({
                     </Link>
                   )}
                 </p>
-                <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-soil-800/60">
+                <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-soil-800/70">
                   {reviewCount > 0 ? (
                     <span className="flex items-center gap-1">
                       <Star className="size-3.5 fill-amber-400 text-amber-400" />
@@ -454,11 +454,11 @@ export default async function EventDetailPage({
                   />
                 ) : (
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-soil-800/5">
-                    <Shield className="size-5 text-soil-800/50" />
+                    <Shield className="size-5 text-soil-800/70" />
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-soil-800/60">Clan party</p>
+                  <p className="text-xs text-soil-800/70">Clan party</p>
                   <p className="truncate font-semibold">{event.clan.name}</p>
                 </div>
                 <ChevronRight className="size-5 shrink-0 text-soil-800/40" />
@@ -486,7 +486,7 @@ export default async function EventDetailPage({
             {event.equipment && (
               <div className="mt-5">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  <Wrench className="size-4 text-soil-800/50" />
+                  <Wrench className="size-4 text-soil-800/70" />
                   {event.event_type !== "gaming_party" ? "Setup" : "Equipment"}
                 </h3>
                 <p className="mt-1 text-soil-800/70">{event.equipment}</p>
@@ -512,7 +512,7 @@ export default async function EventDetailPage({
               </p>
             )}
             {going.length === 0 ? (
-              <p className="text-soil-800/60">
+              <p className="text-soil-800/70">
                 Be the first to join. Someone has to start the party.
               </p>
             ) : isGuest ? (
@@ -527,7 +527,7 @@ export default async function EventDetailPage({
                   ))}
                 </div>
                 {going.length > GUEST_AVATAR_LIMIT && (
-                  <span className="ml-3 text-sm font-semibold text-soil-800/60">
+                  <span className="ml-3 text-sm font-semibold text-soil-800/70">
                     +{going.length - GUEST_AVATAR_LIMIT} more
                   </span>
                 )}
@@ -568,7 +568,7 @@ export default async function EventDetailPage({
                         <span className="font-semibold">
                           {r.reviewer?.display_name ?? r.reviewer?.username}
                         </span>
-                        <span className="flex items-center gap-0.5 text-soil-800/60">
+                        <span className="flex items-center gap-0.5 text-soil-800/70">
                           <Star className="size-3.5 fill-amber-400 text-amber-400" />
                           {r.rating}
                         </span>
@@ -611,7 +611,7 @@ export default async function EventDetailPage({
                 ].map(({ icon: Icon, title, body }) => (
                   <Fact key={title} icon={Icon}>
                     <p className="font-semibold">{title}</p>
-                    <p className="text-sm text-soil-800/60">{body}</p>
+                    <p className="text-sm text-soil-800/70">{body}</p>
                   </Fact>
                 ))}
               </div>
@@ -625,10 +625,10 @@ export default async function EventDetailPage({
                 href={`/events/${event.id}/crew`}
                 className="flex items-center gap-3 rounded-xl border border-soil-800/10 p-4 transition-colors hover:bg-soil-800/[0.03]"
               >
-                <Users className="size-5 text-soil-800/60" />
+                <Users className="size-5 text-soil-800/70" />
                 <div className="flex-1">
                   <p className="font-semibold">Who did you play with?</p>
-                  <p className="text-sm text-soil-800/60">
+                  <p className="text-sm text-soil-800/70">
                     Follow the crew so you can find them next time
                   </p>
                 </div>
@@ -689,7 +689,7 @@ export default async function EventDetailPage({
               <p className="font-display text-2xl font-extrabold">
                 {formatPrice(event.price)}
               </p>
-              <p className="text-sm text-soil-800/60">{spotsLine}</p>
+              <p className="text-sm text-soil-800/70">{spotsLine}</p>
             </div>
             <div className="hidden lg:block">{facts}</div>
             {goingFaces && <div className="hidden lg:block">{goingFaces}</div>}
@@ -756,7 +756,7 @@ function Fact({
 }) {
   return (
     <div className="flex gap-3">
-      <Icon className="mt-0.5 size-5 shrink-0 text-soil-800/60" />
+      <Icon className="mt-0.5 size-5 shrink-0 text-soil-800/70" />
       <div className="min-w-0">{children}</div>
     </div>
   );

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { REPORT_REASONS, type ReportReason } from "@/lib/report-reasons";
 import { blockUser, submitReport, unblockUser } from "@/lib/safety-actions";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 import { cn } from "@/lib/utils";
 import { Ban, Flag, MoreHorizontal, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -38,6 +39,7 @@ export function ReportSheet({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
+  const dialogRef = useDialogFocus<HTMLDivElement>(open);
 
   useEffect(() => {
     if (!open) return;
@@ -66,6 +68,8 @@ export function ReportSheet({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-title"
@@ -80,7 +84,7 @@ export function ReportSheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-m-1 rounded-full p-1 text-soil-800/50 hover:text-soil-800"
+            className="-m-1 rounded-full p-1 text-soil-800/70 hover:text-soil-800"
           >
             <X className="size-5" />
           </button>
@@ -95,7 +99,7 @@ export function ReportSheet({
                 ? " You've also blocked them."
                 : ""}
             </p>
-            <p className="text-sm text-soil-800/60">
+            <p className="text-sm text-soil-800/70">
               If you&apos;re in danger right now, call 911.
             </p>
             <Button className="w-full" onClick={onClose}>
@@ -105,7 +109,7 @@ export function ReportSheet({
         ) : (
           <div className="space-y-4">
             <fieldset className="space-y-2">
-              <legend className="mb-2 text-sm text-soil-800/60">
+              <legend className="mb-2 text-sm text-soil-800/70">
                 What&apos;s going on? They won&apos;t know who reported them.
               </legend>
               {REPORT_REASONS.map((r) => (
@@ -189,6 +193,7 @@ export function ProfileSafetyMenu({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
+  const blockRef = useDialogFocus<HTMLDivElement>(confirmBlock, () => setConfirmBlock(false));
 
   useEffect(() => {
     if (!menu) return;
@@ -254,6 +259,8 @@ export function ProfileSafetyMenu({
           onClick={() => setConfirmBlock(false)}
         >
           <div
+            ref={blockRef}
+            tabIndex={-1}
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="block-title"
@@ -329,7 +336,7 @@ export function ReportPartyLink({
             ? setOpen(true)
             : router.push(`/login?next=${encodeURIComponent(`/events/${eventId}`)}`)
         }
-        className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-soil-800/50 hover:text-soil-800"
+        className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-soil-800/70 hover:text-soil-800"
       >
         <Flag className="size-4" /> Report this party
       </button>

@@ -22,7 +22,7 @@ export function JoinModePicker({
           Request to join
         </Chip>
       </div>
-      <p className="mt-2 text-xs text-soil-800/60">
+      <p className="mt-2 text-xs text-soil-800/70">
         {value === "approval"
           ? "You approve each guest first. They see the address only once you say yes."
           : "Anyone can grab a spot. Request to join is good for parties at your place."}

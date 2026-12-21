@@ -42,9 +42,9 @@ export function ProfileView({
           className="mx-auto"
         />
         <h1 className="mt-3 font-display text-2xl font-extrabold">{name}</h1>
-        <p className="text-sm text-soil-800/50">@{profile.username}</p>
+        <p className="text-sm text-soil-800/70">@{profile.username}</p>
         {profile.location && (
-          <p className="mt-1 flex items-center justify-center gap-1 text-sm text-soil-800/60">
+          <p className="mt-1 flex items-center justify-center gap-1 text-sm text-soil-800/70">
             <MapPin className="size-4" /> {profile.location}
           </p>
         )}
@@ -64,7 +64,7 @@ export function ProfileView({
                 <Star className="size-4 fill-amber-400 text-amber-400" />
                 {data.avgRating.toFixed(1)}
               </p>
-              <p className="text-xs font-semibold text-soil-800/50">Rating</p>
+              <p className="text-xs font-semibold text-soil-800/70">Rating</p>
             </div>
           )}
         </div>
@@ -156,7 +156,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <p className="font-display text-xl font-extrabold">{value}</p>
-      <p className="text-xs font-semibold text-soil-800/50">{label}</p>
+      <p className="text-xs font-semibold text-soil-800/70">{label}</p>
     </div>
   );
 }
@@ -170,7 +170,7 @@ function IdentityRow({
 }) {
   return (
     <div>
-      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-soil-800/50">
+      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
         {label}
       </p>
       <div className="flex flex-wrap gap-1.5">

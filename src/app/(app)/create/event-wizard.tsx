@@ -180,7 +180,7 @@ export function EventWizard({
     <div className="space-y-6">
       <header className="pt-2">
         <h1 className="font-display text-3xl font-extrabold">Host a party</h1>
-        <p className="text-soil-800/60">{stepSubtitles[step]}</p>
+        <p className="text-soil-800/70">{stepSubtitles[step]}</p>
       </header>
 
       {/* step indicator */}
@@ -198,7 +198,7 @@ export function EventWizard({
           />
         ))}
       </div>
-      <p className="text-sm font-medium text-soil-800/60">
+      <p className="text-sm font-medium text-soil-800/70">
         Step {step + 1} of {steps.length} · {steps[step]}
       </p>
 
@@ -354,7 +354,7 @@ export function EventWizard({
               ))}
             </div>
             {repeat && (
-              <p className="mt-2 text-xs text-soil-800/50">
+              <p className="mt-2 text-xs text-soil-800/70">
                 {startIso
                   ? `${describeRepeat(repeat, startIso, timezone)}. `
                   : ""}
@@ -493,7 +493,7 @@ export function EventWizard({
                 {description}
               </p>
             )}
-            <p className="rounded-xl bg-cream-100 px-3 py-2 text-xs text-soil-800/60">
+            <p className="rounded-xl bg-cream-100 px-3 py-2 text-xs text-soil-800/70">
               Publishing opens your group chat automatically. You can cancel the
               party any time from your host dashboard.
             </p>

@@ -46,7 +46,7 @@ export function CoverPicker({
         shape={ownPhoto ? "wide" : "compact"}
         label={ownPhoto ? "Change photo" : "Use your own photo instead"}
       />
-      <p className="text-xs text-soil-800/60">
+      <p className="text-xs text-soil-800/70">
         {ownPhoto ? (
           <button
             type="button"

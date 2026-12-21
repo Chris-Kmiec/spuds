@@ -44,7 +44,7 @@ export function BottomNav() {
               href={href}
               className={cn(
                 "flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors",
-                active ? "text-spud-500" : "text-soil-800/45 hover:text-soil-800"
+                active ? "text-spud-500" : "text-soil-800/70 hover:text-soil-800"
               )}
             >
               <Icon
@@ -99,7 +99,7 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
                   "flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition-colors xl:px-4",
                   active
                     ? "bg-spud-400/10 text-spud-500"
-                    : "text-soil-800/60 hover:bg-soil-800/5 hover:text-soil-800"
+                    : "text-soil-800/70 hover:bg-soil-800/5 hover:text-soil-800"
                 )}
               >
                 <Icon className="size-5" strokeWidth={active ? 2.4 : 2} />

@@ -17,6 +17,7 @@ export function Chip({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={cn(
         "rounded-full border-2 px-4 py-2 text-sm font-semibold transition-all active:scale-95",

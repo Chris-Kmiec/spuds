@@ -24,7 +24,7 @@ function LoginForm() {
         <Logo markClassName="size-10" />
       </Link>
       <h1 className="mt-6 text-2xl font-extrabold">Welcome back</h1>
-      <p className="mt-1 text-sm text-soil-800/60">
+      <p className="mt-1 text-sm text-soil-800/70">
         Your player two has been waiting.
       </p>
 
@@ -32,7 +32,7 @@ function LoginForm() {
         <DiscordButton label="Continue with Discord" next={next} />
       </div>
 
-      <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-soil-800/40">
+      <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
         <span className="h-px flex-1 bg-soil-800/10" />
         or
         <span className="h-px flex-1 bg-soil-800/10" />
@@ -61,7 +61,7 @@ function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-soil-800/60">
+      <p className="mt-6 text-center text-sm text-soil-800/70">
         New to Spuds?{" "}
         <Link
           href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}

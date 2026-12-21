@@ -103,7 +103,7 @@ export default async function ManagePartyPage({
           <h1 className="font-display text-2xl font-extrabold tracking-tight">
             {e.title}
           </h1>
-          <p className="text-sm text-soil-800/60">
+          <p className="text-sm text-soil-800/70">
             {formatEventDate(e.start_time, e.timezone)} ·{" "}
             {formatEventTime(e.start_time, e.timezone)}
           </p>
@@ -126,7 +126,7 @@ export default async function ManagePartyPage({
             />
           </div>
           {waitlist.length > 0 && (
-            <p className="mt-2 text-xs text-soil-800/60">
+            <p className="mt-2 text-xs text-soil-800/70">
               {waitlist.length} on the waitlist
             </p>
           )}
@@ -171,7 +171,7 @@ export default async function ManagePartyPage({
         {checkIn ? (
           <CheckInList guests={going} />
         ) : going.length === 0 ? (
-          <p className="text-sm text-soil-800/60">
+          <p className="text-sm text-soil-800/70">
             No one yet. Sharing the link is the fastest way to fill a party.
           </p>
         ) : (
@@ -187,11 +187,11 @@ export default async function ManagePartyPage({
                   <p className="font-semibold">
                     {a.profile.display_name ?? a.profile.username}
                     {a.guests > 0 && (
-                      <span className="font-normal text-soil-800/60"> +{a.guests}</span>
+                      <span className="font-normal text-soil-800/70"> +{a.guests}</span>
                     )}
                   </p>
                   {a.message && (
-                    <p className="truncate text-soil-800/60">“{a.message}”</p>
+                    <p className="truncate text-soil-800/70">“{a.message}”</p>
                   )}
                 </div>
                 {a.checked_in_at && (
@@ -234,7 +234,7 @@ export default async function ManagePartyPage({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs font-medium text-soil-800/60">{label}</p>
+      <p className="text-xs font-medium text-soil-800/70">{label}</p>
       <p className="font-display text-xl font-extrabold tabular-nums">{value}</p>
     </div>
   );

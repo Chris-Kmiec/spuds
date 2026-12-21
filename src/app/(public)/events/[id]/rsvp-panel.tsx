@@ -89,7 +89,7 @@ export function RsvpPanel({
                     ? `You're #${waitlistPosition} on the waitlist`
                     : "You're on the waitlist"}
               </p>
-              <p className="text-xs text-soil-800/60">
+              <p className="text-xs text-soil-800/70">
                 {myStatus === "going"
                   ? "Your party chat is open for you."
                   : "We'll bump you in automatically if a spot opens up."}
@@ -109,7 +109,7 @@ export function RsvpPanel({
             <p className="font-display font-extrabold text-soil-800">
               Request sent
             </p>
-            <p className="text-xs text-soil-800/60">
+            <p className="text-xs text-soil-800/70">
               The host will review it. We&apos;ll let you know when you&apos;re in.
             </p>
           </div>
@@ -118,7 +118,7 @@ export function RsvpPanel({
             <p className="font-display font-extrabold text-soil-800">
               The host couldn&apos;t fit you in this time
             </p>
-            <p className="text-xs text-soil-800/60">
+            <p className="text-xs text-soil-800/70">
               There are plenty more parties on Discover.
             </p>
           </div>
@@ -141,6 +141,7 @@ export function RsvpPanel({
                   <button
                     key={n}
                     type="button"
+                    aria-pressed={guests === n}
                     onClick={() => setGuests(n)}
                     className={`h-10 flex-1 rounded-full border-2 text-sm font-bold transition-colors ${
                       guests === n
@@ -165,7 +166,7 @@ export function RsvpPanel({
               maxLength={280}
             />
             {approval && (
-              <p className="text-xs text-soil-800/60">
+              <p className="text-xs text-soil-800/70">
                 The host approves each guest. You&apos;ll get the address once you&apos;re in.
               </p>
             )}

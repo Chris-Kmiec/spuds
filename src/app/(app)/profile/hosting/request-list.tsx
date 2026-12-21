@@ -50,10 +50,10 @@ export function RequestList({
                   <p className="font-semibold">
                     {name}
                     {r.guests > 0 && (
-                      <span className="font-normal text-soil-800/60"> +{r.guests}</span>
+                      <span className="font-normal text-soil-800/70"> +{r.guests}</span>
                     )}
                   </p>
-                  <p className="text-xs text-soil-800/60">
+                  <p className="text-xs text-soil-800/70">
                     {r.partiesAttended > 0
                       ? `Came to ${r.partiesAttended} ${r.partiesAttended === 1 ? "party" : "parties"}`
                       : "New to Spuds parties"}

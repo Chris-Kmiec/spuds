@@ -503,7 +503,7 @@ export function PartiesMap({
     return (
       <div
         className={cn(
-          "flex items-start justify-center bg-cream-100 pt-40 text-center text-sm text-soil-800/50",
+          "flex items-start justify-center bg-cream-100 pt-40 text-center text-sm text-soil-800/70",
           className
         )}
       >

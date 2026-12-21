@@ -20,7 +20,7 @@ export function CancelEventButton({ eventId }: { eventId: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-soil-800/60">Really cancel?</span>
+      <span className="text-sm text-soil-800/70">Really cancel?</span>
       <Button
         variant="ghost"
         size="sm"

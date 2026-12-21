@@ -114,7 +114,7 @@ export function ChatVisual() {
       <div className="mb-4 flex items-center justify-between border-b border-soil-800/10 pb-3">
         <div>
           <p className="font-display font-extrabold">Couch co-op night</p>
-          <p className="text-xs text-soil-800/50">Party chat · 6 going</p>
+          <p className="text-xs text-soil-800/70">Party chat · 6 going</p>
         </div>
         <div className="flex -space-x-2">
           {["Dana Ruiz", "Leo Park", "Sam Okafor"].map((n) => (
@@ -132,7 +132,7 @@ export function ChatVisual() {
                 l.me ? "rounded-br-md bg-spud-400 text-white" : "rounded-bl-md bg-cream-100"
               )}
             >
-              {!l.me && <p className="text-[11px] font-semibold text-soil-800/50">{l.name.split(" ")[0]}</p>}
+              {!l.me && <p className="text-[11px] font-semibold text-soil-800/70">{l.name.split(" ")[0]}</p>}
               {l.text}
             </div>
           </div>
@@ -153,11 +153,11 @@ export function SafetyVisual() {
         <Avatar name="Maya Chen" size="md" />
         <div className="flex-1">
           <p className="text-sm font-semibold">Hosted by Maya</p>
-          <p className="flex items-center gap-1 text-xs text-soil-800/60">
+          <p className="flex items-center gap-1 text-xs text-soil-800/70">
             <Star className="size-3.5 fill-current text-spud-400" /> 4.9 · 23 reviews
           </p>
         </div>
-        <span className="flex items-center gap-1 text-xs text-soil-800/40">
+        <span className="flex items-center gap-1 text-xs text-soil-800/70">
           <Flag className="size-3.5" /> Report
         </span>
       </div>
@@ -189,7 +189,7 @@ export function WeeklyVisual() {
           <Repeat className="size-3.5" /> Every Tuesday
         </span>
       </div>
-      <p className="mt-4 text-sm font-semibold text-soil-800/60">You played with</p>
+      <p className="mt-4 text-sm font-semibold text-soil-800/70">You played with</p>
       <ul className="mt-2 space-y-2.5">
         {[
           { name: "Dana Ruiz", note: "Mains Kirby", following: true },
@@ -200,10 +200,10 @@ export function WeeklyVisual() {
             <Avatar name={p.name} size="md" />
             <div className="flex-1">
               <p className="text-sm font-semibold">{p.name}</p>
-              <p className="text-xs text-soil-800/50">{p.note}</p>
+              <p className="text-xs text-soil-800/70">{p.note}</p>
             </div>
             {p.following ? (
-              <span className="rounded-full border border-soil-800/15 px-3 py-1 text-xs font-semibold text-soil-800/60">
+              <span className="rounded-full border border-soil-800/15 px-3 py-1 text-xs font-semibold text-soil-800/70">
                 Following
               </span>
             ) : (

@@ -132,7 +132,7 @@ export default async function CommunityDetailPage({
             Upcoming parties
           </h2>
           {events.length === 0 && (
-            <Card className="p-6 text-center text-sm text-soil-800/60">
+            <Card className="p-6 text-center text-sm text-soil-800/70">
               Nothing scheduled yet.
               {isMember && (
                 <>

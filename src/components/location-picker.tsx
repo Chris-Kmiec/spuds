@@ -96,7 +96,7 @@ export function LocationPicker({
               <p className="truncate text-sm font-semibold">
                 {venue.trim() || "Address"}
               </p>
-              <p className="text-xs text-soil-800/60">{address}</p>
+              <p className="text-xs text-soil-800/70">{address}</p>
             </div>
             <button
               type="button"
@@ -106,7 +106,7 @@ export function LocationPicker({
               Change
             </button>
           </div>
-          <span className="block text-xs text-soil-800/60">{PRIVACY_HINT}</span>
+          <span className="block text-xs text-soil-800/70">{PRIVACY_HINT}</span>
         </div>
         <Field
           label="Venue name"
@@ -276,7 +276,7 @@ function PlaceSearch({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{s.name}</span>
                     {(s.detail || s.miles != null) && (
-                      <span className="block truncate text-xs text-soil-800/60">
+                      <span className="block truncate text-xs text-soil-800/70">
                         {s.miles != null &&
                           `${s.miles < 10 ? s.miles.toFixed(1) : Math.round(s.miles)} mi · `}
                         {s.detail}
@@ -294,12 +294,12 @@ function PlaceSearch({
       )}
 
       {failed && (
-        <p className="text-xs text-soil-800/60">
+        <p className="text-xs text-soil-800/70">
           We couldn&apos;t load that place. Try again, or enter the address yourself.
         </p>
       )}
       {!open && !searching && q.length >= 3 && (
-        <p className="text-xs text-soil-800/60">No places found for &ldquo;{q}&rdquo;.</p>
+        <p className="text-xs text-soil-800/70">No places found for &ldquo;{q}&rdquo;.</p>
       )}
 
       <button

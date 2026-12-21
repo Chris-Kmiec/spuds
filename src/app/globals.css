@@ -56,7 +56,7 @@
     --color-spud-100: #3d1d29;
     --color-spud-200: #5a2638;
     --color-spud-300: #ff7d99;
-    --color-spud-400: #e0456b;
+    --color-spud-400: #d6335a; /* same as light: white text needs 4.5:1 */
     --color-spud-500: #ff8aa5;
     --color-spud-600: #ffb3c4;
 
@@ -90,7 +90,7 @@
     --color-spud-100: #3d1d29;
     --color-spud-200: #5a2638;
     --color-spud-300: #ff7d99;
-    --color-spud-400: #e0456b;
+    --color-spud-400: #d6335a; /* same as light: white text needs 4.5:1 */
     --color-spud-500: #ff8aa5;
     --color-spud-600: #ffb3c4;
 
@@ -425,4 +425,12 @@ h3 {
 }
 @media (prefers-reduced-motion: reduce) {
   .spud-bounce { animation: none; }
+}
+
+/* Keyboard focus: one visible ring everywhere, in the interactive colour.
+   Only for keyboard use (:focus-visible), so taps and clicks don't show it.
+   Form fields keep their own focus style. */
+:where(a, button, summary, [role="button"], [role="radio"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-spud-400);
+  outline-offset: 2px;
 }

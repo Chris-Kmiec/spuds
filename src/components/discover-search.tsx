@@ -219,7 +219,7 @@ export function DiscoverSearchCompact({
               "absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full transition-colors",
               active || open
                 ? "bg-spud-400/10 text-spud-500"
-                : "text-soil-800/60 hover:bg-soil-800/5"
+                : "text-soil-800/70 hover:bg-soil-800/5"
             )}
           >
             <SlidersHorizontal className="size-4" />
@@ -252,7 +252,7 @@ export function DiscoverSearchCompact({
               type="button"
               disabled={!active}
               onClick={() => setParams({ when: null, type: null })}
-              className="text-sm font-semibold text-soil-800/60 disabled:opacity-40"
+              className="text-sm font-semibold text-soil-800/70 disabled:opacity-40"
             >
               Clear
             </button>
@@ -283,7 +283,7 @@ function FilterGroup({
 }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-soil-800/50">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
         {title}
       </p>
       <div className="flex flex-wrap gap-2">

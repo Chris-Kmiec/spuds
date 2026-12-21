@@ -70,7 +70,7 @@ export default async function SharePartyPage({
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <span className="text-sm font-semibold text-soil-800/60">
+        <span className="text-sm font-semibold text-soil-800/70">
           {party.title}
         </span>
       </header>
@@ -78,7 +78,7 @@ export default async function SharePartyPage({
       <div className="text-center">
         {(justPublished || justJoined) && <Celebration />}
         <h1 className="mt-3 font-display text-3xl font-extrabold">{heading}</h1>
-        <p className="mx-auto mt-2 max-w-sm text-soil-800/60">{blurb}</p>
+        <p className="mx-auto mt-2 max-w-sm text-soil-800/70">{blurb}</p>
       </div>
 
       <Card className="overflow-hidden">
@@ -90,7 +90,7 @@ export default async function SharePartyPage({
           height={630}
           className="aspect-[1200/630] w-full bg-cream-200"
         />
-        <p className="px-4 py-3 text-xs text-soil-800/50">
+        <p className="px-4 py-3 text-xs text-soil-800/70">
           What your friends see when you paste the link
         </p>
       </Card>

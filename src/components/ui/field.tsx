@@ -23,11 +23,11 @@ export function Field({
       <span className="block text-sm font-semibold">
         {label}
         {optional && (
-          <span className="font-normal text-soil-800/60"> (optional)</span>
+          <span className="font-normal text-soil-800/70"> (optional)</span>
         )}
       </span>
       {children}
-      {hint && <span className="block text-xs text-soil-800/60">{hint}</span>}
+      {hint && <span className="block text-xs text-soil-800/70">{hint}</span>}
     </label>
   );
 }

@@ -58,7 +58,7 @@ export default async function PartyCrewPage({
         <h1 className="font-display text-2xl font-extrabold">
           Who did you play with?
         </h1>
-        <p className="truncate text-sm text-soil-800/60">
+        <p className="truncate text-sm text-soil-800/70">
           {party.title} · {formatEventDate(party.start_time, party.timezone)}
         </p>
       </div>
@@ -69,7 +69,7 @@ export default async function PartyCrewPage({
     return (
       <div className="space-y-6">
         {header}
-        <Card className="p-8 text-center text-soil-800/60">
+        <Card className="p-8 text-center text-soil-800/70">
           <Mascot className="mx-auto size-16" />
           <p className="mt-2 font-semibold">
             {!started
@@ -123,14 +123,14 @@ export default async function PartyCrewPage({
       {header}
 
       {members.length === 0 ? (
-        <Card className="p-8 text-center text-soil-800/60">
+        <Card className="p-8 text-center text-soil-800/70">
           <div className="text-3xl">🎮</div>
           <p className="mt-2 font-semibold">Just you this time.</p>
           <p className="mt-1 text-sm">Nobody else was checked in.</p>
         </Card>
       ) : (
         <>
-          <p className="text-sm text-soil-800/60">
+          <p className="text-sm text-soil-800/70">
             {crew.basis === "checked_in"
               ? "Everyone the host checked in."
               : "Everyone who was confirmed for this party."}{" "}
@@ -148,11 +148,11 @@ export default async function PartyCrewPage({
         <Link href={`/events/${id}#review`} className="block">
           <Card className="flex items-center gap-3 p-4 hover:ring-2 hover:ring-spud-400">
             <div className="rounded-xl bg-soil-800/5 p-2.5">
-              <Star className="size-5 text-soil-800/60" />
+              <Star className="size-5 text-soil-800/70" />
             </div>
             <div>
               <p className="font-semibold">How was the party?</p>
-              <p className="text-xs text-soil-800/50">
+              <p className="text-xs text-soil-800/70">
                 A quick review helps the host and the next guests.
               </p>
             </div>

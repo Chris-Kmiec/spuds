@@ -41,7 +41,7 @@ export function GuestJoinPanel({
                 : "Join the waitlist"}
           </Button>
         </Link>
-        <p className="text-xs text-soil-800/50">
+        <p className="text-xs text-soil-800/70">
           Free, and quick with Discord. Already on Spuds?{" "}
           <Link
             href={`/login?next=${next}`}

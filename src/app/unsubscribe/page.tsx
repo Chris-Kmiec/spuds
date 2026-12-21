@@ -28,7 +28,7 @@ export default async function UnsubscribePage({
         <h1 className="mt-6 text-xl font-extrabold">
           {ok ? "You're unsubscribed" : "We couldn't find that link"}
         </h1>
-        <p className="mt-2 text-sm text-soil-800/60">
+        <p className="mt-2 text-sm text-soil-800/70">
           {ok
             ? "You won't get any more notification emails from Spuds. You'll still see everything in the app."
             : "That unsubscribe link looks expired or incomplete. You can manage email from your profile instead."}

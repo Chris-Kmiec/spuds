@@ -66,7 +66,7 @@ export default async function MyProfilePage() {
           <span className="block font-display font-extrabold">
             Host dashboard
           </span>
-          <span className="block text-sm text-soil-800/60">
+          <span className="block text-sm text-soil-800/70">
             Your parties, check-in and numbers
           </span>
         </span>

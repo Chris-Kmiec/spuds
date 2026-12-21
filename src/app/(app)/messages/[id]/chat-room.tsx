@@ -101,7 +101,7 @@ export function ChatRoom({
     <div className="chat-scroll flex flex-col">
       <div className="flex-1 space-y-3 overflow-y-auto py-4">
         {messages.length === 0 && (
-          <p className="pt-12 text-center text-sm text-soil-800/50">
+          <p className="pt-12 text-center text-sm text-soil-800/70">
             No messages yet. Break the ice — game recommendations always work.
           </p>
         )}
@@ -125,7 +125,7 @@ export function ChatRoom({
               )}
               <div className={cn("max-w-[75%]", mine && "text-right")}>
                 {showName && (
-                  <p className="mb-0.5 pl-1 text-xs font-semibold text-soil-800/50">
+                  <p className="mb-0.5 pl-1 text-xs font-semibold text-soil-800/70">
                     {sender?.display_name ?? sender?.username ?? "Player"}
                   </p>
                 )}

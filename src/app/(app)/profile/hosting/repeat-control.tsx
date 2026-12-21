@@ -47,7 +47,7 @@ export function RepeatControl({
   return (
     <div className="space-y-2">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <Repeat className="size-4 text-soil-800/50" />
+        <Repeat className="size-4 text-soil-800/70" />
         {value ? describeRepeat(value, startTime, timezone) : "Doesn't repeat"}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -65,7 +65,7 @@ export function RepeatControl({
         ))}
       </div>
       {value && (
-        <p className="text-xs text-soil-800/50">
+        <p className="text-xs text-soil-800/70">
           The next one opens for RSVPs when this one ends, and its guests get a
           heads-up.
         </p>

@@ -175,7 +175,7 @@ export default async function DiscoverPage({
       }
       footnote={
         gp && gp.favorite_games.length > 0 && !filtering ? (
-          <p className="text-center text-xs text-soil-800/40">
+          <p className="text-center text-xs text-soil-800/70">
             Picks based on {gp.favorite_games.slice(0, 3).join(", ")}
             {gp.favorite_games.length > 3 ? "…" : ""}
           </p>
