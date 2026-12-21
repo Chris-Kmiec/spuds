@@ -24,6 +24,7 @@ const CALLABLE_BY_ANYONE = [
 ];
 const CALLABLE_WHEN_SIGNED_IN = [
   "public.blocked_user_ids", // the caller's own blocks, both directions
+  "public.delete_my_account", // the caller's own account, username retyped
   "public.host_party_views", // the caller's own parties
   "public.redeem_party_invite", // needs the host's secret code
   "public.reset_party_invite", // host only (checked inside)
