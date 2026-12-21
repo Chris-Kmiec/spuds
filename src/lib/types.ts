@@ -145,7 +145,8 @@ export type Notification = {
     | "friend_going"
     | "join_request"
     | "request_approved"
-    | "party_cancelled";
+    | "party_cancelled"
+    | "share_again";
   event_id: string | null;
   body: string;
   link: string;

@@ -4,6 +4,7 @@ import {
   createTestUser,
   dateIn,
   expect,
+  hoursFromNow,
   rsvp,
   shown,
   test,
@@ -227,4 +228,24 @@ test("an address that leads nowhere gets a proper page", async ({ as, visitor })
   const out = await visitor();
   await out.goto("/events/00000000-0000-4000-8000-000000000000");
   await expect(out.getByRole("heading", { name: "This party isn't available" })).toBeVisible();
+});
+
+test("a host with spots left the day before gets a nudge that opens the share screen", async ({ as }) => {
+  const host = await createTestUser("host");
+  const party = await createTestParty(host, {
+    title: `Nudge night ${host.username.slice(-8)}`,
+    start_time: hoursFromNow(20),
+    end_time: hoursFromNow(23),
+  });
+  // The hourly job, run now.
+  const { error } = await adminClient().rpc("send_share_again_nudges");
+  expect(error).toBeNull();
+
+  const page = await as(host);
+  await page.goto("/notifications");
+  const nudge = page.getByRole("link", { name: new RegExp(`${party.title} starts .* with 4 spots open\\. Share it once more\\?`) });
+  await expect(nudge).toBeVisible();
+  await nudge.click();
+  await expect(page).toHaveURL(new RegExp(`/events/${party.id}/share`));
+  await expect(page.getByRole("heading", { name: "Share your party" })).toBeVisible();
 });
