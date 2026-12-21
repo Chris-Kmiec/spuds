@@ -104,6 +104,54 @@ jobs:
           docker ps -a || true
           cat app.log || true
 
+  e2e-local:
+    name: E2E on the test database
+    # The tests that actually do things: sign up, host, RSVP, request to
+    # join, block, report, chat, check in, review. They run the built app
+    # against a throwaway Supabase on a phone and a desktop viewport, and
+    # never touch production.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Start Supabase (all migrations, then the seed)
+        run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta
+
+      - name: Hand the local URL and keys to the next steps
+        run: node scripts/test-db-env.mjs
+
+      - name: Build the app against the test database
+        run: npm run build || { echo "Build failed, retrying once"; sleep 5; npm run build; }
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Run the write-path tests (phone and desktop)
+        run: npm run test:e2e:local
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-local
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   e2e:
     name: E2E against production
     # Read-only smoke tests; only meaningful once a change is actually live.

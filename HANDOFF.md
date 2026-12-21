@@ -95,6 +95,7 @@ can pick up cold. Last updated: 2026-12-20.
 npm test          # vitest unit tests (timezone math, pricing, badges, distance)
 npm run test:db   # vitest against a local Supabase (see below); writes data, never production
 npm run test:e2e  # playwright, read-only, runs against production by default
+npm run test:e2e:local  # playwright, the tests that DO things, against the local Supabase
 ```
 
 E2E is deliberately **read-only** so it's safe against production. Override the
@@ -108,6 +109,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push to any branch:
   then builds the app against that database and checks it serves a seeded
   party page with the street address hidden. It fails if a migration no
   longer applies from scratch or the seed no longer fits the schema.
+- **E2E on the test database**: the write-path suite (below), phone and
+  desktop.
 - **E2E against production**: only after a push to `main`.
 
 ### The test database (added 2026-12-20)
@@ -137,6 +140,98 @@ npm run db:stop
   read-only scenery in tests.
 - `tests/db/smoke.test.ts` is the starting point for the database security
   suite.
+
+### Write-path E2E (added 2026-12-20)
+
+`e2e-local/` with `playwright.local.config.ts`: about 45 tests, each run on a
+phone (Pixel 7) and a desktop viewport, against the built app on the local
+Supabase. They sign up, host, RSVP, block and so on, so they must never
+point at production; the fixtures refuse anything but localhost.
+
+```bash
+npm run db:start          # once
+npm run build:test        # builds the app with the local URL and anon key
+npm run test:e2e:local    # starts the app on :3100 and runs everything
+npm run test:e2e:local -- rsvp --project mobile   # one file, one viewport
+```
+
+| File | Journeys |
+| --- | --- |
+| `signup.spec.ts` | sign up, onboarding, landing on Discover; a shared link surviving sign-up; login errors; private pages bouncing to login and back |
+| `hosting.spec.ts` | the wizard for each of the four party types; edit; cancel; only the host can edit |
+| `rsvp.spec.ts` | RSVP with guests and a message; full party, waitlist, promotion on cancel and on raised capacity; friend-going alerts |
+| `request-to-join.spec.ts` | request, approve (going, or waitlist when full), decline (no re-request), withdraw; address and chat only once approved; nobody approves themselves |
+| `safety.spec.ts` | block (RSVP, follow, DM, Discover, both ways) and unblock; report a party and a person; reports can't be read back |
+| `social.spec.ts` | live party chat, DMs, follow/unfollow, the live bell |
+| `after-party.spec.ts` | check-in and undo, who can check in and when, reviews, the "who did you play with" page |
+| `repeating.spec.ts` | setting and stopping repeats; `create_next_parties()` making the next party once, copying the address and join setting, telling past guests |
+| `discover.spec.ts` | finding a new party; drafts and cancelled parties hidden |
+
+Writing more:
+
+- Start from `e2e-local/support/app.ts`. `as(user)` gives a browser window
+  already signed in as that user; `visitor()` a logged-out one. Make people
+  and parties with `createTestUser()` / `createTestParty()`, so every test
+  owns its data and can run in any order, in parallel.
+- Set up state through the database helpers, act through the UI, and check
+  both the screen and the database.
+- The party page prints its key facts twice (phone and desktop layouts, one
+  hidden by CSS). Use `shown(page, text)` for those.
+- No retries are configured on purpose. If a test is flaky, find out why:
+  the first flaky test in this suite turned out to be a real bug (below).
+- On a machine whose Chromium isn't the one Playwright downloads, set
+  `E2E_CHROMIUM_PATH`.
+
+### Bugs the new tests found (fixed on `claude/launch-readiness`)
+
+- **Page updates that never appeared** (the big one). After an RSVP onto
+  the waitlist, a request to join, a withdrawal, an approval, or any other
+  change that updates the page in place, the screen sometimes kept showing
+  the old state until reloaded. Measured on a party page: about half the
+  time locally, and 11 stuck out of 32 on getspuds.com with a read-only
+  probe. Cause: the React build inside Next 15.5 (still there in 15.5.31)
+  can lose part of an update that arrives in several network pieces.
+  Fix: `src/components/whole-updates.tsx` reads Next's own update responses
+  to the end before the router gets them. The file explains how to retire
+  it after a Next upgrade. Guarded by "the page keeps up with every change"
+  in `request-to-join.spec.ts`, which fails 9 times in 10 without the fix.
+- **Review counts multiplied by parties hosted.** `host_stats` counted each
+  review once per party, so a host with 3 reviews and 4 parties showed
+  "12 reviews" (confirmed on production). **Migration 00029** counts each
+  review once. Not applied to production yet; it changes no column, so it
+  is safe before or after the code ships.
+- **The review thank-you flashed and vanished.** Submitting a review
+  refreshed the page, which removed the form that was showing "Thanks".
+  The review section now stays mounted (`review-form.tsx`, `reviewed` prop).
+- **A wrong password wiped the email field**, and a sign-up error wiped the
+  whole form. Both now keep what was typed (never the password).
+
+### Known gaps, not fixed yet
+
+Database rules the app enforces only in its own code, so a direct API call
+skips them. Each is written down as an expected-to-fail test in
+`tests/db/known-gaps.test.ts`, ready for the database security work:
+
+- Anyone signed in can post a review of any host for any party, without
+  having gone (the insert policy only checks who the reviewer is).
+- The database accepts an RSVP to a cancelled party.
+- On a full open party, writing `going` directly skips the waitlist.
+
+Things noticed along the way, for the audit pass:
+
+- When a host cancels, guests aren't told, and the party page becomes a
+  bare "404 This page could not be found" for them.
+- Guests' "+1/+2/+3" don't count toward capacity: a party for 4 can take 4
+  RSVPs of +3 each.
+- A taken username is silently swapped for a free one at sign-up (by
+  design in migration 00010, but the person is never told).
+- The review stars and the selectable chips have no accessible names or
+  pressed state. On the host dashboard, a tap on a repeat option while the
+  previous one is still saving is ignored.
+- The database lets someone RSVP to a party that has already ended.
+- `create_next_parties()` fails with a foreign-key error if two runs
+  overlap, and one failure stops the whole run. Production runs it from a
+  single hourly job, so this hasn't bitten; the tests retry around it.
 
 ### Repo vs. live database (checked 2026-12-20)
 

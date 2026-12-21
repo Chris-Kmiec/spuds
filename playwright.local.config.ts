@@ -36,7 +36,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // No retries: a test that only passes on the second try is a flake to fix.
   retries: 0,
-  workers: process.env.CI ? 4 : undefined,
+  // GitHub's runners have few cores; more workers than that causes timeouts.
+  workers: process.env.CI ? 2 : undefined,
   timeout: 45_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : "list",

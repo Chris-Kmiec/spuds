@@ -191,3 +191,23 @@ test("nobody can approve themselves, and only the host can respond", async () =>
   }
   expect(await rsvpStatus(guest.id, party.id)).toBe("requested");
 });
+
+test("the page keeps up with every change, without a reload", async ({ as }) => {
+  // Guards the fix in src/components/whole-updates.tsx. Before it, about
+  // half of in-place updates on this page never appeared; six in a row
+  // would get through by luck less than one time in fifty.
+  const host = await createTestUser("host");
+  const guest = await createTestUser("guest");
+  const party = await createTestParty(host, { join_mode: "approval" });
+
+  const page = await as(guest);
+  await page.goto(`/events/${party.id}`);
+  for (let round = 0; round < 3; round++) {
+    await page.getByRole("button", { name: "Request to join" }).click();
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(shown(page, "Request sent")).toBeVisible();
+    await page.getByRole("button", { name: "Withdraw request" }).click();
+    await page.getByRole("button", { name: "Yes, withdraw" }).click();
+    await expect(page.getByRole("button", { name: "Request to join" })).toBeVisible();
+  }
+});
