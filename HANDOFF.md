@@ -305,6 +305,8 @@ CI use.
 ## Open items / next steps
 
 **Needs the user (dashboard access):**
+- [ ] Switch on the nightly drift check: five minutes, steps under
+      "Drift check" below (a database password and one GitHub secret).
 - [ ] Add `REPORTS_EMAIL` to Vercel (where report alerts go). Without it
       reports are still saved, just not emailed.
 - [ ] Add `SUPABASE_SERVICE_ROLE_KEY` to Vercel — only the day-before reminder
@@ -336,9 +338,126 @@ authenticated unless the app calls it).** Deliberately public:
 security-definer view (public ratings, intended), and leaked-password
 protection is off (dashboard toggle: Auth settings).
 
-**Migrations are applied by hand** (Supabase's migration history is
-empty). 00015 and 00016 were found missing in production on 2026-12-19 and
-applied then. Before relying on a migration, check the live schema.
+## Database migrations
+
+Schema changes are numbered SQL files in `supabase/migrations/`, applied to
+production by hand (a person, or an agent through the Supabase connector).
+Nothing applies them automatically. Two things now guard that process:
+
+- **`npm run lint:migrations`** (in CI's "Lint, test, build"): fails if a
+  number is used twice, or if a migration already on `main` was edited,
+  renamed or deleted. Production has run those; fix forward with a new file.
+- **The drift check** (below): fails when production's schema and the
+  migrations on `main` disagree.
+
+### Applying a migration: the procedure
+
+1. **Write it so it can be applied twice** (`create or replace`,
+   `if not exists`, `drop ... if exists` before `create`). Say at the top
+   what was wrong and what changes.
+2. **Decide the order** relative to the code, and write it in the pull
+   request or the checkpoint message:
+
+   | The migration... | Apply it | Example |
+   | --- | --- | --- |
+   | only adds, tightens rules the live app already follows, or fixes a function | **before or after** the code | 00030 review count, 00031 RSVP rules |
+   | adds something the new code needs (a table, column, function) | **before** the code ships | a new column the new page reads |
+   | takes away or hides something the *old* code still uses | **after** the new code is live | 00022 dropped columns; 00035 hides RSVP notes |
+
+   If one change needs both (move a column: add the new home, switch the
+   code, drop the old one), split it into two migrations, like 00021/00022.
+3. **Test it from zero.** `npm run db:reset && npm run test:db`, then the
+   browser suite (`npm run build:test && npm run test:e2e:local`). CI does
+   the same on every push.
+4. **Apply it to production**, one file at a time, in number order. Through
+   the Supabase connector use `apply_migration` with the file's name
+   (without `.sql`) and its exact contents; or paste the file into the SQL
+   editor. Never edit the SQL on the way in.
+5. **Verify.** Run the drift check (Actions, "Database drift", "Run
+   workflow"; or `npm run db:drift` locally). It must say "No drift". For
+   a rule change, also try the forbidden thing once as a demo user.
+6. **Record it**: note in the checkpoint message which files were applied
+   and when.
+
+### Rolling back
+
+Migrations only go forward; there are no "down" files. To undo one:
+
+- **A function, trigger, view or policy:** write a new migration that puts
+  the previous definition back (copy it from the earlier migration that
+  defined it) and apply that. Nothing is lost.
+- **A new table, column or constraint:** a new migration that drops it,
+  once no shipped code uses it.
+- **Anything that deleted or rewrote data** (dropping a column, a
+  backfill): can't be undone from the repo. Before applying one, copy what
+  it touches (`create table private.backup_<name>_<date> as select ...`)
+  and drop the copy a week later. The free Supabase plan keeps no
+  point-in-time backups.
+- **If the app is broken right now:** roll the code back first (Vercel,
+  Deployments, the previous one, "Promote to Production"). That takes a
+  minute; then fix the database calmly. Migrations in the "before or
+  after" row never need this.
+
+### Drift check
+
+`npm run db:drift` builds nothing itself: it asks two databases to
+describe their schema and compares the answers.
+
+- The **repo side** is the local database from `npm run db:start` (in CI,
+  built fresh from `supabase/migrations`).
+- The **production side** is the live database.
+- The description comes from `private.schema_fingerprint()` (migration
+  00037): columns, constraints, indexes, row-level security, policies,
+  grants, functions (a hash of the body, whose rights they run with, who
+  may call them), triggers, views, scheduled jobs, storage buckets,
+  realtime. Structure only, never data. Comments and spacing inside
+  functions are ignored.
+
+On a difference it exits 1 and prints, in plain words, what is missing on
+production, what is different, what exists only on production, and which
+migration file last mentioned each thing.
+
+It runs as the GitHub workflow **"Database drift"** (`.github/workflows/
+drift.yml`): every morning, whenever migrations change on `main`, and on
+demand. Until the one-time setup is done it passes with a warning ("not
+checked").
+
+**One-time setup (needs Chris, about five minutes):**
+
+1. Apply migration 00037 to production. It adds the function and a role,
+   `drift_check`, that can call that one function and nothing else. The
+   role is created without a login.
+2. In the Supabase SQL editor, give the role a password (make up a long
+   random one):
+   `alter role drift_check with login password '...';`
+3. In Supabase, "Connect", copy the **Session pooler** connection string
+   (the direct one is IPv6-only and GitHub can't reach it). Replace the
+   user `postgres.<project>` with `drift_check.<project>` and put in the
+   password.
+4. In GitHub: Settings, Secrets and variables, Actions, "New repository
+   secret", name `PROD_DB_URL`, value that string.
+5. Actions, "Database drift", "Run workflow". It should say "No drift".
+
+An agent with the Supabase connector can check without any of that: run
+`select private.schema_fingerprint()` there, save the result to a file,
+and `npm run db:drift -- --live-file <file>`.
+
+**State on 2026-12-21:** production matches `main` (2a3bbce) exactly, in
+all 13 categories, except that `host_party_views` is correctly closed to
+logged-out callers on production and open in a from-scratch build (fixed
+by 00029). Migrations 00029 to 00037 are on `claude/launch-readiness` and
+not applied.
+
+### Don't use `supabase db push` (yet)
+
+Supabase's own migration history on production is incomplete and uses
+different names (nine entries, timestamps for versions). The CLI would
+conclude that none of `00001`–`00037` has run and try to run them all
+again. Until that history is repaired (a decision for Chris, together
+with whether to apply migrations automatically on deploy), apply files
+one at a time as above and trust the drift check, not the history table.
+
+## Operational notes
 
 **Operational gotchas learned the hard way:**
 - **`next build` depends on Google Fonts being reachable.** On 2026-12-20 a

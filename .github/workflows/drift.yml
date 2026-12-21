@@ -1,0 +1,56 @@
+name: Database drift
+
+# Does production's database match the migrations on main?
+#
+# Builds a throwaway database from supabase/migrations, asks production to
+# describe its own schema (one read-only query, as a role that can do
+# nothing else), and fails with a plain list of differences if they
+# disagree. See HANDOFF.md, "Drift check".
+#
+# Runs every morning, whenever migrations change on main, and on demand
+# (Actions tab, "Database drift", "Run workflow").
+
+on:
+  schedule:
+    - cron: "17 11 * * *" # 6:17 am in Detroit
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+
+jobs:
+  drift:
+    name: Production matches the migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=44320-44329
+
+      # Only the database is needed here.
+      - name: Build a database from the repo's migrations
+        run: supabase db start
+
+      - name: Hand the local URL to the next step
+        run: |
+          echo "TEST_DB_URL=postgresql://postgres:postgres@127.0.0.1:44322/postgres" >> "$GITHUB_ENV"
+
+      - name: Compare with production
+        run: npm run db:drift
+        env:
+          PROD_DB_URL: ${{ secrets.PROD_DB_URL }}

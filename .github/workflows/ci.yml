@@ -31,6 +31,11 @@ jobs:
       # Design system is enforced, not suggested — see DESIGN.md.
       - run: npm run lint:design
 
+      # Migrations: no number used twice, and none already on main edited.
+      - name: Fetch main to compare migrations against
+        run: git fetch --no-tags --depth=1 origin main
+      - run: npm run lint:migrations
+
       - run: npm test
 
       # The build needs these to exist; values are irrelevant for a type/compile check.

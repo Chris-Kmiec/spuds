@@ -16,7 +16,9 @@
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop",
     "build:test": "node scripts/with-test-env.mjs next build",
-    "test:e2e:local": "playwright test --config playwright.local.config.ts"
+    "test:e2e:local": "playwright test --config playwright.local.config.ts",
+    "lint:migrations": "node scripts/check-migrations.mjs",
+    "db:drift": "node scripts/check-drift.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
