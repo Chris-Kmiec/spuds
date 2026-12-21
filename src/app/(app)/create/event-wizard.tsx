@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { JoinModePicker } from "@/components/join-mode-picker";
-import { AddressPreview } from "@/components/ui/address-preview";
+import { LocationPicker } from "@/components/location-picker";
 import { CoverPicker } from "@/components/cover-picker";
 import { PartyCover } from "@/components/party-cover";
 import { Field } from "@/components/ui/field";
@@ -38,7 +38,14 @@ function toggle(list: string[], value: string) {
     : [...list, value];
 }
 
-export function EventWizard({ communities }: { communities: Community[] }) {
+export function EventWizard({
+  communities,
+  near = null,
+}: {
+  communities: Community[];
+  /** the host's saved rough location, to rank nearby places first */
+  near?: { lat: number; lng: number } | null;
+}) {
   const [step, setStep] = useState(0);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -356,30 +363,14 @@ export function EventWizard({ communities }: { communities: Community[] }) {
               </p>
             )}
           </div>
-          <Field label="Venue name">
-            <Input
-              value={locationName}
-              onChange={(e) => setLocationName(e.target.value)}
-              placeholder="Pixel Arcade Bar, or My place"
-            />
-          </Field>
-          <div className="space-y-1.5">
-            <Field
-              label="Street address and city"
-              hint="Only you and confirmed guests see the street address. Everyone else sees the city and an approximate spot on the map."
-            >
-              <Input
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="123 Woodward Ave, Detroit"
-              />
-            </Field>
-            <AddressPreview
-              address={address}
-              venue={locationName}
-              onResolved={setCoords}
-            />
-          </div>
+          <LocationPicker
+            venue={locationName}
+            address={address}
+            onVenueChange={setLocationName}
+            onAddressChange={setAddress}
+            onCoordsChange={setCoords}
+            near={near}
+          />
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-1">
               <span className="text-sm font-semibold">Capacity</span>

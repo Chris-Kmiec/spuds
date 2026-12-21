@@ -3,7 +3,7 @@
 import { editEvent } from "@/app/(app)/create/actions";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
-import { AddressPreview } from "@/components/ui/address-preview";
+import { LocationPicker } from "@/components/location-picker";
 import { CoverPicker } from "@/components/cover-picker";
 import { Input, Textarea } from "@/components/ui/input";
 import { eventContentCopy, PLATFORMS } from "@/lib/constants";
@@ -225,26 +225,13 @@ export function EditEventForm({
         />
       </label>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Venue</span>
-        <Input
-          value={locationName}
-          onChange={(e) => setLocationName(e.target.value)}
-        />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Address</span>
-        <Input value={address} onChange={(e) => setAddress(e.target.value)} />
-        <p className="text-xs text-soil-800/50">
-          Only you and confirmed guests see the street address. Everyone else
-          sees the city and an approximate spot on the map.
-        </p>
-        <AddressPreview
-          address={address}
-          venue={locationName}
-          onResolved={setCoords}
-        />
-      </label>
+      <LocationPicker
+        venue={locationName}
+        address={address}
+        onVenueChange={setLocationName}
+        onAddressChange={setAddress}
+        onCoordsChange={setCoords}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <label className="space-y-1">

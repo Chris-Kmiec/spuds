@@ -7,7 +7,7 @@ export const metadata = { title: "Host a party" };
 
 export default async function CreatePage() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  const { userId, profile } = await getCurrentProfile();
 
   // Communities the user belongs to (to optionally host under)
   const { data: memberships } = await supabase
@@ -20,6 +20,13 @@ export default async function CreatePage() {
     .filter(Boolean);
 
   return (
-    <EventWizard communities={communities} />
+    <EventWizard
+      communities={communities}
+      near={
+        profile?.latitude != null && profile.longitude != null
+          ? { lat: profile.latitude, lng: profile.longitude }
+          : null
+      }
+    />
   );
 }
