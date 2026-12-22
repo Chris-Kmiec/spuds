@@ -8,7 +8,7 @@ What Spuds collects, where it lives, who can see it, why, and how long it is
 kept. The Terms, Privacy Policy and lawyer memo are built from this page.
 
 Every row was checked against the code and the database schema on
-2026-12-21 (migrations `00001` to `00043`). The "Source" column says where to
+2026-12-21 (migrations `00001` to `00046`). The "Source" column says where to
 look. If the product changes, change this page first.
 
 **How to read "who can see it":**
@@ -64,7 +64,7 @@ history. One rounded point is stored per user, replaced each time.
 | --- | --- | --- | --- | --- | --- |
 | RSVP: who, which party, status (going, waitlist, cancelled), number of extra guests, when | `event_attendees` | Anyone, for going, waitlist and cancelled. Requests awaiting approval and declined requests: only that guest and the host | The guest list, capacity and waitlist | Until the party or the account is deleted | `event_attendees` select policy |
 | Private note to the host | `rsvp_notes` | Only the guest and the host (and Spuds) | Lets a guest introduce themselves | Same | Migration 00035 |
-| Check-in time | `event_attendees.checked_in_at` | Same as the RSVP row | The host marks who came; unlocks reviews | Same | Migration 00019 |
+| Check-in time, and whether the guest or the host recorded it | `event_attendees.checked_in_at`, `checked_in_by` | Same as the RSVP row. During the party, the host and going guests see it as a "Who's here" list | Guests tap "I'm here" or the host marks who came | Same | Migration 00019 |
 | Day-before reminder sent | `party_reminders` | Spuds | So a reminder is sent once | Same | `src/app/api/cron/reminders/route.ts` |
 
 ## 5. Messages

@@ -501,6 +501,17 @@ repo. The demo switch is on `show` and **nobody is an admin yet**: see
   people and real parties only; weeks start Monday, Detroit time. The
   functions check `is_admin()` again in the database.
 
+## Live mode (built 2026-12-22, on the branch, not shipped)
+
+Using Spuds at the party: one-tap "I'm here" for going guests and a "Who's
+here" list with bios and games in common, in place of "Who's going" while the
+party is on. Spec, decisions and open questions: `docs/design/live-mode.md`.
+Migration 00046 (not applied to production) adds `check_in_myself()` and
+`event_attendees.checked_in_by`. Code: `src/lib/live.ts`,
+`events/[id]/live-section.tsx`, `live-controls.tsx`, and the live states in
+`rsvp-panel.tsx`. Tests: `tests/db/self-check-in.test.ts`,
+`e2e-local/live-mode.spec.ts`.
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**

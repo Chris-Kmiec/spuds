@@ -128,3 +128,19 @@ export async function respondToRequest(
   revalidatePath(`/events/${eventId}`);
   return { status: data as string };
 }
+
+/**
+ * "I'm here", and its undo. The database decides whether it's allowed:
+ * a going guest, during the party (migration 00046).
+ */
+export async function checkInMyself(eventId: string, here: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("check_in_myself", { p_event: eventId, p_here: here });
+  if (error) {
+    return {
+      error: userMessage(error, here ? "Couldn't check you in. Try again." : "Couldn't undo that. Try again."),
+    };
+  }
+  revalidatePath(`/events/${eventId}`);
+  return { ok: true };
+}

@@ -137,6 +137,28 @@ for (const scheme of ["light", "dark"] as const) {
       await check(page, `${scheme} profile with a rating`);
     });
 
+    test("live mode: who's here, before and after checking in", async ({ as }) => {
+      const host = await createTestUser("host", { displayName: "Hana Host" });
+      const guest = await createTestUser("guest", { displayName: "Gus Guest" });
+      const early = await createTestUser("early", { displayName: "Edie Early" });
+      await early.client.from("profiles").update({ bio: "Here for the snacks and the long games." }).eq("id", early.id);
+      const party = await createTestParty(host, { start_time: hoursFromNow(-0.2), end_time: hoursFromNow(2) });
+      await rsvp(guest, party.id);
+      await rsvp(early, party.id);
+      await early.client.rpc("check_in_myself", { p_event: party.id });
+      const page = await as(guest);
+      await page.goto(`/events/${party.id}`);
+      await expect(page.getByRole("button", { name: "I'm here" })).toBeVisible();
+      await check(page, `${scheme} live mode, not checked in`);
+      await page.getByRole("button", { name: "I'm here" }).click();
+      await expect(page.getByText("You're here", { exact: true })).toBeVisible();
+      await check(page, `${scheme} live mode, checked in`);
+      const hostPage = await as(host);
+      await hostPage.goto(`/events/${party.id}`);
+      await expect(hostPage.getByRole("button", { name: /Undo check-in for/ }).first()).toBeVisible();
+      await check(hostPage, `${scheme} live mode, host`);
+    });
+
     test("hosting screens, chat and the review form", async ({ as }) => {
       const host = await createTestUser("host", { displayName: "Hana Host" });
       const guest = await createTestUser("guest", { displayName: "Gus Guest" });

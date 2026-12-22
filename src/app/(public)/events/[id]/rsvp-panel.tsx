@@ -1,10 +1,10 @@
 "use client";
 
-import { rsvp } from "./actions";
+import { checkInMyself, rsvp } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import type { Attendee, EventRow } from "@/lib/types";
-import { UserPlus } from "lucide-react";
+import { MessageCircle, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -18,6 +18,7 @@ export function RsvpPanel({
   joinMode = "open",
   canInvite = true,
   autoOpen = false,
+  live = null,
 }: {
   eventId: string;
   myStatus: Attendee["status"] | null;
@@ -29,6 +30,11 @@ export function RsvpPanel({
   isPast: boolean;
   /** false for guests of an invite-only party: only the host invites. */
   canInvite?: boolean;
+  /**
+   * Set while the party is on, for the host and going guests: the bar turns
+   * into "I'm here", then a count of who has arrived.
+   */
+  live?: { checkedIn: boolean; here: number; total: number; chatHref: string | null } | null;
   /** Open straight to the RSVP sheet (arriving back from sign-up). */
   autoOpen?: boolean;
 }) {
@@ -38,9 +44,79 @@ export function RsvpPanel({
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [arrived, setArrived] = useState(false);
 
   if (isPast) return null;
   const approval = joinMode === "approval";
+  const bar =
+    "above-nav fixed inset-x-0 z-30 border-t border-soil-800/5 bg-surface/95 p-4 backdrop-blur lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none";
+  const hereCount = live ? `${live.here} of ${live.total} here` : "";
+  const chat = live?.chatHref ? (
+    <Button variant="outline" className="shrink-0" onClick={() => router.push(live.chatHref!)}>
+      <MessageCircle className="size-4" /> Party chat
+    </Button>
+  ) : null;
+
+  function imHere() {
+    setError(null);
+    startTransition(async () => {
+      const result = await checkInMyself(eventId, true);
+      if ("error" in result && result.error) {
+        setError(result.error);
+        return;
+      }
+      setArrived(true);
+      router.refresh();
+      // Land on the list they just joined (and tell a screen reader about it).
+      window.setTimeout(() => document.getElementById("whos-here")?.focus(), 150);
+    });
+  }
+
+  if (live && isHost) {
+    return (
+      <div className={bar}>
+        <div className="mx-auto flex max-w-xl items-center gap-2">
+          <p className="min-w-0 flex-1 font-display font-extrabold">{hereCount}</p>
+          <Button variant="outline" className="shrink-0" onClick={() => router.push(`/profile/hosting/${eventId}`)}>
+            Manage
+          </Button>
+          {chat}
+        </div>
+      </div>
+    );
+  }
+
+  if (live && myStatus === "going") {
+    return (
+      <div className={bar}>
+        <div className="mx-auto max-w-xl">
+          {live.checkedIn ? (
+            <div className="flex items-center gap-3 motion-safe:animate-[spuds-sheet_.16s_ease-out]">
+              <div className="min-w-0 flex-1">
+                <p className="font-display font-extrabold text-sprout-600">You&apos;re here</p>
+                <p className="text-xs text-soil-800/70">{hereCount}</p>
+              </div>
+              {chat}
+            </div>
+          ) : (
+            <>
+              <Button className="w-full" size="lg" onClick={imHere} disabled={pending}>
+                {pending ? "Checking in…" : "I'm here"}
+              </Button>
+              {error && (
+                <p role="alert" className="mt-2 text-sm font-semibold text-red-600">
+                  {error}
+                </p>
+              )}
+            </>
+          )}
+          <p role="status" className="sr-only">
+            {arrived && live.checkedIn ? `You're checked in. ${hereCount}.` : ""}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (isHost) {
     return (

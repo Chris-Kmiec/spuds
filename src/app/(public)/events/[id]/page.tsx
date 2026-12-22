@@ -10,6 +10,8 @@ import { ShareButton } from "@/components/share-button";
 import { labelsDemoParties } from "@/lib/demo";
 import { getDemoMode } from "@/lib/demo-mode";
 import { InviteGate } from "./invite-gate";
+import { LiveSection } from "./live-section";
+import { headcount, isLiveNow, liveRoster } from "@/lib/live";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { calendarLocation } from "@/lib/calendar";
 import { siteOrigin } from "@/lib/site";
@@ -152,6 +154,32 @@ export default async function EventDetailPage({
   const isHost = viewer?.id === event.host_id;
   // A demo party says so whenever the founder has demos labelled or hidden.
   const isExample = event.demo && labelsDemoParties(await getDemoMode());
+
+  // Live mode: while the party is on, the host and going guests see who has
+  // arrived instead of "Who's going" (docs/design/live-mode.md).
+  const liveMode =
+    !!viewer &&
+    event.status === "published" &&
+    (isHost || myRsvp === "going") &&
+    isLiveNow(event.start_time, event.end_time);
+  let roster: ReturnType<typeof liveRoster> | null = null;
+  if (liveMode) {
+    const ids = [...new Set([event.host_id, viewer.id, ...going.map((a) => a.user_id)])];
+    const [{ data: gameRows }, blocked] = await Promise.all([
+      supabase.from("gaming_profiles").select("user_id, favorite_games").in("user_id", ids),
+      getBlockedIds(),
+    ]);
+    roster = liveRoster({
+      host: event.host,
+      going,
+      viewerId: viewer.id,
+      games: new Map(
+        (gameRows ?? []).map((g) => [g.user_id as string, (g.favorite_games ?? []) as string[]]),
+      ),
+      blocked,
+    });
+  }
+  const iAmHere = !!going.find((a) => a.user_id === viewer?.id)?.checked_in_at;
 
   // New members: remember the first party they opened and who invited them
   // (migration 00043). The database ignores it after the first time.
@@ -350,11 +378,16 @@ export default async function EventDetailPage({
     </div>
   );
 
+  // Faces and names leave out anyone the viewer has blocked or been blocked
+  // by; the counts still say how full the party is.
+  const hiddenPeople = viewer ? await getBlockedIds() : new Set<string>();
+  const faces = going.filter((a) => a.user_id === viewer?.id || !hiddenPeople.has(a.user_id));
+
   const goingFaces =
     going.length === 0 ? null : (
       <div className="flex items-center">
         <div className="flex -space-x-2">
-          {going.slice(0, 5).map((a) => (
+          {faces.slice(0, 5).map((a) => (
             <Avatar
               key={a.id}
               src={a.profile.avatar_url}
@@ -455,6 +488,16 @@ export default async function EventDetailPage({
               {event.title}
             </h1>
           </header>
+
+          {roster && (
+            <LiveSection
+              eventId={event.id}
+              here={roster.here}
+              onTheirWay={roster.onTheirWay}
+              isHost={isHost}
+              checkedIn={iAmHere}
+            />
+          )}
 
           {isExample && (
             <p role="note" className="mt-5 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70">
@@ -574,7 +617,8 @@ export default async function EventDetailPage({
             )}
           </Section>
 
-          <Section title={`Who's going (${going.length})`}>
+{!roster && (
+                    <Section title={`Who's going (${going.length})`}>
             {friendsGoing.length > 0 && (
               <p className="mb-4 text-sm font-semibold text-sprout-600">
                 {friendsGoing
@@ -592,7 +636,7 @@ export default async function EventDetailPage({
             ) : isGuest ? (
               <div className="flex items-center">
                 <div className="flex -space-x-2">
-                  {going.slice(0, GUEST_AVATAR_LIMIT).map((a) => (
+                  {faces.slice(0, GUEST_AVATAR_LIMIT).map((a) => (
                     <Avatar
                       key={a.id}
                       src={a.profile.avatar_url}
@@ -608,7 +652,7 @@ export default async function EventDetailPage({
               </div>
             ) : (
               <div className="flex flex-wrap gap-3">
-                {going.map((a) => (
+                {faces.map((a) => (
                   <Link
                     key={a.id}
                     href={`/profile/${a.profile.username}`}
@@ -626,6 +670,7 @@ export default async function EventDetailPage({
               </div>
             )}
           </Section>
+          )}
 
           {hostReviews && hostReviews.length > 0 && (
             <Section title={`What guests say about ${hostName.split(" ")[0]}`}>
@@ -778,7 +823,7 @@ export default async function EventDetailPage({
               <p className="text-sm text-soil-800/70">{spotsLine}</p>
             </div>
             <div className="hidden lg:block">{facts}</div>
-            {goingFaces && <div className="hidden lg:block">{goingFaces}</div>}
+            {goingFaces && !roster && <div className="hidden lg:block">{goingFaces}</div>}
             {isGuest ? (
               <GuestJoinPanel
                 eventId={event.id}
@@ -801,6 +846,16 @@ export default async function EventDetailPage({
                 isPast={isPast}
                 joinMode={event.join_mode}
                 canInvite={event.visibility !== "invite" || isHost}
+                live={
+                  roster
+                    ? {
+                        checkedIn: iAmHere,
+                        here: headcount(roster.here),
+                        total: headcount(roster.here) + headcount(roster.onTheirWay),
+                        chatHref: conversation ? `/messages/${conversation.id}` : null,
+                      }
+                    : null
+                }
                 autoOpen={
                   join === "1" && (myRsvp === null || myRsvp === "cancelled")
                 }
