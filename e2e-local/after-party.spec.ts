@@ -20,7 +20,7 @@ async function attendeeRow(partyId: string, userId: string) {
   return data!;
 }
 
-test("host checks guests in at the door, and can undo it", async ({ as }) => {
+test("the host can fix the guest list: check someone in, and undo it", async ({ as }) => {
   const host = await createTestUser("host");
   const gail = await createTestUser("gail", { displayName: "Gail Guest" });
   const omar = await createTestUser("omar", { displayName: "Omar Other" });
@@ -34,9 +34,10 @@ test("host checks guests in at the door, and can undo it", async ({ as }) => {
 
   const page = await as(host);
   await page.goto(`/events/${party.id}`);
-  await page.getByRole("link", { name: "Check in" }).click();
+  await page.getByRole("link", { name: "Who's here" }).click();
   await page.waitForURL(new RegExp(`/profile/hosting/${party.id}`));
-  await expect(page.getByRole("heading", { name: "Check guests in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who's here" })).toBeVisible();
+  await expect(page.getByText(/Guests check themselves in when they arrive/)).toBeVisible();
   await expect(page.getByText("0 of 2 here")).toBeVisible();
 
   // Gail brought a +1; her row is the one with her name on it.

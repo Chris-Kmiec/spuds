@@ -103,6 +103,8 @@ export type Attendee = {
   joined_at: string;
   /** Set by the host via set_attendance(); null until checked in. */
   checked_in_at?: string | null;
+  /** "self": the guest tapped "I'm here"; "host": the host recorded it */
+  checked_in_by?: "self" | "host" | null;
   profile?: Profile;
 };
 

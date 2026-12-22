@@ -447,7 +447,7 @@ export default async function EventDetailPage({
                 href={`/profile/hosting/${event.id}`}
                 className="flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
               >
-                <UserCheck className="size-4" /> Check in
+                <UserCheck className="size-4" /> Who&apos;s here
               </Link>
             )}
           {!isPast && (event.visibility !== "invite" || isHost) && (

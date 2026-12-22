@@ -72,7 +72,7 @@ export default async function MyProfilePage() {
             Host dashboard
           </span>
           <span className="block text-sm text-soil-800/70">
-            Your parties, check-in and numbers
+            Your parties, guests and numbers
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-soil-800/40" />

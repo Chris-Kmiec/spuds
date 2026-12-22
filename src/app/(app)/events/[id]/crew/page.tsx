@@ -32,7 +32,7 @@ export default async function PartyCrewPage({
   const { data: party } = await supabase
     .from("events")
     .select(
-      "id, host_id, title, start_time, end_time, timezone, status, attendees:event_attendees(user_id, status, checked_in_at)"
+      "id, host_id, title, start_time, end_time, timezone, status, attendees:event_attendees(user_id, status, checked_in_at, checked_in_by)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -126,13 +126,13 @@ export default async function PartyCrewPage({
         <Card className="p-8 text-center text-soil-800/70">
           <div className="text-3xl">🎮</div>
           <p className="mt-2 font-semibold">Just you this time.</p>
-          <p className="mt-1 text-sm">Nobody else was checked in.</p>
+          <p className="mt-1 text-sm">Nobody else was there.</p>
         </Card>
       ) : (
         <>
           <p className="text-sm text-soil-800/70">
             {crew.basis === "checked_in"
-              ? "Everyone the host checked in."
+              ? "Everyone who was checked in."
               : "Everyone who was confirmed for this party."}{" "}
             Follow them to see where they&apos;re playing next.
           </p>

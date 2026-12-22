@@ -166,7 +166,7 @@ export default async function ManagePartyPage({
       {/* guests */}
       <section>
         <h2 className="mb-3 font-display text-lg font-bold">
-          {checkIn ? "Check guests in" : `Guests (${going.length})`}
+          {checkIn ? "Who's here" : `Guests (${going.length})`}
         </h2>
         {checkIn ? (
           <CheckInList guests={going} />

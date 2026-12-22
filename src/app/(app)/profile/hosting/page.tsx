@@ -230,7 +230,7 @@ function Section({
                 </div>
                 {checkIn ? (
                   <span className="shrink-0 rounded-full bg-spud-400 px-3 py-1 text-xs font-semibold text-white">
-                    Check in
+                    Who&apos;s here
                   </span>
                 ) : requests > 0 && label === "Live" ? (
                   <span className="shrink-0 rounded-full bg-spud-400 px-3 py-1 text-xs font-semibold text-white">

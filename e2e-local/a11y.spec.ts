@@ -155,7 +155,7 @@ for (const scheme of ["light", "dark"] as const) {
       await check(page, `${scheme} live mode, checked in`);
       const hostPage = await as(host);
       await hostPage.goto(`/events/${party.id}`);
-      await expect(hostPage.getByRole("button", { name: /Undo check-in for/ }).first()).toBeVisible();
+      await expect(hostPage.getByRole("link", { name: "Fix the list" })).toBeVisible();
       await check(hostPage, `${scheme} live mode, host`);
     });
 

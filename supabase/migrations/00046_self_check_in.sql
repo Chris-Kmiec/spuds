@@ -10,8 +10,8 @@
 --   * from 30 minutes before the start until the party ends (four hours
 --     after the start when no end time was set). The host's own check-in
 --     keeps its longer window, for tidying up afterwards.
---   * one tap, no code to scan. It is an honest system: the host sees the
---     list and can undo anyone who isn't there.
+--   * one tap, no code to scan. It is an honest system. The host has
+--     nothing to do; they can still fix the list from their guest page.
 --   * a guest can undo their own tap, but not a check-in the host made.
 --
 -- checked_in_by records who did it ('self' or 'host'), so the founder's
@@ -148,3 +148,56 @@ end;
 $$;
 revoke execute on function public.check_in_myself(uuid, boolean) from public, anon;
 grant execute on function public.check_in_myself(uuid, boolean) to authenticated;
+
+-- ---------- "who did you play with?" after guest-led check-in ----------
+-- The after-party nudge used to treat any check-in as the host's roll call
+-- and nudge only the people checked in. Now that guests check themselves
+-- in (and some forget), it narrows to checked-in guests only when the host
+-- made at least one check-in. Same rule as src/lib/crew.ts.
+create or replace function public.send_after_party_nudges()
+returns integer
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  sent integer;
+begin
+  with due as (
+    select e.id, e.title, e.host_id,
+           exists (
+             select 1 from event_attendees a
+              where a.event_id = e.id and a.status = 'going'
+                and a.checked_in_at is not null
+                and a.checked_in_by = 'host'
+           ) as took_attendance
+      from events e
+     where e.status in ('published', 'completed')
+       -- Due, and not more than two days late (so old parties never fire).
+       and now() >= after_party_nudge_at(e.start_time, e.end_time, e.timezone)
+       and now() < after_party_nudge_at(e.start_time, e.end_time, e.timezone) + interval '2 days'
+  ),
+  crew as (
+    select d.id as event_id, d.title, d.host_id as user_id from due d
+    union
+    select d.id, d.title, a.user_id
+      from due d
+      join event_attendees a on a.event_id = d.id
+     where a.status = 'going'
+       and (not d.took_attendance or a.checked_in_at is not null)
+  ),
+  sized as (
+    select c.*, count(*) over (partition by c.event_id) as crew_size from crew c
+  )
+  insert into notifications (user_id, type, event_id, body, link)
+  select user_id, 'after_party', event_id,
+         'Who did you play with at ' || title || '? Follow your crew so you can find them next time.',
+         '/events/' || event_id || '/crew'
+    from sized
+   where crew_size >= 2
+  on conflict (user_id, event_id) where type = 'after_party' do nothing;
+
+  get diagnostics sent = row_count;
+  return sent;
+end;
+$$;
+revoke execute on function public.send_after_party_nudges() from public, anon, authenticated;

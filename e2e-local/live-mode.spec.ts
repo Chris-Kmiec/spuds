@@ -75,27 +75,50 @@ test("a guest taps I'm here and sees who else is, with bios and a shared game", 
   expect(await checkedIn(me.id, party.id)).toMatchObject({ checked_in_at: null, checked_in_by: null });
 });
 
-test("the host sees who's here and can check a guest in or undo it", async ({ as }) => {
+test("the host has nothing to do: guests check themselves in, and the host can fix the list if needed", async ({ as }) => {
   const host = await createTestUser("host", { displayName: "Hana Host" });
   const guest = await createTestUser("guest", { displayName: "Gus Guest" });
+  const quiet = await createTestUser("quiet", { displayName: "Quinn Quiet" });
   const party = await createTestParty(host, LIVE);
   await rsvp(guest, party.id);
+  await rsvp(quiet, party.id);
+  await guest.client.rpc("check_in_myself", { p_event: party.id });
 
   const page = await as(host);
   await page.goto(`/events/${party.id}`);
   const live = page.getByRole("region", { name: /Who's here/ });
-  await expect(live.getByText("Guests check themselves in. You can do it for them.")).toBeVisible();
-  await expect(page.getByText("1 of 2 here")).toBeVisible();
+  await expect(live.getByText("Guests check themselves in as they arrive. Nothing for you to do.")).toBeVisible();
+  await expect(live.getByRole("heading", { name: "Who's here (2)" })).toBeVisible();
+  await expect(page.getByText("2 of 3 here", { exact: true })).toBeVisible();
+  // No per-guest chores on this screen, and no "I'm here" for the host.
+  await expect(live.getByRole("button")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "I'm here" })).toHaveCount(0);
 
-  await live.getByRole("button", { name: "Check in Gus Guest" }).click();
-  await expect(live.getByRole("heading", { name: "Who's here (2)" })).toBeVisible();
-  await expect(page.getByText("2 of 2 here")).toBeVisible();
-  expect(await checkedIn(guest.id, party.id)).toMatchObject({ checked_in_by: "host" });
+  // Quinn is here but forgot to tap: the host can fix it from the guest page.
+  await live.getByRole("link", { name: "Fix the list" }).click();
+  await expect(page).toHaveURL(new RegExp(`/profile/hosting/${party.id}`));
+  await page.locator("div.text-sm").filter({ hasText: "Quinn Quiet" }).getByRole("button", { name: "Check in" }).click();
+  await expect(page.getByRole("button", { name: "Undo check-in for Quinn Quiet" })).toBeVisible();
+  await expect.poll(async () => (await checkedIn(quiet.id, party.id))?.checked_in_by).toBe("host");
+  await page.goto(`/events/${party.id}`);
+  await expect(live.getByRole("heading", { name: "Who's here (3)" })).toBeVisible();
+});
 
-  await live.getByRole("button", { name: "Undo check-in for Gus Guest" }).click();
-  await expect(live.getByRole("heading", { name: "On their way (1)" })).toBeVisible();
-  expect(await checkedIn(guest.id, party.id)).toMatchObject({ checked_in_at: null });
+test("one guest checking in doesn't drop the others from who-did-you-play-with", async ({ as }) => {
+  const host = await createTestUser("host");
+  const tapper = await createTestUser("tapper", { displayName: "Tia Tapper" });
+  const forgot = await createTestUser("forgot", { displayName: "Finn Forgot" });
+  const party = await createTestParty(host, LIVE);
+  await rsvp(tapper, party.id);
+  await rsvp(forgot, party.id);
+  await tapper.client.rpc("check_in_myself", { p_event: party.id });
+  // The party ends.
+  await adminClient().from("events").update({ start_time: hoursFromNow(-4), end_time: hoursFromNow(-1) }).eq("id", party.id);
+
+  const page = await as(forgot);
+  await page.goto(`/events/${party.id}/crew`);
+  await expect(page.getByText("Tia Tapper").first()).toBeVisible();
+  await expect(page.getByText(/Everyone who was confirmed for this party/)).toBeVisible();
 });
 
 test("live mode is only for the party's hours and its guests", async ({ as }) => {

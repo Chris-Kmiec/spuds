@@ -23,8 +23,11 @@ here with a short bio, to help people become friends.
   Catan, Halo" when nothing is shared. No bio and no games: name only.
   Never "No bio yet". A tap opens the profile.
 - **"On their way (N)":** going but not checked in, shown quietly.
-- **The host** heads the list, sees "Guests check themselves in. You can do
-  it for them.", and has a Check in or Undo button on each row.
+- **The host has nothing to do.** They head the list and see "Guests check
+  themselves in as they arrive. Nothing for you to do." There are no
+  per-guest buttons on this screen; a "Fix the list" link opens their guest
+  page, where they can still check someone in or undo it. (Founder's
+  decision, 2026-12-22: checking everyone in is too much to ask of a host.)
 - **Everyone going sees the list before checking in.** Hiding it would push
   people to tap "I'm here" from the sofa (designer's flag).
 - **Blocked people** are left out, in both directions. This now applies to
@@ -35,10 +38,13 @@ here with a short bio, to help people become friends.
 
 ## Open questions
 
-1. **Should a self check-in count the same as a host's?** Today both count
-   toward "Showed up to N parties", the host's attendance number and the
-   founder's "checked in" count. They are stored separately, so this can be
-   changed without losing anything.
+1. **Self check-ins count the same as the host's** (decided: check-in is
+   the guests' job). One consequence is handled: a few guests tapping "I'm
+   here" no longer means the rest stayed home. "Who did you play with?" and
+   its nudge only narrow to checked-in people when the host made a check-in
+   themselves; otherwise everyone confirmed is included. Still open: the
+   host's attendance figure now reflects how many guests tapped, which will
+   read low while the habit is new.
 2. **What gets people to open Spuds on arrival?** There are no push
    notifications. Candidates: the host saying so, a line in the day-before
    email, a line in the party chat when the party starts.

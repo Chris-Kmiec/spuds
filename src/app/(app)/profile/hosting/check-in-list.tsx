@@ -40,11 +40,15 @@ export function CheckInList({ guests }: { guests: Guest[] }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold">Check-in</p>
+        <p className="text-sm font-semibold">Guests</p>
         <p className="text-xs text-soil-800/70">
           {here} of {guests.length} here
         </p>
       </div>
+      <p className="text-sm text-soil-800/70">
+        Guests check themselves in when they arrive, so there&apos;s nothing you
+        need to do. Use the buttons only to fix a mistake.
+      </p>
       {guests.map((g) => {
         const name = g.profile.display_name ?? g.profile.username;
         const isHere = checked.get(g.id);
