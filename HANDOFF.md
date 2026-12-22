@@ -462,11 +462,12 @@ category by category and matches exactly.
   - Not built: asking existing members to accept, or re-asking when the
     version changes.
 
-## Launch pack, Part C (built 2026-12-21, on the branch, not shipped)
+## Launch pack, Part C (shipped 2026-12-22, main `9839ceb`)
 
-Migrations 00042 to 00045 are **not applied to production**. All are
-backward compatible, but the code reads `events.demo` and `app_settings`, so
-apply them **before** the code goes out.
+Migrations 00042 to 00045 are applied to production (before the code, which
+reads `events.demo` and `app_settings`). Production's schema matches the
+repo. The demo switch is on `show` and **nobody is an admin yet**: see
+"Admins" below.
 
 - **C1 Demo parties switch** (00042). `events.demo` is set by the database
   for parties hosted by a demo account. One setting, `app_settings`
