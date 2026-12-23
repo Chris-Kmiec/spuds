@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { loadShowedUpCounts } from "@/lib/presence";
 import type { MyProfile, PartyLocation, Profile } from "@/lib/types";
 import { cache } from "react";
 
@@ -70,15 +71,14 @@ export async function getProfileViewData(
       .maybeSingle(),
     supabase
       .from("event_attendees")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .eq("user_id", profile.id)
       .eq("status", "going"),
-    // Host-confirmed check-ins. Errors (e.g. column not migrated yet) read as 0.
-    supabase
-      .from("event_attendees")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", profile.id)
-      .not("checked_in_at", "is", null),
+    // Parties they were checked in at, once over (check-ins themselves are
+    // private, migration 00047). Errors read as 0.
+    loadShowedUpCounts(supabase, [profile.id]).then((m) => ({
+      count: m.get(profile.id) ?? 0,
+    })),
     supabase
       .from("events")
       .select("*", { count: "exact", head: true })

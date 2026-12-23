@@ -1,3 +1,4 @@
+import { ATTENDEE_COLUMNS } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Attendee,
@@ -26,7 +27,7 @@ export const loadParty = cache(async (id: string) => {
   const { data } = await supabase
     .from("events")
     .select(
-      "*, host:profiles!events_host_id_fkey(*), attendees:event_attendees(*, profile:profiles(*)), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
+      `*, host:profiles!events_host_id_fkey(*), attendees:event_attendees(${ATTENDEE_COLUMNS}, profile:profiles(*)), clan:communities(name, slug, image_url), series:party_series(frequency, active)`
     )
     .eq("id", id)
     .maybeSingle();

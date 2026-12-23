@@ -12,6 +12,7 @@ import { getDemoMode } from "@/lib/demo-mode";
 import { InviteGate } from "./invite-gate";
 import { LiveSection } from "./live-section";
 import { headcount, isLiveNow, liveRoster } from "@/lib/live";
+import { loadPresence, withPresence } from "@/lib/presence";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { calendarLocation } from "@/lib/calendar";
 import { siteOrigin } from "@/lib/site";
@@ -137,11 +138,21 @@ export default async function EventDetailPage({
   if (!event) notFound();
 
   const isGuest = !viewer;
-  const going = event.attendees.filter((a) => a.status === "going");
-  const spotsLeft = Math.max(0, event.capacity - going.length);
   const myRsvp = viewer
     ? (event.attendees.find((a) => a.user_id === viewer.id)?.status ?? null)
     : null;
+  // Check-ins are private (migration 00047): only the host and going
+  // guests get them, from party_presence().
+  const presence =
+    viewer && (viewer.id === event.host_id || myRsvp === "going")
+      ? await loadPresence(supabase, [event.id])
+      : [];
+  const going = withPresence(
+    event.id,
+    event.attendees.filter((a) => a.status === "going"),
+    presence,
+  );
+  const spotsLeft = Math.max(0, event.capacity - going.length);
 
   // Where the viewer sits in the waitlist queue (oldest RSVP = #1).
   const waitlist = event.attendees
@@ -293,7 +304,7 @@ export default async function EventDetailPage({
           url: `${await siteOrigin()}/events/${event.id}`,
         }
       : null;
-  const crew = partyCrew(event, viewer?.id ?? null);
+  const crew = partyCrew({ host_id: event.host_id, attendees: going }, viewer?.id ?? null);
   const showCrew =
     crew.isMember &&
     crew.others.length > 0 &&

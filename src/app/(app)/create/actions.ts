@@ -127,7 +127,7 @@ export async function editEvent(eventId: string, input: EditEventInput) {
   // Never shrink capacity below the number already confirmed as going.
   const { count: going } = await supabase
     .from("event_attendees")
-    .select("*", { count: "exact", head: true })
+    .select("id", { count: "exact", head: true })
     .eq("event_id", eventId)
     .eq("status", "going");
   const capacity = Math.max(going ?? 2, Math.min(200, input.capacity));

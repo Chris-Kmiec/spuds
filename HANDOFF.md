@@ -60,7 +60,8 @@ can pick up cold. Last updated: 2026-12-21.
    the same rules.
 8. **Street addresses are private to the host and confirmed guests**, for
    every party, venue or home (decided 2026-12-17). Everyone else, signed in
-   or not, sees the venue name, the city, and a map pin 150–400 m off. This is
+   or not, sees the venue name, the city, and a map pin 150–500 m off (the same pin for
+   every party at that address, migration 00047). This is
    enforced in the database, not just the UI (migration 00018).
 7. **Email stays high-signal**: only waitlist promotion, new RSVP to your
    party, new review, and a day-before reminder. Chat messages and follows are
@@ -511,6 +512,52 @@ Migration 00046 (not applied to production) adds `check_in_myself()` and
 `events/[id]/live-section.tsx`, `live-controls.tsx`, and the live states in
 `rsvp-panel.tsx`. Tests: `tests/db/self-check-in.test.ts`,
 `e2e-local/live-mode.spec.ts`.
+
+## Security fixes (built 2026-12-23, on the branch, not shipped)
+
+From a read-only security review. One migration, **00047_security_fixes**
+(needs 00046 first), plus app changes. **Order matters: ship the code, then
+apply 00047.** Old code reads `event_attendees(*)`, which fails once 00047 is
+in (party pages would break); the new code works on either side (before
+00047, check-ins just show as nobody yet).
+
+- **Map pins can't be averaged.** The public pin is now the same for every
+  party a host holds at one address (a 200 m grid square, a secret-salted
+  direction, 150–500 m off; `private.public_pin`, secret in
+  `private.pin_secret`). It used to be random per party, so ten parties at
+  home averaged back to the house. Existing pins are recomputed.
+- **"City, ST" only.** `area_from_address()` returns null unless it finds a
+  real US state and a city with no digits ("Joe's place, 123 Main St,
+  Detroit MI 48201" used to give "123 Main St, Detroit MI"). Areas recomputed.
+- **Pictures must be Spuds uploads.** CHECK constraints on
+  `profiles.avatar_url`, `events.image_url`, `communities.image_url` via
+  `private.is_allowed_image_url()`: Supabase Storage (our three buckets),
+  local Storage, `cdn.discordapp.com` (Discord sign-in), `images.unsplash.com/photo-`
+  (the clan form's stock pictures) and `api.dicebear.com` (demo/seed avatars).
+  A signup with any other avatar URL just gets no avatar.
+- **Photos lose EXIF/GPS before upload** (`src/lib/strip-metadata.ts`):
+  redrawn on a canvas, rotated upright, longest side capped at 2560 px;
+  JPEG stays JPEG, PNG/WebP become WebP (keeps transparency).
+- **Buckets can't be listed.** The public read policy on `storage.objects`
+  is gone (files still load by URL); you can list only your own folder.
+- **Blocks work mid-party.** Blocking cancels the person's RSVP (going,
+  waitlist, requested) to any of your parties that hasn't ended (no end time:
+  6 h), so they lose the address, chat and check-in; invitations between the
+  two are withdrawn both ways. Blocked people can't see your invite-only
+  parties or your guest lists (`can_see_party`, which also ignores cancelled
+  and declined RSVPs now), aren't re-invited to repeats, can't check in or
+  review across the block. Still as before: the blocker's own RSVP to the
+  other person's party stays.
+- **Check-ins are private.** `checked_in_at`/`checked_in_by` can't be read
+  through the API (table SELECT swapped for a column list; **a new
+  `event_attendees` column must be added to that grant in a migration**, and
+  `select("*")` on `event_attendees` fails: use `ATTENDEE_COLUMNS` from
+  `src/lib/presence.ts`). The host and going guests get them from
+  `party_presence(uuid[])`. The profile badge uses `showed_up_counts()`,
+  which counts **finished parties only**, so it no longer ticks up while
+  someone is at a party.
+- Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
+  now expects the badge to wait until the party is over.
 
 ## Open items / next steps
 

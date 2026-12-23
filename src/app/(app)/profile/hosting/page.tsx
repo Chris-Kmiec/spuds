@@ -2,6 +2,7 @@ import { Mascot } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
+import { ATTENDEE_COLUMNS, loadPresence, withPresence } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
 import { statusLabel, type HostedEvent } from "./status";
 import { formatPercent, hostAnalytics } from "@/lib/host-analytics";
@@ -22,7 +23,7 @@ export default async function HostDashboardPage() {
       supabase
         .from("events")
         .select(
-          "*, attendees:event_attendees(*, profile:profiles(*)), series:party_series(frequency, active)"
+          `*, attendees:event_attendees(${ATTENDEE_COLUMNS}, profile:profiles(*)), series:party_series(frequency, active)`
         )
         .eq("host_id", userId!)
         .order("start_time", { ascending: false }),
@@ -34,7 +35,16 @@ export default async function HostDashboardPage() {
       supabase.rpc("host_party_views"),
     ]);
 
-  const events = (eventsData ?? []) as unknown as HostedEvent[];
+  const loaded = (eventsData ?? []) as unknown as HostedEvent[];
+  // Check-ins come from party_presence() (migration 00047).
+  const presence = await loadPresence(
+    supabase,
+    loaded.map((e) => e.id),
+  );
+  const events: HostedEvent[] = loaded.map((e) => ({
+    ...e,
+    attendees: withPresence(e.id, e.attendees, presence),
+  }));
   const upcoming = events.filter(
     (e) => e.status === "published" && new Date(e.start_time) > new Date(),
   );

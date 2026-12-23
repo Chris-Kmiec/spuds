@@ -49,11 +49,12 @@ test("the host can fix the guest list: check someone in, and undo it", async ({ 
   await expect.poll(async () => (await attendeeRow(party.id, gail.id)).checked_in_at).not.toBeNull();
   expect((await attendeeRow(party.id, omar.id)).checked_in_at).toBeNull();
 
-  // It sticks across a reload, and shows on Gail's profile.
+  // It sticks across a reload. Gail's profile only counts it once the
+  // party is over, so it never says where she is right now (migration 00047).
   await page.reload();
   await expect(page.getByText("1 of 2 here")).toBeVisible();
   await page.goto(`/profile/${gail.username}`);
-  await expect(page.getByText("Showed up to 1 party")).toBeVisible();
+  await expect(page.getByText("Showed up to 1 party")).toHaveCount(0);
 
   // Undo.
   await page.goto(`/profile/hosting/${party.id}`);

@@ -75,7 +75,12 @@ describe("the guest list (event_attendees)", () => {
     for (const [who, client] of allViewers()) {
       const { data } = await client.from("event_attendees").select("user_id, status, message").eq("event_id", w.party.id);
       const seen = new Map((data ?? []).map((r) => [r.user_id, r.status]));
-      // Everyone sees who is going and who is waiting.
+      // Someone the host blocked sees nobody (migration 00047).
+      if (who === "blocked user") {
+        expect([...seen.keys()], who).toEqual([]);
+        continue;
+      }
+      // Everyone else sees who is going and who is waiting.
       expect(seen.get(w.going.id), who).toBe("going");
       expect(seen.get(w.waitlisted.id), who).toBe("waitlist");
       const seesRequested = who === "host" || who === "requested guest";

@@ -9,6 +9,12 @@ import { Button } from "@/components/ui/button";
 import { getCurrentProfile } from "@/lib/data";
 import { formatPercent, rsvpCount, rsvpRate } from "@/lib/host-analytics";
 import { isCheckInOpen } from "@/lib/attendance";
+import {
+  ATTENDEE_COLUMNS,
+  loadPresence,
+  loadShowedUpCounts,
+  withPresence,
+} from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
 import { formatEventDate, formatEventTime } from "@/lib/utils";
 import { ArrowLeft, Check, ExternalLink, Pencil, UserPlus } from "lucide-react";
@@ -31,7 +37,7 @@ export default async function ManagePartyPage({
     supabase
       .from("events")
       .select(
-        "*, attendees:event_attendees(*, profile:profiles(*)), series:party_series(frequency, active)"
+        `*, attendees:event_attendees(${ATTENDEE_COLUMNS}, profile:profiles(*)), series:party_series(frequency, active)`
       )
       .eq("id", id)
       .eq("host_id", userId!)
@@ -40,6 +46,8 @@ export default async function ManagePartyPage({
   ]);
   const e = data as unknown as HostedEvent | null;
   if (!e) notFound();
+  // Check-ins come from party_presence() (migration 00047).
+  e.attendees = withPresence(e.id, e.attendees, await loadPresence(supabase, [e.id]));
 
   // Guests' notes to the host are private (rsvp_notes, migration 00035):
   // only the guest and the host can read them. Falls back to the old
@@ -66,20 +74,12 @@ export default async function ManagePartyPage({
     .filter((a) => a.status === "requested")
     .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
 
-  // Attendance history helps the host decide: check-ins are host-confirmed.
-  const attendedCounts = new Map<string, number>();
-  if (requested.length > 0) {
-    const { data: rows } = await supabase
-      .from("event_attendees")
-      .select("user_id")
-      .in(
-        "user_id",
-        requested.map((r) => r.user_id)
-      )
-      .not("checked_in_at", "is", null);
-    for (const row of (rows ?? []) as { user_id: string }[])
-      attendedCounts.set(row.user_id, (attendedCounts.get(row.user_id) ?? 0) + 1);
-  }
+  // Attendance history helps the host decide: parties each requester was
+  // checked in at (finished parties only, migration 00047).
+  const attendedCounts = await loadShowedUpCounts(
+    supabase,
+    requested.map((r) => r.user_id)
+  );
   const rate = rsvpRate(rsvpCount(e.attendees), Number(viewers));
   const label = statusLabel(e);
   const upcoming = label === "Live";

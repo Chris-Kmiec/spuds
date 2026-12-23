@@ -3,6 +3,7 @@ import { CrewList } from "./crew-list";
 import { Card } from "@/components/ui/card";
 import { partyCrew, type CrewAttendee } from "@/lib/crew";
 import { getCurrentProfile } from "@/lib/data";
+import { loadPresence, withPresence } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
@@ -32,14 +33,20 @@ export default async function PartyCrewPage({
   const { data: party } = await supabase
     .from("events")
     .select(
-      "id, host_id, title, start_time, end_time, timezone, status, attendees:event_attendees(user_id, status, checked_in_at, checked_in_by)"
+      "id, host_id, title, start_time, end_time, timezone, status, attendees:event_attendees(user_id, status)"
     )
     .eq("id", id)
     .maybeSingle();
   if (!party) notFound();
 
+  // Check-ins come from party_presence() (migration 00047), which answers
+  // only the host and going guests: the people this page is for.
+  const presence = await loadPresence(supabase, [party.id]);
   const crew = partyCrew(
-    { host_id: party.host_id, attendees: party.attendees as CrewAttendee[] },
+    {
+      host_id: party.host_id,
+      attendees: withPresence(party.id, party.attendees as CrewAttendee[], presence),
+    },
     userId
   );
   const started = new Date(party.start_time) <= new Date();

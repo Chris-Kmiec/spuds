@@ -23,7 +23,7 @@ export async function rsvp(
       .single(),
     supabase
       .from("event_attendees")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .eq("event_id", eventId)
       .eq("status", "going"),
   ]);
