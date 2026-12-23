@@ -174,3 +174,70 @@ test("someone you've blocked doesn't appear in who's here", async ({ as }) => {
   await expect(page.getByRole("link", { name: /Olive/ })).toBeVisible();
   expect(await page.content()).not.toContain("Blake Blocked");
 });
+
+test("wherever a guest opens Spuds during the party, a banner offers I'm here", async ({ as }) => {
+  const host = await createTestUser("host");
+  const guest = await createTestUser("guest");
+  const bystander = await createTestUser("bystander");
+  const party = await createTestParty(host, { ...LIVE, title: `Banner night ${host.username.slice(-8)}` });
+  await rsvp(guest, party.id);
+
+  // Someone with no party on sees nothing.
+  const quiet = await as(bystander);
+  await quiet.goto("/discover");
+  await expect(quiet.getByRole("complementary", { name: "Your party is on" })).toHaveCount(0);
+
+  const page = await as(guest);
+  const banner = page.getByRole("complementary", { name: "Your party is on" });
+  // On Discover (a full-screen map) it must still be on screen and tappable,
+  // not tucked under the search bar.
+  await page.goto("/discover");
+  await expect(banner).toContainText(party.title);
+  await expect(banner).toBeInViewport({ ratio: 1 });
+  await banner.getByRole("button", { name: "I'm here" }).click({ trial: true });
+
+  await page.goto("/messages");
+  await expect(banner).toContainText(party.title);
+  await expect(banner).toContainText("It's on. Arrived?");
+
+  // One tap from anywhere: checked in, and taken to who's here.
+  await banner.getByRole("button", { name: "I'm here" }).click();
+  await expect(page).toHaveURL(new RegExp(`/events/${party.id}`));
+  await expect(page.getByText("You're here", { exact: true })).toBeVisible();
+  expect(await checkedIn(guest.id, party.id)).toMatchObject({ checked_in_by: "self" });
+  // The party's own page doesn't repeat the banner.
+  await expect(banner).toHaveCount(0);
+
+  // Elsewhere it now points back to the list.
+  await page.goto("/notifications");
+  await expect(banner).toContainText("You're checked in.");
+  await banner.getByRole("link", { name: "Who's here" }).click();
+  await expect(page).toHaveURL(new RegExp(`/events/${party.id}`));
+
+  // The host gets the same shortcut, without a check-in button.
+  const hostPage = await as(host);
+  await hostPage.goto("/profile");
+  const hostBanner = hostPage.getByRole("complementary", { name: "Your party is on" });
+  await expect(hostBanner).toContainText("Your party is on.");
+  await expect(hostBanner.getByRole("button")).toHaveCount(0);
+});
+
+test("when check-in opens, going guests get a notification that leads to the party", async ({ as }) => {
+  const host = await createTestUser("host");
+  const guest = await createTestUser("guest");
+  const party = await createTestParty(host, {
+    title: `Prompt night ${host.username.slice(-8)}`,
+    start_time: hoursFromNow(0.3),
+    end_time: hoursFromNow(3),
+  });
+  await rsvp(guest, party.id);
+  expect((await adminClient().rpc("send_arrival_prompts")).error).toBeNull();
+
+  const page = await as(guest);
+  await page.goto("/notifications");
+  const prompt = page.getByRole("link", { name: new RegExp(`${party.title} starts at .*Tap I'm here when you arrive`) });
+  await expect(prompt).toBeVisible();
+  await prompt.click();
+  await expect(page).toHaveURL(new RegExp(`/events/${party.id}$`));
+  await expect(page.getByRole("button", { name: "I'm here" }).first()).toBeVisible();
+});

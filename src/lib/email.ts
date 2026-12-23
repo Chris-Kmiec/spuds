@@ -139,7 +139,7 @@ function render(e: SpudsEmail, token?: string | null) {
         subject: `Tomorrow: ${e.partyTitle}`,
         html: layout({
           heading: "Your party is tomorrow",
-          body: `<strong>${esc(e.partyTitle)}</strong><br><br><strong>When:</strong> ${esc(e.when)}<br><strong>Where:</strong> ${esc(e.where)}<br><br>Can't make it any more? Cancel your spot so someone on the waitlist can take it.`,
+          body: `<strong>${esc(e.partyTitle)}</strong><br><br><strong>When:</strong> ${esc(e.when)}<br><strong>Where:</strong> ${esc(e.where)}<br><br>When you arrive, open Spuds and tap <strong>I'm here</strong> to see who else is there.<br><br>Can't make it any more? Cancel your spot so someone on the waitlist can take it.`,
           ctaLabel: "View party details",
           ctaHref: e.link,
           unsubscribeToken: token,

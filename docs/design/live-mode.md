@@ -46,8 +46,17 @@ here with a short bio, to help people become friends.
    host's attendance figure now reflects how many guests tapped, which will
    read low while the habit is new.
 2. **What gets people to open Spuds on arrival?** There are no push
-   notifications. Candidates: the host saying so, a line in the day-before
-   email, a line in the party chat when the party starts.
+   notifications, so the prompt is in four places (built 2026-12-23,
+   migration 00047):
+   - a banner at the top of every signed-in screen while your party is live,
+     with an "I'm here" button (`components/live-party-banner.tsx`,
+     `lib/live-party.ts`)
+   - an in-app notification when check-in opens, from a job that runs every
+     ten minutes (`send_arrival_prompts()`)
+   - a line in the day-before reminder email
+   - a line in the calendar entry, since calendar reminders do reach a phone
+     at the right moment
+   Still worth testing with real guests: which of these, if any, they act on.
 3. **Presence is as public as the guest list.** Anyone who can read a
    party's guest list can read who has checked in. That is the same
    exposure as the "going" list (already a question in the lawyer memo),

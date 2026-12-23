@@ -43,7 +43,10 @@ describe("partyIcs", () => {
   it("escapes commas, semicolons and new lines", () => {
     expect(ics).toContain("SUMMARY:Smash night\\; bring snacks\\, friends");
     expect(ics).toContain("LOCATION:Pixel Bar\\, 123 Main St\\, Detroit\\, MI");
-    expect(ics).toContain("DESCRIPTION:Hosted by Dana on Spuds.\\nhttps://getspuds.com/events/abc");
+    // (Long lines are folded in the file; unfold before reading.)
+    expect(ics.replace(/\r\n /g, "")).toContain(
+      "DESCRIPTION:Hosted by Dana on Spuds.\\nWhen you arrive\\, open the link and tap I'm here to see who's there.\\nhttps://getspuds.com/events/abc",
+    );
   });
   it("uses CRLF line endings and folds long lines at 75 bytes", () => {
     const long = partyIcs({ ...party, title: "Ł".repeat(120) });
@@ -69,6 +72,7 @@ describe("calendar links", () => {
     expect(url.searchParams.get("dates")).toBe("20270105T000000Z/20270105T033000Z");
     expect(url.searchParams.get("location")).toBe(party.location);
     expect(url.searchParams.get("details")).toContain("https://getspuds.com/events/abc");
+    expect(url.searchParams.get("details")).toContain("tap I'm here");
   });
   it("builds an Outlook link", () => {
     const url = new URL(outlookCalendarUrl(party));
