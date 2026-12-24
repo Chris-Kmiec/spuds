@@ -3,6 +3,7 @@
 Living document. **Update it when you finish something**, so any future session
 can pick up cold. Last updated: 2026-12-24.
 
+`CLAUDE.md` at the repo root loads the standing rules into every session.
 **Read these too:** `docs/PRODUCT.md` (product principles),
 `docs/SECURITY.md` (what must stay private and from whom), `DESIGN.md`
 (visual rules). Before calling a change done, run the `verify` skill

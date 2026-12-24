@@ -5,7 +5,7 @@ The numbered decisions with dates live in `HANDOFF.md`, "Product
 decisions". This file is the reasoning behind them. Visual rules are in
 `DESIGN.md`; what must stay private is in `docs/SECURITY.md`.
 
-Draft, written 2026-12-24 from decisions Chris has made. Chris owns this
+Written 2026-12-24 from decisions Chris has made, and reviewed by him. Chris owns this
 file: change it when a decision changes.
 
 ## What Spuds is for

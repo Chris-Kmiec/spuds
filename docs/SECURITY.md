@@ -4,7 +4,7 @@ What Spuds protects, from whom, and what it deliberately does not worry
 about. Read this before changing a table, a policy, a function, or
 anything that shows one person's information to another.
 
-Draft, written 2026-12-24 from decisions already made and tested. Chris
+Written 2026-12-24 from decisions already made and tested, and reviewed by Chris. He
 owns the decisions; `tests/db/` enforces them.
 
 ## The risk that matters most
