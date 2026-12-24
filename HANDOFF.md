@@ -513,8 +513,8 @@ Migration 00046 (applied to production) adds `check_in_myself()` and
 `rsvp-panel.tsx`. Tests: `tests/db/self-check-in.test.ts`,
 `e2e-local/live-mode.spec.ts`.
 
-**Arrival prompt** (built 2026-12-23, on the branch, not shipped; migration
-00047 not applied to production). Live mode needs guests to open Spuds when
+**Arrival prompt** (shipped 2026-12-23, main `d4504a8`; migration 00047
+applied to production). Live mode needs guests to open Spuds when
 they arrive, and there are no push notifications. So: a "Your party is on"
 banner on every signed-in screen during the party, an in-app notification
 when check-in opens (`arrival-prompts` job, every ten minutes), and one line
