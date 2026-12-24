@@ -18,7 +18,8 @@ Everything below is ordered by that.
 
 | Information | Who may see it |
 | --- | --- |
-| Street address and exact map position of a party | The host and guests whose RSVP is "going". Nobody else, signed in or not. Others get the venue name, the city, and a pin moved 150 to 400 m. |
+| Street address and exact map position of a party | The host and guests whose RSVP is "going". Nobody else, signed in or not. Others get the venue name, the city, and a public pin 150 to 500 m away. Every party at the same address gets the same pin, so pins can't be averaged back to a home. |
+| Who is at a party right now (check-ins) | The host and going guests, through `party_presence()`. Never someone on the other side of a block. |
 | An invite-only party (that it exists, anything in it) | The host and people who opened its invite link while signed in |
 | Email address, and everything in `profile_private` | That person only |
 | RSVP notes; requested and declined RSVPs | That guest and the host |
@@ -35,8 +36,6 @@ Decided, so don't "fix" it:
 - A party's host, title, time, city, venue name, reviews, and the faces of
   who's going, to anyone with the link, signed out included.
 - Names on the going list, to signed-in members.
-- Who has checked in, to whoever can see the going list. (Open question
-  for the lawyer; see `docs/design/live-mode.md`.)
 - The public parties page: area and venue name, never an address.
 
 ## Who we defend against
@@ -74,6 +73,12 @@ Decided, so don't "fix" it:
 - **Live data**: read freely; never change or delete real people's rows.
   Test against production only inside a transaction that rolls back.
 - **Uploads**: own folder, images only, 5 MB.
+- **Pictures come from Spuds.** Avatar, cover and clan picture URLs must
+  pass `private.is_allowed_image_url()`, so nobody can plant an image that
+  logs who viewed it.
+- **`event_attendees` is readable by column.** A new column there is
+  unreadable through the API until it is granted, on purpose. Select
+  explicit columns, never `*`.
 
 ## Risks we know about and accept for now
 
