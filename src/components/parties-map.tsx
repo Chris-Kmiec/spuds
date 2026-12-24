@@ -200,6 +200,10 @@ export function PartiesMap({
     map.on("load", () => {
       report();
       map.on("moveend", report);
+      // The canvas often grows after load (the sheet and search band are
+      // measured late). A resize doesn't fire moveend, so without this the
+      // list keeps counting only the first, smaller view.
+      map.on("resize", report);
     });
 
     // Tapping empty map clears the selection.
