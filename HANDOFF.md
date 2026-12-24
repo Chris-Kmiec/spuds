@@ -1,7 +1,12 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-21.
+can pick up cold. Last updated: 2026-12-24.
+
+**Read these too:** `docs/PRODUCT.md` (product principles),
+`docs/SECURITY.md` (what must stay private and from whom), `DESIGN.md`
+(visual rules). Before calling a change done, run the `verify` skill
+(`.claude/skills/verify/SKILL.md`).
 
 - **Live:** https://getspuds.com (also www → apex redirect)
 - **Repo:** https://github.com/Chris-Kmiec/spuds (`main`)
