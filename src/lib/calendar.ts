@@ -32,9 +32,13 @@ function stamp(date: Date) {
 }
 
 function describe(party: CalendarParty) {
-  return [party.hostName ? `Hosted by ${party.hostName} on Spuds.` : "A party on Spuds.", party.url].join(
-    "\n",
-  );
+  return [
+    party.hostName ? `Hosted by ${party.hostName} on Spuds.` : "A party on Spuds.",
+    // Calendar reminders are the one alert that reaches a phone at the right
+    // moment, so the entry says what to do on arrival.
+    "When you arrive, open the link and tap I'm here to see who's there.",
+    party.url,
+  ].join("\n");
 }
 
 export function googleCalendarUrl(party: CalendarParty) {

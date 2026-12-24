@@ -46,7 +46,7 @@ export default async function ManagePartyPage({
   ]);
   const e = data as unknown as HostedEvent | null;
   if (!e) notFound();
-  // Check-ins come from party_presence() (migration 00047).
+  // Check-ins come from party_presence() (migration 00048).
   e.attendees = withPresence(e.id, e.attendees, await loadPresence(supabase, [e.id]));
 
   // Guests' notes to the host are private (rsvp_notes, migration 00035):
@@ -75,7 +75,7 @@ export default async function ManagePartyPage({
     .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
 
   // Attendance history helps the host decide: parties each requester was
-  // checked in at (finished parties only, migration 00047).
+  // checked in at (finished parties only, migration 00048).
   const attendedCounts = await loadShowedUpCounts(
     supabase,
     requested.map((r) => r.user_id)

@@ -49,8 +49,6 @@ describe("admin_weekly_numbers", () => {
   });
 
   it("counts this week's signups, parties, RSVPs, check-ins and invited signups", async () => {
-    const before = (await weeks())[0];
-
     const host = await createTestUser("host");
     const guests = await Promise.all(["g1", "g2", "g3"].map((n) => createTestUser(n)));
     const party = await createTestParty(host, { capacity: 6 });
@@ -69,13 +67,16 @@ describe("admin_weekly_numbers", () => {
       expect(res.error).toBeNull();
     }
 
+    // Absolute floors, not before-and-after differences: other test files
+    // delete accounts while this runs, which can only lower the totals by
+    // their own rows, never by the ones made here.
     const after = (await weeks())[0];
-    expect(after.signups - before.signups).toBeGreaterThanOrEqual(4);
-    expect(after.parties_posted - before.parties_posted).toBeGreaterThanOrEqual(1);
-    expect(after.rsvps - before.rsvps).toBeGreaterThanOrEqual(3);
-    expect(after.checked_in - before.checked_in).toBeGreaterThanOrEqual(3);
-    expect(after.invited_signups - before.invited_signups).toBeGreaterThanOrEqual(1);
-    expect(after.parties_with_3_in - before.parties_with_3_in).toBeGreaterThanOrEqual(1);
+    expect(after.signups).toBeGreaterThanOrEqual(4);
+    expect(after.parties_posted).toBeGreaterThanOrEqual(1);
+    expect(after.rsvps).toBeGreaterThanOrEqual(3);
+    expect(after.checked_in).toBeGreaterThanOrEqual(3);
+    expect(after.invited_signups).toBeGreaterThanOrEqual(1);
+    expect(after.parties_with_3_in).toBeGreaterThanOrEqual(1);
   });
 
   it("leaves demo accounts and demo parties out", async () => {

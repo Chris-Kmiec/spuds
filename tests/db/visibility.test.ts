@@ -75,7 +75,7 @@ describe("the guest list (event_attendees)", () => {
     for (const [who, client] of allViewers()) {
       const { data } = await client.from("event_attendees").select("user_id, status, message").eq("event_id", w.party.id);
       const seen = new Map((data ?? []).map((r) => [r.user_id, r.status]));
-      // Someone the host blocked sees nobody (migration 00047).
+      // Someone the host blocked sees nobody (migration 00048).
       if (who === "blocked user") {
         expect([...seen.keys()], who).toEqual([]);
         continue;

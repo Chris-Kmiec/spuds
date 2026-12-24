@@ -1,5 +1,5 @@
 /**
- * Check-ins are private (migration 00047). `checked_in_at` and
+ * Check-ins are private (migration 00048). `checked_in_at` and
  * `checked_in_by` can't be read from event_attendees through the API any
  * more, so a `select("*")` there fails. List ATTENDEE_COLUMNS instead, and
  * get check-ins from party_presence(), which answers only the host and the

@@ -1,5 +1,5 @@
 /**
- * The December security review (migration 00047): stable public pins, no
+ * The December security review (migration 00048): stable public pins, no
  * street in "City, ST", pictures only from Spuds, no listing the picture
  * buckets, blocks that work during and after a party, and private check-ins.
  */

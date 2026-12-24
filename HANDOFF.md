@@ -502,24 +502,32 @@ repo. The demo switch is on `show` and **nobody is an admin yet**: see
   people and real parties only; weeks start Monday, Detroit time. The
   functions check `is_admin()` again in the database.
 
-## Live mode (built 2026-12-22, on the branch, not shipped)
+## Live mode (shipped 2026-12-23, main `dafaf48`)
 
 Using Spuds at the party: one-tap "I'm here" for going guests and a "Who's
 here" list with bios and games in common, in place of "Who's going" while the
 party is on. Spec, decisions and open questions: `docs/design/live-mode.md`.
-Migration 00046 (not applied to production) adds `check_in_myself()` and
+Migration 00046 (applied to production) adds `check_in_myself()` and
 `event_attendees.checked_in_by`. Code: `src/lib/live.ts`,
 `events/[id]/live-section.tsx`, `live-controls.tsx`, and the live states in
 `rsvp-panel.tsx`. Tests: `tests/db/self-check-in.test.ts`,
 `e2e-local/live-mode.spec.ts`.
 
+**Arrival prompt** (built 2026-12-23, on the branch, not shipped; migration
+00047 not applied to production). Live mode needs guests to open Spuds when
+they arrive, and there are no push notifications. So: a "Your party is on"
+banner on every signed-in screen during the party, an in-app notification
+when check-in opens (`arrival-prompts` job, every ten minutes), and one line
+each in the day-before email and the calendar entry. Details in
+`docs/design/live-mode.md`.
+
 ## Security fixes (built 2026-12-23, on the branch, not shipped)
 
-From a read-only security review. One migration, **00047_security_fixes**
-(needs 00046 first), plus app changes. **Order matters: ship the code, then
-apply 00047.** Old code reads `event_attendees(*)`, which fails once 00047 is
+From a read-only security review. One migration, **00048_security_fixes**
+(needs 00046 and 00047 first), plus app changes. **Order matters: ship the code, then
+apply 00048.** Old code reads `event_attendees(*)`, which fails once 00048 is
 in (party pages would break); the new code works on either side (before
-00047, check-ins just show as nobody yet).
+00048, check-ins just show as nobody yet).
 
 - **Map pins can't be averaged.** The public pin is now the same for every
   party a host holds at one address (a 200 m grid square, a secret-salted

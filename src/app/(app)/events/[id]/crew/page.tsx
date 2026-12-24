@@ -39,7 +39,7 @@ export default async function PartyCrewPage({
     .maybeSingle();
   if (!party) notFound();
 
-  // Check-ins come from party_presence() (migration 00047), which answers
+  // Check-ins come from party_presence() (migration 00048), which answers
   // only the host and going guests: the people this page is for.
   const presence = await loadPresence(supabase, [party.id]);
   const crew = partyCrew(

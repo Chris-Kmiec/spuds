@@ -150,6 +150,11 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto(`/events/${party.id}`);
       await expect(page.getByRole("button", { name: "I'm here" })).toBeVisible();
       await check(page, `${scheme} live mode, not checked in`);
+      // The banner that offers the same thing on every other screen.
+      await page.goto("/notifications");
+      await expect(page.getByRole("complementary", { name: "Your party is on" })).toBeVisible();
+      await check(page, `${scheme} live party banner`);
+      await page.goto(`/events/${party.id}`);
       await page.getByRole("button", { name: "I'm here" }).click();
       await expect(page.getByText("You're here", { exact: true })).toBeVisible();
       await check(page, `${scheme} live mode, checked in`);

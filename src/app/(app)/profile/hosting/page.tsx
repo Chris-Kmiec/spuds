@@ -36,7 +36,7 @@ export default async function HostDashboardPage() {
     ]);
 
   const loaded = (eventsData ?? []) as unknown as HostedEvent[];
-  // Check-ins come from party_presence() (migration 00047).
+  // Check-ins come from party_presence() (migration 00048).
   const presence = await loadPresence(
     supabase,
     loaded.map((e) => e.id),

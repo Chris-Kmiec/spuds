@@ -148,7 +148,8 @@ export type Notification = {
     | "join_request"
     | "request_approved"
     | "party_cancelled"
-    | "share_again";
+    | "share_again"
+    | "party_starting";
   event_id: string | null;
   body: string;
   link: string;

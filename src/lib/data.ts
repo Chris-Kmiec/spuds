@@ -75,7 +75,7 @@ export async function getProfileViewData(
       .eq("user_id", profile.id)
       .eq("status", "going"),
     // Parties they were checked in at, once over (check-ins themselves are
-    // private, migration 00047). Errors read as 0.
+    // private, migration 00048). Errors read as 0.
     loadShowedUpCounts(supabase, [profile.id]).then((m) => ({
       count: m.get(profile.id) ?? 0,
     })),

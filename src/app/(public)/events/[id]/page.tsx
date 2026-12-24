@@ -141,7 +141,7 @@ export default async function EventDetailPage({
   const myRsvp = viewer
     ? (event.attendees.find((a) => a.user_id === viewer.id)?.status ?? null)
     : null;
-  // Check-ins are private (migration 00047): only the host and going
+  // Check-ins are private (migration 00048): only the host and going
   // guests get them, from party_presence().
   const presence =
     viewer && (viewer.id === event.host_id || myRsvp === "going")
