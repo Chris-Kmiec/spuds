@@ -188,11 +188,16 @@ export function PartiesMap({
     const report = () => {
       const b = map.getBounds();
       if (!b) return;
+      // getBounds() is the padded box the map was just fitted to, so the
+      // framed pins sit exactly on its edge and rounding can drop them
+      // ("0 parties in this area" with pins on screen). Add a small margin.
+      const dLng = (b.getEast() - b.getWest()) * 0.05;
+      const dLat = (b.getNorth() - b.getSouth()) * 0.05;
       onViewChangeRef.current?.({
-        west: b.getWest(),
-        south: b.getSouth(),
-        east: b.getEast(),
-        north: b.getNorth(),
+        west: b.getWest() - dLng,
+        south: b.getSouth() - dLat,
+        east: b.getEast() + dLng,
+        north: b.getNorth() + dLat,
       });
     };
     // Only once the map is really up: if it never loads (e.g. the token is
