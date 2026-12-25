@@ -50,7 +50,12 @@ function checks() {
 
 function deployment() {
   const d = gh(`repos/${repo}/deployments?sha=${sha}&environment=Production&per_page=1`)?.[0];
-  if (!d) return null;
+  if (!d) {
+    // A docs-only push is skipped by Vercel's Ignored Build Step: there is
+    // no deployment, only a commit status that says so.
+    const vercel = gh(`repos/${repo}/commits/${sha}/status`)?.statuses?.find((x) => x.context === "Vercel");
+    return /Ignored Build Step/i.test(vercel?.description ?? "") ? "skipped" : null;
+  }
   return gh(`repos/${repo}/deployments/${d.id}/statuses?per_page=1`)?.[0]?.state ?? "pending";
 }
 
@@ -72,7 +77,7 @@ for (;;) {
     // complete" has to hold twice in a row, and on main the production
     // check has to have shown up.
     const expected = names.has("Lint, test, build") && (!main || names.has("E2E against production"));
-    const deployDone = !main || ["success", "failure", "error", "inactive"].includes(deploy);
+    const deployDone = !main || ["success", "skipped", "failure", "error", "inactive"].includes(deploy);
     const line = `${list.length - pending.length}/${list.length} checks done${main ? `, deployment ${deploy ?? "not created yet"}` : ""}`;
     if (line !== last) console.log(`[${elapsed()}s] ${line}`);
     last = line;
@@ -81,7 +86,7 @@ for (;;) {
     if (failed.length || (main && ["failure", "error"].includes(deploy)) || (quiet >= 2 && deployDone)) {
       for (const r of list) console.log(`  ${r.conclusion ?? r.status}: ${r.name}`);
       if (main) console.log(`  ${deploy}: Vercel production deployment`);
-      const ok = !failed.length && (!main || deploy === "success");
+      const ok = !failed.length && (!main || deploy === "success" || deploy === "skipped");
       console.log(ok ? `All passed in ${elapsed()}s.` : `Something failed after ${elapsed()}s.`);
       process.exit(ok ? 0 : 1);
     }
