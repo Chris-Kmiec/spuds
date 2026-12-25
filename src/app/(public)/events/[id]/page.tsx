@@ -12,7 +12,7 @@ import { getDemoMode } from "@/lib/demo-mode";
 import { InviteGate } from "./invite-gate";
 import { LiveSection } from "./live-section";
 import { headcount, isLiveNow, liveRoster } from "@/lib/live";
-import { loadPresence, withPresence } from "@/lib/presence";
+import { loadPresence, presenceSignature, withPresence } from "@/lib/presence";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { calendarLocation } from "@/lib/calendar";
 import { siteOrigin } from "@/lib/site";
@@ -507,6 +507,7 @@ export default async function EventDetailPage({
               onTheirWay={roster.onTheirWay}
               isHost={isHost}
               checkedIn={iAmHere}
+              presenceSignature={presenceSignature(event.id, presence)}
             />
           )}
 

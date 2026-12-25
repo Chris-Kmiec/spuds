@@ -38,6 +38,19 @@ export async function loadPresence(
   return data as PresenceRow[];
 }
 
+/**
+ * One string that changes whenever a party's check-ins change: who has
+ * arrived and when. The live page compares it between polls so it only
+ * reloads when there is something new to show.
+ */
+export function presenceSignature(eventId: string, presence: PresenceRow[]): string {
+  return presence
+    .filter((p) => p.event_id === eventId)
+    .map((p) => `${p.user_id}:${p.checked_in_at}`)
+    .sort()
+    .join("|");
+}
+
 /** Puts each guest's check-in back on their attendee row for one party. */
 export function withPresence<T extends { user_id: string }>(
   eventId: string,

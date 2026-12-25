@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ATTENDEE_COLUMNS, loadPresence, loadShowedUpCounts, withPresence, type PresenceRow } from "./presence";
+import {
+  ATTENDEE_COLUMNS,
+  loadPresence,
+  loadShowedUpCounts,
+  presenceSignature,
+  withPresence,
+  type PresenceRow,
+} from "./presence";
 
 const here: PresenceRow = { event_id: "e1", user_id: "u1", checked_in_at: "2026-12-23T20:00:00Z", checked_in_by: "self" };
 const otherParty: PresenceRow = { event_id: "e2", user_id: "u2", checked_in_at: "2026-12-23T20:05:00Z", checked_in_by: "host" };
@@ -53,5 +60,31 @@ describe("loadPresence / loadShowedUpCounts", () => {
   it("never lists the private columns", () => {
     expect(ATTENDEE_COLUMNS).not.toContain("checked_in");
     expect(ATTENDEE_COLUMNS).not.toContain("*");
+  });
+});
+
+describe("presenceSignature", () => {
+  const row = (event_id: string, user_id: string, checked_in_at: string): PresenceRow => ({
+    event_id,
+    user_id,
+    checked_in_at,
+    checked_in_by: "self",
+  });
+
+  it("is the same whatever order the rows arrive in", () => {
+    const a = [row("e1", "u1", "t1"), row("e1", "u2", "t2")];
+    const b = [row("e1", "u2", "t2"), row("e1", "u1", "t1")];
+    expect(presenceSignature("e1", a)).toBe(presenceSignature("e1", b));
+  });
+
+  it("changes when someone arrives, leaves, or checks in again", () => {
+    const before = presenceSignature("e1", [row("e1", "u1", "t1")]);
+    expect(presenceSignature("e1", [row("e1", "u1", "t1"), row("e1", "u2", "t2")])).not.toBe(before);
+    expect(presenceSignature("e1", [])).not.toBe(before);
+    expect(presenceSignature("e1", [row("e1", "u1", "t9")])).not.toBe(before);
+  });
+
+  it("ignores other parties' check-ins", () => {
+    expect(presenceSignature("e1", [row("e2", "u1", "t1")])).toBe("");
   });
 });
