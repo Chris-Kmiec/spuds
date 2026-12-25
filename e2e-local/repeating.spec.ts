@@ -13,19 +13,13 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Runs the hourly "create the next party" job. Tests run side by side and
- * the job looks at every series, so two runs can overlap; when they do, the
- * loser fails with a foreign-key error (the address row is written before
- * the party row turns out to be a duplicate). Production runs it from one
- * scheduled job, so it never overlaps there. Retry here.
+ * Runs the hourly "create the next party" job. Tests run side by side, so
+ * two runs can overlap; since migration 00049 the second one waits for the
+ * first instead of failing, so one call is enough.
  */
 async function runRepeatJob() {
-  for (let attempt = 0; ; attempt++) {
-    const { error } = await adminClient().rpc("create_next_parties");
-    if (!error) return;
-    if (error.code !== "23503" || attempt >= 5) throw new Error(error.message);
-    await new Promise((r) => setTimeout(r, 100 * (attempt + 1)));
-  }
+  const { error } = await adminClient().rpc("create_next_parties");
+  if (error) throw new Error(error.message);
 }
 
 async function seriesParties(hostId: string) {
@@ -59,17 +53,33 @@ test("host makes a party repeat from the dashboard, then stops it", async ({ as 
   await expect(shown(page, /^Every \w+day$/)).toBeVisible();
 
   await page.goto(`/profile/hosting/${party.id}`);
-  await expect(async () => {
-    await page.getByRole("button", { name: "Every month" }).click();
-    await expect.poll(series, { timeout: 1500 }).toEqual([{ frequency: "monthly", active: true }]);
-  }).toPass();
-  // A tap while the previous change is still saving is ignored, so tap
-  // until it takes (tapping "Just once" twice is harmless).
-  await expect(async () => {
-    await page.getByRole("button", { name: "Just once" }).click();
-    await expect(page.getByText("Doesn't repeat")).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await page.getByRole("button", { name: "Every month" }).click();
+  await expect.poll(series).toEqual([{ frequency: "monthly", active: true }]);
+  await page.getByRole("button", { name: "Just once" }).click();
+  await expect(page.getByText("Doesn't repeat")).toBeVisible();
   await expect.poll(series).toEqual([{ frequency: "monthly", active: false }]);
+});
+
+test("a quick second tap on a repeat option wins, instead of being lost", async ({ as }) => {
+  const host = await createTestUser("host");
+  const party = await createTestParty(host);
+  const page = await as(host);
+  await page.goto(`/profile/hosting/${party.id}`);
+  await expect(page.getByText("Doesn't repeat")).toBeVisible();
+
+  // Two taps before the first save can return.
+  await page.getByRole("button", { name: "Every week" }).click();
+  await page.getByRole("button", { name: "Every month" }).click();
+  await expect(page.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
+
+  const admin = adminClient();
+  const series = async () =>
+    (await admin.from("party_series").select("frequency, active").eq("host_id", host.id)).data;
+  await expect.poll(series).toEqual([{ frequency: "monthly", active: true }]);
+  // And it stays that way: nothing comes back and flips it to weekly.
+  await page.waitForTimeout(1500);
+  expect(await series()).toEqual([{ frequency: "monthly", active: true }]);
+  await expect(page.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
 });
 
 for (const joinMode of ["open", "approval"] as const) {
