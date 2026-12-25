@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-24.
+can pick up cold. Last updated: 2026-12-25.
 
 `CLAUDE.md` at the repo root loads the standing rules into every session.
 **Read these too:** `docs/PRODUCT.md` (product principles),
@@ -292,14 +292,20 @@ Things noticed along the way, for the audit pass:
 - ~~When a host cancels, guests aren't told, and the party page becomes a
   bare 404.~~ Fixed in the launch audit: an in-app notice (migration 00038)
   and a "This party isn't available" page.
-- A taken username is silently swapped for a free one at sign-up (by
-  design in migration 00010, but the person is never told).
+- ~~A taken username is silently swapped for a free one at sign-up (by
+  design in migration 00010, but the person is never told).~~ Since
+  2026-12-25 the email sign-up form says "That username is taken. Try
+  another one." before anything is created. The database still hands out a
+  free name for Discord sign-ups and for two people racing for the same
+  name (`tests/db/usernames.test.ts`).
 - ~~The review stars and the selectable chips have no accessible names or
-  pressed state.~~ Fixed in the launch audit. Still open: on the host dashboard, a tap on a repeat option while the
-  previous one is still saving is ignored.
-- `create_next_parties()` fails with a foreign-key error if two runs
-  overlap, and one failure stops the whole run. Production runs it from a
-  single hourly job, so this hasn't bitten; the tests retry around it.
+  pressed state.~~ Fixed in the launch audit. ~~Still open: on the host dashboard, a tap on a repeat option while the
+  previous one is still saving is ignored.~~ Fixed 2026-12-25: the control
+  remembers the latest tap and saves it once the current save finishes
+  (`repeat-control.tsx`).
+- ~~`create_next_parties()` fails with a foreign-key error if two runs
+  overlap, and one failure stops the whole run.~~ Fixed by **migration
+  00049** (2026-12-25, see "Small fixes" below).
 
 ### Repo vs. live database (checked 2026-12-20)
 
@@ -539,13 +545,14 @@ when check-in opens (`arrival-prompts` job, every ten minutes), and one line
 each in the day-before email and the calendar entry. Details in
 `docs/design/live-mode.md`.
 
-## Security fixes (built 2026-12-23, on the branch, not shipped)
+## Security fixes (shipped 2026-12-24; migration 00048 applied to production)
 
 From a read-only security review. One migration, **00048_security_fixes**
-(needs 00046 and 00047 first), plus app changes. **Order matters: ship the code, then
-apply 00048.** Old code reads `event_attendees(*)`, which fails once 00048 is
-in (party pages would break); the new code works on either side (before
-00048, check-ins just show as nobody yet).
+(needs 00046 and 00047 first), plus app changes. The code shipped first and
+00048 followed, because old code read `event_attendees(*)`, which fails once
+00048 is in. Confirmed on 2026-12-25 (read-only): production has
+`private.public_pin`, `party_presence`, `is_allowed_image_url` and
+`event_attendees.checked_in_by`.
 
 - **Map pins can't be averaged.** The public pin is now the same for every
   party a host holds at one address (a 200 m grid square, a secret-salted
@@ -584,6 +591,30 @@ in (party pages would break); the new code works on either side (before
   someone is at a party.
 - Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
   now expects the badge to wait until the party is over.
+
+## Small fixes (shipped 2026-12-25, main `405891b`; migration 00049 not yet applied)
+
+Three things from the "noticed along the way" lists, none needing a
+decision. **Migration 00049 can go before or after the code**: it only
+changes how the hourly job behaves. Apply it to production following
+"Applying a migration" below, then run the drift check.
+
+- **Repeat control keeps up with quick taps.** On the host dashboard, a tap
+  on a repeat option while the previous one was still saving used to be
+  dropped. The control now saves the latest choice once the current save
+  returns, and on an error goes back to what the server last agreed to.
+- **The "create the next party" job can't be knocked over** (migration
+  00049). It takes an advisory lock, so a second run waits instead of
+  failing with a foreign-key error, and each series runs in its own block,
+  so one broken series (an unknown timezone, say) is logged as a warning
+  and the rest still get their next party. `tests/db/next-parties.test.ts`
+  fails on the 00048 definition and passes on 00049; the browser test's
+  retry loop is gone.
+- **Sign-up says when a username is taken** instead of quietly giving out
+  `name_1`. The form checks `profiles` first (public, read by anyone) and
+  keeps what was typed. The trigger from 00010 still de-duplicates for
+  Discord sign-ups and races. This reverses a small deliberate behaviour;
+  easy to undo in `src/app/(auth)/actions.ts` if Chris prefers the old way.
 
 ## Open items / next steps
 
