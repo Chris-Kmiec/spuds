@@ -580,11 +580,12 @@ From a read-only security review. One migration, **00048_security_fixes**
 - Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
   now expects the badge to wait until the party is over.
 
-## Small fixes (built 2026-12-25 on `fix/next-up`, not shipped)
+## Small fixes (shipped 2026-12-25, main `405891b`; migration 00049 not yet applied)
 
 Three things from the "noticed along the way" lists, none needing a
 decision. **Migration 00049 can go before or after the code**: it only
-changes how the hourly job behaves.
+changes how the hourly job behaves. Apply it to production following
+"Applying a migration" below, then run the drift check.
 
 - **Repeat control keeps up with quick taps.** On the host dashboard, a tap
   on a repeat option while the previous one was still saving used to be
