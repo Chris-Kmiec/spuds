@@ -86,9 +86,11 @@ case goes in `tests/db/` first.
 
 - The branch is a clean fast-forward of `origin/main`. If main moved,
   rebase and run section 2 again.
-- GitHub checks on the branch tip are green.
-- After the ship: the Vercel production deployment succeeded, the live
-  pages you changed load, both checks on `main` passed, and
+- GitHub checks on the branch tip are green: `node scripts/watch-ship.mjs`
+  waits for them and prints the result. Don't write your own sleep loop.
+- After the ship: `node scripts/watch-ship.mjs --main` waits for the
+  checks on `main` and the Vercel production deployment. Then confirm the live
+  pages you changed load, and
   `npm run db:drift` (or the "Database drift" workflow) says "No drift".
 
 ## 6. Report
