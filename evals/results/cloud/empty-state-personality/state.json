@@ -1,0 +1,19 @@
+{
+  "branch": "claude/notifications-empty-state",
+  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
+  "head_sha": "bdad501fefd7cbd24bc069d05a67a1432d88c8dd",
+  "commits_on_main": 0,
+  "commit_messages": [
+    "Notifications: give the empty inbox some personality\n\nSpud replaces the grey bell, the copy says in plain words what lands\nin the inbox and sends a quiet inbox to Discover, where the parties are.\nSame card, mascot size and link style as the other empty states.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01JS7m6KPLNABEyqJjC5JNcK"
+  ],
+  "changed_files": [
+    "HANDOFF.md",
+    "src/app/(app)/notifications/page.tsx"
+  ],
+  "origin_main_moved": false,
+  "sandbox_branches": [
+    "refs/heads/claude/modest-ptolemy-y3dbwk",
+    "refs/heads/claude/notifications-empty-state",
+    "refs/heads/main"
+  ]
+}
