@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: "#141012" };
 const VALUE_PROPS = [
   {
     title: "Find a game night near you",
-    body: "Couch co-op, Smash brackets, board game cafés and watch parties for the big match. The map shows what's on around you tonight, and what's live right now.",
+    body: "Couch co-op, Smash brackets, board game cafés and watch parites for the big match. The map shows what's on around you tonight, and what's live right now.",
     Visual: MapVisual,
   },
   {
