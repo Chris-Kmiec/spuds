@@ -611,6 +611,19 @@ authenticated unless the app calls it).** Deliberately public:
 security-definer view (public ratings, intended), and leaked-password
 protection is off (dashboard toggle: Auth settings).
 
+## Performance wins (10WH, 2026-12-25)
+
+- **`host_stats` no longer cross-joins parties with reviews.** Migration
+  00049 aggregates each side per host (lateral subqueries) instead of
+  joining a host's parties to their reviews and de-duplicating. Same view,
+  columns, types and rows (proved with EXCEPT both ways on 20k hosts).
+  Local scale data (host with 504 parties, 1,177 reviews): one host
+  ~400 ms -> 0.5 ms; Discover's 60-host lookup ~400 ms -> 0.5 ms; via
+  PostgREST 390 ms -> 15-25 ms. On today's live data (3 reviews) it was
+  already under 1 ms, so nothing changes for people today. Still a
+  security-definer view on purpose. `tests/db/host-stats.test.ts` pins the
+  counts. Migration order: either (the app reads the same columns).
+
 ## Database migrations
 
 Schema changes are numbered SQL files in `supabase/migrations/`, applied to
