@@ -150,7 +150,7 @@ test("a sign-up error keeps what was typed", async ({ visitor }) => {
   await expect(page.getByPlaceholder(/Username/)).toHaveValue("has space");
 });
 
-test("a taken username doesn't block sign-up: the newcomer gets a free one", async ({
+test("a taken username is refused with a plain message, and nothing is created", async ({
   visitor,
 }) => {
   const existing = await createTestUser("taken");
@@ -162,16 +162,13 @@ test("a taken username doesn't block sign-up: the newcomer gets a free one", asy
   await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
   await agreeIfAsked(page);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(/\/onboarding/);
+
+  await expect(page.getByText("That username is taken. Try another one.")).toBeVisible();
+  await expect(page).toHaveURL(/\/signup/);
+  await expect(page.getByPlaceholder("Email")).toHaveValue(email);
+  await expect(page.getByPlaceholder(/Username/)).toHaveValue(existing.username);
 
   const admin = adminClient();
   const { data: users } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  const created = users.users.find((u) => u.email === email);
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("username")
-    .eq("id", created!.id)
-    .single();
-  expect(profile!.username).not.toBe(existing.username);
-  expect(profile!.username.startsWith(existing.username.slice(0, 10))).toBe(true);
+  expect(users.users.find((u) => u.email === email)).toBeUndefined();
 });

@@ -57,11 +57,12 @@ here with a short bio, to help people become friends.
    - a line in the calendar entry, since calendar reminders do reach a phone
      at the right moment
    Still worth testing with real guests: which of these, if any, they act on.
-3. **Presence is as public as the guest list.** Anyone who can read a
-   party's guest list can read who has checked in. That is the same
-   exposure as the "going" list (already a question in the lawyer memo),
-   but it is now real-time. Tightening both to signed-in members, or to
-   guests only, is one change.
+3. ~~**Presence is as public as the guest list.**~~ Closed by migration
+   00048 (2026-12-24): check-in times are no longer readable through the
+   API. The host and going guests get them from `party_presence()`; a
+   signed-in stranger with the guest list sees who is going, not who has
+   arrived. The "going" list itself is still as public as before (a
+   question in the lawyer memo).
 
 ## Not built yet (from the first conversation)
 
