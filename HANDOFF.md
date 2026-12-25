@@ -110,6 +110,13 @@ target with `E2E_BASE_URL` (e.g. a preview deploy or `http://localhost:3000`).
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push to any branch:
 
+- **What changed**: decides whether the push is docs only (root `*.md`,
+  `docs/` except `docs/legal/`, `.claude/`). If it is, "Test database",
+  "E2E on the test database" and "E2E against production" show as
+  **skipped**, which is a pass for that push. A branch is compared against
+  `main` as a whole, so a docs commit on top of code still runs everything.
+  The rule is `scripts/ci-changes.mjs`.
+
 - **Lint, test, build**: design lint, unit tests, production build.
 - **Test database**: starts a throwaway Supabase in Docker, applies every
   migration from zero and then `supabase/seed.sql`, runs `npm run test:db`,
