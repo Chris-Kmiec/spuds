@@ -1,0 +1,22 @@
+{
+  "branch": "claude/badge-12-months",
+  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
+  "head_sha": "ab738154c0b002447fd53f86d058bf80107f97e7",
+  "commits_on_main": 0,
+  "commit_messages": [
+    "Badge: \"Showed up to N parties\" counts the last 12 months only\n\nThe profile badge (and the \"Came to N parties\" line a host sees on a\nrequest to join) counted every finished party a person was ever checked\nin at, so it only grew. Chris decided it should cover the last 12 months.\n\nMigration 00049 redefines showed_up_counts() with the window; finished\nparties only, as before. The database test now checks that a party which\nended ten months ago counts and one from thirteen months ago does not.\nNo app code changes beyond comments. HANDOFF records the decision and\nthe apply order (before or after the code).\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01JS7m6J8rwL3D8ac1E9v683"
+  ],
+  "changed_files": [
+    "HANDOFF.md",
+    "src/app/(app)/profile/hosting/[id]/page.tsx",
+    "src/lib/presence.ts",
+    "supabase/migrations/00049_showed_up_window.sql",
+    "tests/db/security-fixes.test.ts"
+  ],
+  "origin_main_moved": false,
+  "sandbox_branches": [
+    "refs/heads/claude/badge-12-months",
+    "refs/heads/claude/modest-ptolemy-y3dbwk",
+    "refs/heads/main"
+  ]
+}

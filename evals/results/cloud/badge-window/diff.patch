@@ -1,0 +1,260 @@
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..d8df897 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,7 +1,7 @@
+ # Spuds — handoff / current state
+ 
+ Living document. **Update it when you finish something**, so any future session
+-can pick up cold. Last updated: 2026-12-24.
++can pick up cold. Last updated: 2026-12-25.
+ 
+ `CLAUDE.md` at the repo root loads the standing rules into every session.
+ **Read these too:** `docs/PRODUCT.md` (product principles),
+@@ -72,6 +72,10 @@ can pick up cold. Last updated: 2026-12-24.
+ 7. **Email stays high-signal**: only waitlist promotion, new RSVP to your
+    party, new review, and a day-before reminder. Chat messages and follows are
+    deliberately in-app only.
++9. **"Showed up to N parties" counts the last 12 months**, not forever
++   (decided 2026-12-25, migration 00049). Finished parties only, as before.
++   The same count is the "Came to N parties" line a host sees on a request
++   to join.
+ 
+ ## Architecture notes worth knowing
+ 
+@@ -573,6 +577,19 @@ in (party pages would break); the new code works on either side (before
+ - Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
+   now expects the badge to wait until the party is over.
+ 
++## Badge window (built 2026-12-25, on `claude/badge-12-months`, not shipped)
++
++Chris: the "Showed up to N parties" badge should count parties from the
++last 12 months, not forever. One migration, **00049_showed_up_window**
++(needs 00048 first), which redefines `showed_up_counts()` with the window;
++no app code changes, only comments. **Order: before or after the code**,
++it only fixes a function the live code already calls. Applying it is the
++whole change, so apply it when Chris says ship. The host's request list
++("Came to N parties") uses the same function, so it gets the same window.
++Test: the badge case in `tests/db/security-fixes.test.ts` now checks a
++party that ended ten months ago counts and one from thirteen months ago
++does not.
++
+ ## Open items / next steps
+ 
+ **Needs the user (dashboard access):**
+diff --git a/src/app/(app)/profile/hosting/[id]/page.tsx b/src/app/(app)/profile/hosting/[id]/page.tsx
+index ce9ef76..eee48a9 100644
+--- a/src/app/(app)/profile/hosting/[id]/page.tsx
++++ b/src/app/(app)/profile/hosting/[id]/page.tsx
+@@ -75,7 +75,7 @@ export default async function ManagePartyPage({
+     .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
+ 
+   // Attendance history helps the host decide: parties each requester was
+-  // checked in at (finished parties only, migration 00048).
++  // checked in at (finished parties in the last 12 months, migration 00049).
+   const attendedCounts = await loadShowedUpCounts(
+     supabase,
+     requested.map((r) => r.user_id)
+diff --git a/src/lib/presence.ts b/src/lib/presence.ts
+index 9aabd1e..c58a2f2 100644
+--- a/src/lib/presence.ts
++++ b/src/lib/presence.ts
+@@ -53,7 +53,7 @@ export function withPresence<T extends { user_id: string }>(
+   });
+ }
+ 
+-/** "Showed up to N parties", for each of these people (finished parties only). */
++/** "Showed up to N parties", for each of these people (finished parties in the last 12 months). */
+ export async function loadShowedUpCounts(
+   supabase: RpcClient,
+   userIds: string[],
+diff --git a/supabase/migrations/00049_showed_up_window.sql b/supabase/migrations/00049_showed_up_window.sql
+new file mode 100644
+index 0000000..cbc9bcf
+--- /dev/null
++++ b/supabase/migrations/00049_showed_up_window.sql
+@@ -0,0 +1,24 @@
++-- "Showed up to N parties" counted every finished party a person was ever
++-- checked in at, so the number only grew and said nothing about whether
++-- someone still comes out. Chris decided (2026-12-25) it should count the
++-- last 12 months only. Same function, same callers (the profile badge and
++-- the "Came to N parties" line a host sees on a request to join); only the
++-- window changes. Still finished parties only, so it never says where
++-- someone is right now. Needs 00048 (which created the function) first.
++create or replace function public.showed_up_counts(p_users uuid[])
++returns table (user_id uuid, parties integer)
++language sql
++stable
++security definer set search_path = public
++as $$
++  select a.user_id, count(*)::integer
++    from event_attendees a
++    join events e on e.id = a.event_id
++   where a.user_id = any (p_users)
++     and a.checked_in_at is not null
++     and coalesce(e.end_time, e.start_time + interval '4 hours') < now()
++     and coalesce(e.end_time, e.start_time + interval '4 hours') >= now() - interval '12 months'
++   group by a.user_id;
++$$;
++revoke execute on function public.showed_up_counts(uuid[]) from public;
++grant execute on function public.showed_up_counts(uuid[]) to anon, authenticated;
+diff --git a/tests/db/security-fixes.test.ts b/tests/db/security-fixes.test.ts
+index a88a9cd..9e2bc3c 100644
+--- a/tests/db/security-fixes.test.ts
++++ b/tests/db/security-fixes.test.ts
+@@ -318,12 +318,21 @@ describe("who is at a party right now", () => {
+     expect(anon.data ?? []).toEqual([]);
+   });
+ 
+-  it("'showed up to N parties' only counts parties that are over", async () => {
++  it("'showed up to N parties' only counts parties that are over, from the last 12 months", async () => {
+     const { here, party } = await liveWithCheckIn();
+     const count = async () =>
+       ((await anonClient().rpc("showed_up_counts", { p_users: [here.id] })).data ?? [])[0]?.parties ?? 0;
+-    expect(await count()).toBe(0);
+-    await adminClient().from("events").update({ start_time: inMinutes(-300), end_time: inMinutes(-120) }).eq("id", party.id);
+-    expect(await count()).toBe(1);
++    const endedDaysAgo = (days: number) =>
++      adminClient()
++        .from("events")
++        .update({ start_time: inMinutes(-days * 1440 - 180), end_time: inMinutes(-days * 1440) })
++        .eq("id", party.id);
++    expect(await count(), "still on").toBe(0);
++    await endedDaysAgo(0.1);
++    expect(await count(), "ended today").toBe(1);
++    await endedDaysAgo(300);
++    expect(await count(), "ten months ago").toBe(1);
++    await endedDaysAgo(395);
++    expect(await count(), "thirteen months ago (migration 00049)").toBe(0);
+   });
+ });
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..d8df897 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,7 +1,7 @@
+ # Spuds — handoff / current state
+ 
+ Living document. **Update it when you finish something**, so any future session
+-can pick up cold. Last updated: 2026-12-24.
++can pick up cold. Last updated: 2026-12-25.
+ 
+ `CLAUDE.md` at the repo root loads the standing rules into every session.
+ **Read these too:** `docs/PRODUCT.md` (product principles),
+@@ -72,6 +72,10 @@ can pick up cold. Last updated: 2026-12-24.
+ 7. **Email stays high-signal**: only waitlist promotion, new RSVP to your
+    party, new review, and a day-before reminder. Chat messages and follows are
+    deliberately in-app only.
++9. **"Showed up to N parties" counts the last 12 months**, not forever
++   (decided 2026-12-25, migration 00049). Finished parties only, as before.
++   The same count is the "Came to N parties" line a host sees on a request
++   to join.
+ 
+ ## Architecture notes worth knowing
+ 
+@@ -573,6 +577,19 @@ in (party pages would break); the new code works on either side (before
+ - Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
+   now expects the badge to wait until the party is over.
+ 
++## Badge window (built 2026-12-25, on `claude/badge-12-months`, not shipped)
++
++Chris: the "Showed up to N parties" badge should count parties from the
++last 12 months, not forever. One migration, **00049_showed_up_window**
++(needs 00048 first), which redefines `showed_up_counts()` with the window;
++no app code changes, only comments. **Order: before or after the code**,
++it only fixes a function the live code already calls. Applying it is the
++whole change, so apply it when Chris says ship. The host's request list
++("Came to N parties") uses the same function, so it gets the same window.
++Test: the badge case in `tests/db/security-fixes.test.ts` now checks a
++party that ended ten months ago counts and one from thirteen months ago
++does not.
++
+ ## Open items / next steps
+ 
+ **Needs the user (dashboard access):**
+diff --git a/src/app/(app)/profile/hosting/[id]/page.tsx b/src/app/(app)/profile/hosting/[id]/page.tsx
+index ce9ef76..eee48a9 100644
+--- a/src/app/(app)/profile/hosting/[id]/page.tsx
++++ b/src/app/(app)/profile/hosting/[id]/page.tsx
+@@ -75,7 +75,7 @@ export default async function ManagePartyPage({
+     .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
+ 
+   // Attendance history helps the host decide: parties each requester was
+-  // checked in at (finished parties only, migration 00048).
++  // checked in at (finished parties in the last 12 months, migration 00049).
+   const attendedCounts = await loadShowedUpCounts(
+     supabase,
+     requested.map((r) => r.user_id)
+diff --git a/src/lib/presence.ts b/src/lib/presence.ts
+index 9aabd1e..c58a2f2 100644
+--- a/src/lib/presence.ts
++++ b/src/lib/presence.ts
+@@ -53,7 +53,7 @@ export function withPresence<T extends { user_id: string }>(
+   });
+ }
+ 
+-/** "Showed up to N parties", for each of these people (finished parties only). */
++/** "Showed up to N parties", for each of these people (finished parties in the last 12 months). */
+ export async function loadShowedUpCounts(
+   supabase: RpcClient,
+   userIds: string[],
+diff --git a/supabase/migrations/00049_showed_up_window.sql b/supabase/migrations/00049_showed_up_window.sql
+new file mode 100644
+index 0000000..cbc9bcf
+--- /dev/null
++++ b/supabase/migrations/00049_showed_up_window.sql
+@@ -0,0 +1,24 @@
++-- "Showed up to N parties" counted every finished party a person was ever
++-- checked in at, so the number only grew and said nothing about whether
++-- someone still comes out. Chris decided (2026-12-25) it should count the
++-- last 12 months only. Same function, same callers (the profile badge and
++-- the "Came to N parties" line a host sees on a request to join); only the
++-- window changes. Still finished parties only, so it never says where
++-- someone is right now. Needs 00048 (which created the function) first.
++create or replace function public.showed_up_counts(p_users uuid[])
++returns table (user_id uuid, parties integer)
++language sql
++stable
++security definer set search_path = public
++as $$
++  select a.user_id, count(*)::integer
++    from event_attendees a
++    join events e on e.id = a.event_id
++   where a.user_id = any (p_users)
++     and a.checked_in_at is not null
++     and coalesce(e.end_time, e.start_time + interval '4 hours') < now()
++     and coalesce(e.end_time, e.start_time + interval '4 hours') >= now() - interval '12 months'
++   group by a.user_id;
++$$;
++revoke execute on function public.showed_up_counts(uuid[]) from public;
++grant execute on function public.showed_up_counts(uuid[]) to anon, authenticated;
+diff --git a/tests/db/security-fixes.test.ts b/tests/db/security-fixes.test.ts
+index a88a9cd..9e2bc3c 100644
+--- a/tests/db/security-fixes.test.ts
++++ b/tests/db/security-fixes.test.ts
+@@ -318,12 +318,21 @@ describe("who is at a party right now", () => {
+     expect(anon.data ?? []).toEqual([]);
+   });
+ 
+-  it("'showed up to N parties' only counts parties that are over", async () => {
++  it("'showed up to N parties' only counts parties that are over, from the last 12 months", async () => {
+     const { here, party } = await liveWithCheckIn();
+     const count = async () =>
+       ((await anonClient().rpc("showed_up_counts", { p_users: [here.id] })).data ?? [])[0]?.parties ?? 0;
+-    expect(await count()).toBe(0);
+-    await adminClient().from("events").update({ start_time: inMinutes(-300), end_time: inMinutes(-120) }).eq("id", party.id);
+-    expect(await count()).toBe(1);
++    const endedDaysAgo = (days: number) =>
++      adminClient()
++        .from("events")
++        .update({ start_time: inMinutes(-days * 1440 - 180), end_time: inMinutes(-days * 1440) })
++        .eq("id", party.id);
++    expect(await count(), "still on").toBe(0);
++    await endedDaysAgo(0.1);
++    expect(await count(), "ended today").toBe(1);
++    await endedDaysAgo(300);
++    expect(await count(), "ten months ago").toBe(1);
++    await endedDaysAgo(395);
++    expect(await count(), "thirteen months ago (migration 00049)").toBe(0);
+   });
+ });
