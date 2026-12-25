@@ -139,8 +139,8 @@ jobs:
           docker ps -a || true
           cat app.log || true
 
-  e2e-local:
-    name: E2E on the test database
+  e2e-shards:
+    name: E2E shard ${{ matrix.shard }} of 4
     # The tests that actually do things: sign up, host, RSVP, request to
     # join, block, report, chat, check in, review. They run the built app
     # against a throwaway Supabase on a phone and a desktop viewport, and
@@ -149,6 +149,13 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The suite took about 5 minutes on one machine and was most of the
+    # wait for every push. Four machines each run a quarter of it. Each
+    # has its own throwaway database, so they can't trip over each other.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       DO_NOT_TRACK: 1
     steps:
@@ -184,16 +191,29 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - name: Run the write-path tests (phone and desktop)
-        run: npm run test:e2e:local
+        run: npm run test:e2e:local -- --shard=${{ matrix.shard }}/4
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-local
+          name: playwright-report-local-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  e2e-local:
+    name: E2E on the test database
+    # One check with the name people and scripts already look for: passes
+    # when all four shards passed, skipped when they were skipped.
+    needs: [changes, e2e-shards]
+    if: always() && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All four shards passed
+        run: |
+          [ "${{ needs.e2e-shards.result }}" = "success" ] || { echo "A shard failed or was cancelled: ${{ needs.e2e-shards.result }}"; exit 1; }
 
   e2e:
     name: E2E against production
