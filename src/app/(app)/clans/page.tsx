@@ -95,7 +95,7 @@ function CommunityCard({
   isMember?: boolean;
 }) {
   return (
-    <Link href={`/clans/${c.slug}`} className="block">
+    <Link href={`/clans/${c.slug}`} prefetch={false} className="block">
       <Card className="flex gap-3 overflow-hidden p-3 transition-transform hover:-translate-y-0.5">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-cream-200">
           {c.image_url && (

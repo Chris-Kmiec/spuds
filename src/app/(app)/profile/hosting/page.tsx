@@ -208,6 +208,7 @@ function Section({
             <li key={e.id}>
               <Link
                 href={`/profile/hosting/${e.id}`}
+                prefetch={false}
                 className="flex items-center gap-4 p-4 transition-colors hover:bg-soil-800/[0.03]"
               >
                 <div className="min-w-0 flex-1">

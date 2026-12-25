@@ -134,7 +134,7 @@ export default async function MessagesPage() {
                   .join(", ") || "Direct message";
 
           return (
-            <Link key={c.id} href={`/messages/${c.id}`} className="block">
+            <Link key={c.id} href={`/messages/${c.id}`} prefetch={false} className="block">
               <Card className="flex items-center gap-3 p-4 transition-transform hover:-translate-y-0.5">
                 {c.type === "dm" && otherPeople[0] ? (
                   <Avatar
