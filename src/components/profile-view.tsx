@@ -2,17 +2,19 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { badgesFor } from "@/lib/constants";
+import { profileLine } from "@/lib/profile-line";
 import type { GamingProfile, Profile, Review } from "@/lib/types";
 import { Check, MapPin, Star } from "lucide-react";
 
 export type ProfileViewData = {
   profile: Profile;
   gamingProfile: GamingProfile | null;
+  /** Parties they hosted that have happened. */
   eventsHosted: number;
+  /** Parties they were going to that have happened. */
   eventsAttended: number;
   /** Parties a host checked this person in at. */
   showedUp: number;
-  followers: number;
   avgRating: number;
   reviews: (Review & { reviewer: Profile })[];
 };
@@ -43,6 +45,22 @@ export function ProfileView({
         />
         <h1 className="mt-3 font-display text-2xl font-extrabold">{name}</h1>
         <p className="text-sm text-soil-800/70">@{profile.username}</p>
+        <p className="mt-1 flex items-center justify-center gap-1 text-xs text-soil-800/70">
+          {profileLine({
+            hosted: data.eventsHosted,
+            attended: data.eventsAttended,
+          })}
+          {data.reviews.length > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+              <span>
+                <span className="sr-only">Rated </span>
+                {data.avgRating.toFixed(1)}
+              </span>
+            </>
+          )}
+        </p>
         {profile.location && (
           <p className="mt-1 flex items-center justify-center gap-1 text-sm text-soil-800/70">
             <MapPin className="size-4" /> {profile.location}
@@ -53,21 +71,6 @@ export function ProfileView({
             {profile.bio}
           </p>
         )}
-
-        <div className="mt-4 flex justify-center gap-6 text-center">
-          <Stat label="Attended" value={data.eventsAttended} />
-          <Stat label="Hosted" value={data.eventsHosted} />
-          <Stat label="Followers" value={data.followers} />
-          {data.reviews.length > 0 && (
-            <div>
-              <p className="flex items-center gap-1 font-display text-xl font-extrabold">
-                <Star className="size-4 fill-amber-400 text-amber-400" />
-                {data.avgRating.toFixed(1)}
-              </p>
-              <p className="text-xs font-semibold text-soil-800/70">Rating</p>
-            </div>
-          )}
-        </div>
 
         {(badges.length > 0 || data.showedUp > 0) && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -148,15 +151,6 @@ export function ProfileView({
           ))}
         </Card>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <p className="font-display text-xl font-extrabold">{value}</p>
-      <p className="text-xs font-semibold text-soil-800/70">{label}</p>
     </div>
   );
 }

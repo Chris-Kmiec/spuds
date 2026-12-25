@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-24.
+can pick up cold. Last updated: 2026-12-25.
 
 `CLAUDE.md` at the repo root loads the standing rules into every session.
 **Read these too:** `docs/PRODUCT.md` (product principles),
@@ -39,7 +39,7 @@ can pick up cold. Last updated: 2026-12-24.
 | After-party connect | `/events/:id/crew` ("Who did you play with?"): the host + checked-in guests (or all confirmed guests if nobody was checked in), each with Follow / Message, plus "Follow everyone" and a review nudge. Linked from the party page once it starts. An hourly `pg_cron` job (`after-party-nudges`, migration 00019) sends an in-app notification at 10:00 party-local time the day after, once per person per party, only if the crew has 2+ people. Crew rule lives in both `src/lib/crew.ts` and the SQL — keep in sync |
 | Repeating parties | Hosts pick Just once / Every week / Every 2 weeks / Every month when creating a party, or later on the host dashboard. Monthly means the same weekday of the month ("2nd Thursday"; a 5th week counts as the 4th). Hourly job `create-next-parties` (:40, migration 00020) copies the latest party in an active series once it ends (details, private address, clan), shifted in the party's own timezone, and sends a `party_repeat` in-app notification to its confirmed guests. One upcoming party per series. Cards get a "Weekly" badge; the party page says "Every Thursday". `lib/repeat.ts` |
 | Photos | Uploads for party covers, avatars, clan banners (Supabase Storage) |
-| Social | Clans (renamed from Communities 2026-12-17; routes `/clans`, old `/communities` links redirect; database tables keep the `communities` names), profiles, follows, reviews w/ tags, badges. A party hosted for a clan shows the clan on its card ("· clan party") and a link card on the party page |
+| Social | Clans (renamed from Communities 2026-12-17; routes `/clans`, old `/communities` links redirect; database tables keep the `communities` names), profiles, follows, reviews w/ tags, badges. Under a profile's name one caption gives their record, "Hosted 4 parties · Been to 12" (plus the star rating when they have reviews), counting only parties that have ended (end time, or start + 4 h); someone with neither reads "New to Spuds". The follower count is no longer shown. `lib/profile-line.ts` (unit tested); the badges use the same past-only counts, so First Host now unlocks once the first party has happened. A party hosted for a clan shows the clan on its card ("· clan party") and a link card on the party page |
 | Messaging | Realtime party chat + DMs |
 | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
 | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |

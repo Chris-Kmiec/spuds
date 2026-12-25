@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { loadShowedUpCounts } from "@/lib/presence";
+import { countFinished } from "@/lib/profile-line";
 import type { MyProfile, PartyLocation, Profile } from "@/lib/types";
 import { cache } from "react";
 
@@ -55,12 +56,15 @@ export async function getProfileViewData(
 
   if (!profile) return null;
 
+  // Parties that have happened only: a plan isn't a party you've been to,
+  // and a party published for next month isn't one you've hosted yet.
+  // Each person has a handful of these, so the rows are counted here with
+  // the same end rule as the map and the database (end, or start + 4 h).
   const [
     { data: gamingProfile },
-    { count: eventsAttended },
+    { data: goingRows },
     { count: showedUp },
-    { count: eventsHosted },
-    { count: followers },
+    { data: hostedRows },
     { data: reviews },
     { data: stats },
   ] = await Promise.all([
@@ -71,9 +75,10 @@ export async function getProfileViewData(
       .maybeSingle(),
     supabase
       .from("event_attendees")
-      .select("id", { count: "exact", head: true })
+      .select("event:events!inner(start_time, end_time)")
       .eq("user_id", profile.id)
-      .eq("status", "going"),
+      .eq("status", "going")
+      .in("event.status", ["published", "completed"]),
     // Parties they were checked in at, once over (check-ins themselves are
     // private, migration 00048). Errors read as 0.
     loadShowedUpCounts(supabase, [profile.id]).then((m) => ({
@@ -81,13 +86,9 @@ export async function getProfileViewData(
     })),
     supabase
       .from("events")
-      .select("*", { count: "exact", head: true })
+      .select("start_time, end_time")
       .eq("host_id", profile.id)
       .in("status", ["published", "completed"]),
-    supabase
-      .from("follows")
-      .select("*", { count: "exact", head: true })
-      .eq("following_id", profile.id),
     supabase
       .from("reviews")
       .select("*, reviewer:profiles!reviews_reviewer_id_fkey(*)")
@@ -101,13 +102,22 @@ export async function getProfileViewData(
       .maybeSingle(),
   ]);
 
+  type Timed = { start_time: string; end_time: string | null };
+  const now = Date.now();
+  const eventsAttended = countFinished(
+    ((goingRows ?? []) as unknown as { event: Timed | null }[])
+      .map((r) => r.event)
+      .filter((e): e is Timed => !!e),
+    now
+  );
+  const eventsHosted = countFinished((hostedRows ?? []) as Timed[], now);
+
   return {
     profile: profile as Profile,
     gamingProfile: gamingProfile as ProfileViewData["gamingProfile"],
-    eventsAttended: eventsAttended ?? 0,
+    eventsAttended,
     showedUp: showedUp ?? 0,
-    eventsHosted: eventsHosted ?? 0,
-    followers: followers ?? 0,
+    eventsHosted,
     avgRating: Number(stats?.avg_rating ?? 0),
     reviews: (reviews ?? []) as ProfileViewData["reviews"],
   };
