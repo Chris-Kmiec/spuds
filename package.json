@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:db": "vitest run --config vitest.db.config.mts",
-    "db:start": "supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta && node scripts/test-db-env.mjs",
+    "db:start": "node scripts/db-up.mjs",
     "db:env": "node scripts/test-db-env.mjs --app",
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop",
