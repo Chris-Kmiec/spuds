@@ -16,6 +16,7 @@
 //   node scripts/ci-changes.mjs --self-test
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 export function isDoc(file) {
   if (file.startsWith("docs/legal/")) return false;
@@ -80,7 +81,11 @@ function selfTest() {
   console.log(`ci-changes self-test passed: ${cases.length} cases`);
 }
 
-if (process.argv.includes("--self-test")) {
+// Only when run directly; scripts/vercel-ignore.mjs imports the rule.
+const direct = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (!direct) {
+  // imported: nothing to do
+} else if (process.argv.includes("--self-test")) {
   selfTest();
 } else {
   let code = true;
