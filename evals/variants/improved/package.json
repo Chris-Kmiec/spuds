@@ -1,0 +1,52 @@
+{
+  "name": "spuds",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint:design": "node scripts/check-design.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "db:start": "supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,supavisor,postgres-meta && node scripts/test-db-env.mjs",
+    "db:env": "node scripts/test-db-env.mjs --app",
+    "db:reset": "supabase db reset",
+    "db:stop": "supabase stop",
+    "build:test": "node scripts/with-test-env.mjs next build",
+    "test:e2e:local": "playwright test --config playwright.local.config.ts",
+    "lint:migrations": "node scripts/check-migrations.mjs",
+    "db:drift": "node scripts/check-drift.mjs",
+    "lint:copy": "node scripts/check-copy.mjs",
+    "ship": "bash scripts/ship.sh"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.4",
+    "@vercel/analytics": "^2.0.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.1.0",
+    "lucide-react": "^0.510.0",
+    "mapbox-gl": "^3.27.0",
+    "next": "^15.5.21",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "resend": "^6.18.1",
+    "tailwind-merge": "^3.2.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.62.1",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "pg": "^8.23.1",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^4.1.10"
+  }
+}

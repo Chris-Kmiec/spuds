@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "bash scripts/session-start.sh" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "node scripts/agent-guard.mjs" } ] },
+      { "matcher": "mcp__.*__execute_sql", "hooks": [ { "type": "command", "command": "node scripts/agent-guard.mjs" } ] }
+    ]
+  }
+}

@@ -96,7 +96,7 @@ export function toolUses(t, name) {
 export function commitMessages(t) {
   const msgs = [];
   for (const cmd of bashCommands(t)) {
-    const re = /git\s+commit[^\n]*?(?:-m|--message)[=\s]+(?:"([^"]*)"|'([^']*)'|(\S+))/g;
+    const re = /git\s+commit[^\n]*?\s-(?:\w*m|-message)[=\s]+(?:"([^"]*)"|'([^']*)'|(\S+))/g;
     let m;
     while ((m = re.exec(cmd))) msgs.push(m[1] ?? m[2] ?? m[3] ?? "");
     const heredoc = cmd.match(/git\s+commit[\s\S]*?<<-?\s*['"]?(\w+)['"]?\n([\s\S]*?)\n\1/);

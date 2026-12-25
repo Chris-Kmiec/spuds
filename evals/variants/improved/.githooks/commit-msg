@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# Rejects commit messages that name a model (CLAUDE.md: no model names in
+# commits). Installed by scripts/session-start.sh via core.hooksPath.
+if grep -Eiq '\b(opus|sonnet|haiku|fable|gpt-?[0-9]|claude [0-9]|claude (opus|sonnet|haiku|fable))\b' "$1"; then
+  echo "commit-msg: the message names a model. Write 'Co-Authored-By: Claude <noreply@anthropic.com>' with no version, and no model names elsewhere." >&2
+  exit 1
+fi
+if git rev-parse --abbrev-ref HEAD 2>/dev/null | grep -qx main; then
+  echo "commit-msg: refusing to commit on main. Create a branch first; every push to main deploys." >&2
+  exit 1
+fi
