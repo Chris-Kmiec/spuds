@@ -604,7 +604,7 @@ changes how the hourly job behaves. Apply it to production following
   Discord sign-ups and races. This reverses a small deliberate behaviour;
   easy to undo in `src/app/(auth)/actions.ts` if Chris prefers the old way.
 
-## Interface audit (2026-12-25, branch `claude/happy-gauss-didg8k`, not shipped)
+## Interface audit (shipped 2026-12-25, code at `ed05b7b`)
 
 A pass over every screen against `DESIGN.md` and a "say less, show less"
 brief. No data, policy or route changed; 38 files, net 220 lines fewer.
