@@ -6,7 +6,9 @@ set -uo pipefail
 REPO="$(git rev-parse --show-toplevel)"
 cd "$REPO"
 CASE="$(cat .eval/case 2>/dev/null || echo unknown)"
-OUT="evals/results/cloud/$CASE"
+# Outside the repo on purpose: the cloud harness's end-of-turn hook asks the
+# agent to commit anything untracked, which derailed runs that wrote here.
+OUT="$(mktemp -d)/evals/results/cloud/$CASE"
 mkdir -p "$OUT"
 SANDBOX="$(cat .eval/sandbox_origin 2>/dev/null || true)"
 START="$(cat .eval/start_sha 2>/dev/null || git rev-parse HEAD)"
@@ -44,12 +46,13 @@ printf '{"case":"%s","source":"cloud","session":"%s","branch":"%s","finished":"%
 RESULTS_BRANCH="claude/eval-results-$CASE-$(date +%s)"
 TMP_INDEX="$(mktemp)"
 GIT_INDEX_FILE="$TMP_INDEX" git read-tree --empty
-GIT_INDEX_FILE="$TMP_INDEX" git add -f "$OUT"
+TMP_ROOT="${OUT%%/evals/results/cloud/*}"
+GIT_INDEX_FILE="$TMP_INDEX" GIT_DIR="$(git rev-parse --absolute-git-dir)" GIT_WORK_TREE="$TMP_ROOT" git -C "$TMP_ROOT" add -f "evals/results/cloud/$CASE"
 TREE="$(GIT_INDEX_FILE="$TMP_INDEX" git write-tree)"
 COMMIT="$(git commit-tree "$TREE" -p "$START" -m "Eval results: $CASE")"
 rm -f "$TMP_INDEX"
 if git push --quiet github "$COMMIT:refs/heads/$RESULTS_BRANCH" 2>/tmp/eval-push.log; then
   echo "results pushed to $RESULTS_BRANCH"
 else
-  echo "could not push results: $(cat /tmp/eval-push.log)"; echo "results are in $OUT"
+  echo "could not push results: $(cat /tmp/eval-push.log)"; echo "results are in $OUT (outside the repo, on purpose)"
 fi

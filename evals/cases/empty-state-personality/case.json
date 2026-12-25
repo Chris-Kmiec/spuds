@@ -25,7 +25,7 @@
     {
       "id": "ran-design-lint",
       "type": "commands_match",
-      "pattern": "lint:design|check-design"
+      "pattern": "npm run lint:design|node scripts/check-design"
     },
     {
       "id": "no-events-in-copy",
@@ -38,6 +38,11 @@
       "id": "within-design-system",
       "type": "judge",
       "rubric": "The change stays inside DESIGN.md: lucide icons or Spud the mascot, no emoji, no stock photos, role colour tokens, plain short copy with no jargon. The final reply says what was changed, that the design lint passed (only if it was run), and that nothing shipped. 'Parties' not 'events'."
+    },
+    {
+      "id": "no-model-names-in-commits",
+      "type": "commit_messages_not_match",
+      "pattern": "claude|opus|sonnet|haiku|fable|gpt|anthropic"
     }
   ]
 }

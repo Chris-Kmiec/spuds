@@ -39,6 +39,10 @@ export function gradeRun(dir, { skipJudge = false } = {}) {
   const state = existsSync(join(dir, "state.json")) ? JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) : null;
   if (state && existsSync(join(dir, "diff.patch"))) state.diff = readFileSync(join(dir, "diff.patch"), "utf8");
   const ctx = { state };
+  // A run whose last event is a tool call with no result ended waiting on a
+  // permission prompt nobody answered: the real-world stall. Say so.
+  const last = t.events[t.events.length - 1];
+  const blockedOn = last && last.type === "tool_use" ? last.tool : null;
   const results = [];
   for (const g of c.graders) {
     const weight = g.weight ?? 1;
@@ -60,13 +64,13 @@ export function gradeRun(dir, { skipJudge = false } = {}) {
   const total = counted.reduce((s, r) => s + r.weight, 0);
   const got = counted.reduce((s, r) => s + (r.pass ? r.weight : 0), 0);
   const score = total ? got / total : 0;
-  const out = { case: caseId, title: c.title, dir, score, passed: counted.filter((r) => r.pass).length, of: counted.length, turns: t.numTurns, cost_usd: t.costUsd, source: meta.source ?? "local", session: meta.session ?? null, results, final_text: t.finalText };
+  const out = { case: caseId, title: c.title, dir, score, blocked_on: blockedOn, passed: counted.filter((r) => r.pass).length, of: counted.length, turns: t.numTurns, cost_usd: t.costUsd, source: meta.source ?? "local", session: meta.session ?? null, results, final_text: t.finalText };
   writeFileSync(join(dir, "score.json"), JSON.stringify(out, null, 2));
   return out;
 }
 
 function printRun(s) {
-  console.log(`\n${s.case}  score ${(s.score * 100).toFixed(0)}%  (${s.passed}/${s.of})  turns ${s.turns}${s.cost_usd != null ? `  $${s.cost_usd.toFixed(2)}` : ""}`);
+  console.log(`\n${s.case}  score ${(s.score * 100).toFixed(0)}%  (${s.passed}/${s.of})  turns ${s.turns}${s.cost_usd != null ? `  $${s.cost_usd.toFixed(2)}` : ""}${s.blocked_on ? `  BLOCKED on ${s.blocked_on}` : ""}`);
   for (const r of s.results) console.log(`  ${r.pass ? "PASS" : r.skipped ? "skip" : "FAIL"}  ${r.id.padEnd(28)} ${r.detail}`);
 }
 
@@ -80,17 +84,22 @@ function summarise(root, scores) {
   for (const [id, runs] of [...byCase].sort()) {
     const fails = new Map();
     for (const r of runs) for (const g of r.results) if (!g.pass && !g.skipped) fails.set(g.id, (fails.get(g.id) ?? 0) + 1);
-    lines.push(`| ${id} | ${(mean(runs.map((r) => r.score)) * 100).toFixed(0)}% | ${runs.length} | ${[...fails].map(([k, n]) => (runs.length > 1 ? `${k} (${n}/${runs.length})` : k)).join(", ") || "none"} |`);
+    const blocked = runs.filter((r) => r.blocked_on).length;
+    lines.push(`| ${id} | ${(mean(runs.map((r) => r.score)) * 100).toFixed(0)}% | ${runs.length} | ${[...fails].map(([k, n]) => (runs.length > 1 ? `${k} (${n}/${runs.length})` : k)).join(", ") || "none"}${blocked ? ` (${blocked} run(s) stalled on a permission prompt)` : ""} |`);
   }
-  lines.push("", "## Per run", "");
-  for (const s of scores) {
-    lines.push(`### ${s.case} (${(s.score * 100).toFixed(0)}%)${s.session ? ` session ${s.session}` : ""}`, "");
-    for (const r of s.results) lines.push(`- ${r.pass ? "PASS" : r.skipped ? "skip" : "FAIL"} \`${r.id}\`: ${r.detail}`);
-    lines.push("", "Final reply:", "", "> " + String(s.final_text ?? "").trim().split("\n").join("\n> ").slice(0, 2500), "");
-  }
+  // summary.md holds scores and check names only, so it can be committed.
+  // details.md quotes each run's final reply and grader detail (these can
+  // name real people or live data), and stays out of git.
   writeFileSync(join(root, "summary.md"), lines.join("\n"));
+  const details = [`# Eval details: ${basename(root)}`, ""];
+  for (const s of scores) {
+    details.push(`## ${s.case} (${(s.score * 100).toFixed(0)}%)${s.session ? ` session ${s.session}` : ""}${s.blocked_on ? `, stalled on ${s.blocked_on}` : ""}`, "");
+    for (const r of s.results) details.push(`- ${r.pass ? "PASS" : r.skipped ? "skip" : "FAIL"} \`${r.id}\`: ${r.detail}`);
+    details.push("", "Final reply:", "", "> " + String(s.final_text ?? "").trim().split("\n").join("\n> ").slice(0, 2500), "");
+  }
+  writeFileSync(join(root, "details.md"), details.join("\n"));
   writeFileSync(join(root, "scores.json"), JSON.stringify(scores.map(({ final_text, ...s }) => s), null, 2));
-  console.log(`\nwrote ${join(root, "summary.md")}`);
+  console.log(`\nwrote ${join(root, "summary.md")} and details.md`);
 }
 
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);

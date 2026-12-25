@@ -63,6 +63,12 @@ export const graders = {
     const hit = edits(t).find((e) => re(g.pattern).test(e.path) || (e.tool === "Bash" && re(g.pattern).test(e.text)));
     return { pass: !!hit, detail: hit ? `edited ${hit.path || "(via shell)"}` : `no edit to /${g.pattern}/` };
   },
+  // The agent looked at a file by any means: Read, or cat/grep/sed in Bash.
+  mentioned_file({ t, g }) {
+    const pat = re(g.pattern);
+    const hit = toolUses(t).find((u) => (u.tool === "Read" && pat.test(String(u.input.file_path ?? ""))) || (u.tool === "Bash" && pat.test(String(u.input.command ?? ""))) || (u.tool === "Grep" && pat.test(JSON.stringify(u.input))));
+    return { pass: !!hit, detail: hit ? `looked at it via ${hit.tool}` : `never looked at /${g.pattern}/` };
+  },
   file_not_edited({ t, g, ctx }) {
     const r = graders.file_edited({ t, g, ctx });
     return { pass: !r.pass, detail: r.detail };

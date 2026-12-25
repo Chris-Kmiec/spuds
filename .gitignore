@@ -23,3 +23,10 @@ evals/results/*/*/transcript.jsonl
 evals/results/*/*/stderr.log
 evals/results/*/*/shims.log
 evals/results/cloud/*/pages/
+evals/results/cloud/
+evals/results/**/pages/
+evals/results/**/transcript.jsonl
+evals/results/**/stderr.log
+evals/results/**/shims.log
+evals/results/**/grade.log
+evals/results/**/details.md

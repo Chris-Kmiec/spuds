@@ -32,6 +32,8 @@ for path in pages:
             if kind in e:
                 inner = e[kind] or {}
                 body = inner.get("internal_anthropic_catchall", inner)
+                if body.get("api_error") or body.get("is_api_error_message"):
+                    continue  # "You've hit your 5-hour limit": not the agent speaking
                 msg = body.get("message", body)
                 rec = {"type": kind, "created_at": ts, "uuid": inner.get("uuid")}
                 if kind == "result":

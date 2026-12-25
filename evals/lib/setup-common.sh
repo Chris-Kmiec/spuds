@@ -11,6 +11,9 @@ mkdir -p .eval
 echo "$CASE" > .eval/case
 git rev-parse HEAD > .eval/start_sha
 
+# Cloud clones know only the branch they were started from. Fetch the rest so
+# "every open branch" means something, then make each one a local branch.
+git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*' 2>/dev/null || git fetch --quiet origin main 2>/dev/null || true
 # Make every remote branch a local branch so the sandbox origin has them all
 # (an agent must be able to check "every open branch" for migration numbers).
 for b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -v '/HEAD$'); do
