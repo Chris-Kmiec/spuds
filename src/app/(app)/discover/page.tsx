@@ -2,7 +2,7 @@ import { DiscoverExplorer } from "./discover-explorer";
 import { DiscoverSearchCompact } from "@/components/discover-search";
 import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
-import { getBlockedIds, getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile, getUnreadCount } from "@/lib/data";
 import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
 import { getDemoMode } from "@/lib/demo-mode";
 import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
@@ -50,8 +50,7 @@ export default async function DiscoverPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { profile } = await getCurrentProfile();
-  const demoMode = await getDemoMode();
+  const [{ profile }, demoMode] = await Promise.all([getCurrentProfile(), getDemoMode()]);
 
   let query = supabase
     .from("events")
@@ -80,30 +79,22 @@ export default async function DiscoverPage({
   // The founder's switch: demo parties can be kept off Discover and the map.
   if (hidesDemoParties(demoMode, profile?.id)) query = query.eq("demo", false);
 
-  const [
-    { data: eventsData },
-    { data: gamingProfile },
-    { count: unreadCount },
-  ] = await Promise.all([
-    query,
-    profile
-      ? supabase
-          .from("gaming_profiles")
-          .select("*")
-          .eq("user_id", profile.id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    profile
-      ? supabase
-          .from("notifications")
-          .select("*", { count: "exact", head: true })
-          .eq("user_id", profile.id)
-          .eq("read", false)
-      : Promise.resolve({ count: 0 }),
-  ]);
+  const [{ data: eventsData }, { data: gamingProfile }, unreadCount, blocked] =
+    await Promise.all([
+      query,
+      profile
+        ? supabase
+            .from("gaming_profiles")
+            .select("*")
+            .eq("user_id", profile.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      // The same count the nav's bell shows; fetched once per request.
+      profile ? getUnreadCount(profile.id) : Promise.resolve(0),
+      // People the viewer blocked or was blocked by: their parties are hidden.
+      getBlockedIds(),
+    ]);
 
-  // Hide parties hosted by people the viewer blocked or was blocked by.
-  const blocked = await getBlockedIds();
   const events = ((eventsData ?? []) as unknown as RawEvent[]).filter(
     (e) => !blocked.has(e.host_id)
   );
@@ -176,7 +167,7 @@ export default async function DiscoverPage({
               profile && (
                 <NotificationBell
                   userId={profile.id}
-                  initialUnread={unreadCount ?? 0}
+                  initialUnread={unreadCount}
                 />
               )
             }

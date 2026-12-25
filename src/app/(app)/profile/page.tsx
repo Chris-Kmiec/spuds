@@ -16,19 +16,22 @@ export default async function MyProfilePage() {
   const { profile } = await getCurrentProfile();
   if (!profile) redirect("/login");
 
-  const data = await getProfileViewData(profile.username);
-  if (!data) redirect("/login");
-
-  // Upcoming events I'm going to
+  // The profile card's numbers, the admin check and the upcoming parties
+  // don't depend on each other: one round of queries.
   const supabase = await createClient();
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  const { data: upcomingData } = await supabase
-    .from("event_attendees")
-    .select(
-      "event:events(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active))"
-    )
-    .eq("user_id", profile.id)
-    .eq("status", "going");
+  const [data, { data: isAdmin }, { data: upcomingData }] = await Promise.all([
+    getProfileViewData(profile.username),
+    supabase.rpc("is_admin"),
+    // Upcoming parties I'm going to
+    supabase
+      .from("event_attendees")
+      .select(
+        "event:events(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active))"
+      )
+      .eq("user_id", profile.id)
+      .eq("status", "going"),
+  ]);
+  if (!data) redirect("/login");
 
   const upcoming = ((upcomingData ?? []) as unknown as {
     event: EventRow & {

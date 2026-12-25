@@ -1,5 +1,5 @@
 import { calendarLocation, icsFilename, partyIcs } from "@/lib/calendar";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUserId } from "@/lib/supabase/server";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -11,10 +11,12 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return new NextResponse("Not found", { status: 404 });
+  // Who is asking, from the cookie's verified token. What they get to see
+  // is still the database's call: the address row is only readable by the
+  // host and going guests.
+  const userId = await getUserId();
+  if (!userId) return new NextResponse("Not found", { status: 404 });
+  const user = { id: userId };
 
   const { data: party } = await supabase
     .from("events")

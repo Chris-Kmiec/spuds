@@ -34,8 +34,7 @@ type Row = EventRow & {
  */
 export default async function PublicPartiesPage() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
-  const demoMode = await getDemoMode();
+  const [{ userId }, demoMode] = await Promise.all([getCurrentProfile(), getDemoMode()]);
   const now = Date.now();
 
   // One degree of latitude is about 69 miles; longitude shrinks with latitude.

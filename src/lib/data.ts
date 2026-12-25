@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUserId } from "@/lib/supabase/server";
 import { loadShowedUpCounts } from "@/lib/presence";
 import type { MyProfile, PartyLocation, Profile } from "@/lib/types";
 import { cache } from "react";
@@ -13,24 +13,21 @@ export const getCurrentProfile = cache(async function getCurrentProfile(): Promi
   userId: string | null;
   profile: MyProfile | null;
 }> {
+  const userId = await getUserId();
+  if (!userId) return { userId: null, profile: null };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { userId: null, profile: null };
-
   const [{ data: profile }, { data: mine }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase.from("profiles").select("*").eq("id", userId).single(),
     supabase
       .from("profile_private")
       .select("latitude, longitude")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .maybeSingle(),
   ]);
 
   return {
-    userId: user.id,
+    userId,
     profile: profile
       ? {
           ...profile,
@@ -139,11 +136,25 @@ export const getPartyLocation = cache(async function getPartyLocation(
 export const getBlockedIds = cache(async function getBlockedIds(): Promise<
   Set<string>
 > {
+  const userId = await getUserId();
+  if (!userId) return new Set();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return new Set();
   const { data } = await supabase.rpc("blocked_user_ids");
   return new Set(((data ?? []) as unknown as string[]).map(String));
+});
+
+/**
+ * How many notifications the signed-in member hasn't read. The nav's bell
+ * and Discover's search band both show it; one query serves both.
+ */
+export const getUnreadCount = cache(async function getUnreadCount(
+  userId: string
+): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("notifications")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("read", false);
+  return count ?? 0;
 });

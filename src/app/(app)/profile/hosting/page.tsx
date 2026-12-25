@@ -1,9 +1,9 @@
 import { Mascot } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/data";
+
 import { ATTENDEE_COLUMNS, loadPresence, withPresence } from "@/lib/presence";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUserId } from "@/lib/supabase/server";
 import { statusLabel, type HostedEvent } from "./status";
 import { formatPercent, hostAnalytics } from "@/lib/host-analytics";
 import { attendanceStats, isCheckInOpen } from "@/lib/attendance";
@@ -16,7 +16,7 @@ export const metadata = { title: "Host dashboard" };
 
 export default async function HostDashboardPage() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  const userId = await getUserId();
 
   const [{ data: eventsData }, { data: stats }, { data: viewRows }] =
     await Promise.all([

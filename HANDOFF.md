@@ -604,6 +604,27 @@ changes how the hourly job behaves. Apply it to production following
   Discord sign-ups and races. This reverses a small deliberate behaviour;
   easy to undo in `src/app/(auth)/actions.ts` if Chris prefers the old way.
 
+## Performance wins (10WH, 2026-12-25)
+
+- **Auth round trips** (branch `claude/10wh-auth-roundtrips`): the middleware
+  and every server read path now learn who is asking from the session
+  cookie's access token, checked locally with `getClaims()` against the
+  project's public ES256 key (fetched once, kept ten minutes), instead of a
+  `GET /auth/v1/user` round trip per request (a third of all Supabase calls
+  from Vercel). `createClient()`, the unread count, the block list and the
+  demo setting are read once per request, and the app layout, Discover,
+  profile, messages and party pages start their independent queries
+  together. Local measurement behind a 40 ms-per-hop proxy, small account:
+  serial depth 5-8 → 2-4 waves, Supabase calls −2 per page, TTFB /discover
+  286 → 128 ms, /notifications 250 → 123 ms, /profile 293 → 135 ms;
+  middleware-only paths (robots.txt signed in) 62 → 14 ms with 0 calls.
+  Trade-off, accepted: a session signed out elsewhere keeps working on this
+  device until its access token expires (one hour; the REST API never
+  checked that anyway). Mutating server actions still call `getUser()`.
+  Gotcha: a project signing with HS256 (no `kid` in the token) makes
+  `getClaims()` fall back to a network `getUser()`, which is today's
+  behaviour, not a failure.
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**

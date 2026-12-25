@@ -3,7 +3,7 @@ import { Logo, Mascot } from "@/components/brand";
 import { ChatVisual, MapVisual, SafetyVisual, WeeklyVisual } from "@/components/landing-visuals";
 import { LegalLinks } from "@/components/legal-page";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/server";
+import { getUserId } from "@/lib/supabase/server";
 import { KeyRound, MessageCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -42,12 +42,7 @@ const VALUE_PROPS = [
 ];
 
 export default async function LandingPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (user) redirect("/discover");
+  if (await getUserId()) redirect("/discover");
 
   return (
     <main className="theme-dark min-h-dvh overflow-x-hidden bg-cream-50 text-soil-800">

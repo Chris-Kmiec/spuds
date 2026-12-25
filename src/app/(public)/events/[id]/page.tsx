@@ -114,7 +114,16 @@ export default async function EventDetailPage({
   const { join, from, invite } = await searchParams;
   const inviteCode = inviteCodeParam(invite);
   const supabase = await createClient();
-  const { profile: viewer } = await getCurrentProfile();
+  // The viewer, the party and who shared the link don't depend on each
+  // other: load them together. (The block list and the demo setting are
+  // read once per request too, so asking early costs nothing later.)
+  const [{ profile: viewer }, event, inviter, demoMode] = await Promise.all([
+    getCurrentProfile(),
+    loadPartyWithInvite(id, inviteCode),
+    loadInviter(inviterUsername(from)),
+    getDemoMode(),
+    getBlockedIds(),
+  ]);
 
   // Signed in from a shared link but never finished setup: do that first,
   // then come straight back.
@@ -129,7 +138,6 @@ export default async function EventDetailPage({
     );
   }
 
-  const event = await loadPartyWithInvite(id, inviteCode);
   // Signed out with an invite link: they need an account before the
   // database will show them anything. Say so, without confirming the party.
   if (!event && inviteCode && !viewer) {
@@ -164,7 +172,7 @@ export default async function EventDetailPage({
       : null;
   const isHost = viewer?.id === event.host_id;
   // A demo party says so whenever the founder has demos labelled or hidden.
-  const isExample = event.demo && labelsDemoParties(await getDemoMode());
+  const isExample = event.demo && labelsDemoParties(demoMode);
 
   // Live mode: while the party is on, the host and going guests see who has
   // arrived instead of "Who's going" (docs/design/live-mode.md).
@@ -206,7 +214,6 @@ export default async function EventDetailPage({
   const blockedHost = !isHost && (await getBlockedIds()).has(event.host_id);
   // Who shared the link. Shown to anyone it might still persuade: not the
   // sharer themselves, and not people already going.
-  const inviter = await loadInviter(inviterUsername(from));
   const showInviter =
     inviter &&
     inviter.id !== viewer?.id &&

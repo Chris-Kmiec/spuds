@@ -2,6 +2,7 @@ import { AppNav } from "@/components/app-nav";
 import { LivePartyBanner } from "@/components/live-party-banner";
 import { getLiveParty } from "@/lib/live-party";
 import { getCurrentProfile } from "@/lib/data";
+import { getUserId } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
 export default async function AppLayout({
@@ -9,12 +10,16 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { userId, profile } = await getCurrentProfile();
-
+  // Who is asking comes from the session cookie, no round trip; the profile
+  // and the live-party check then run side by side.
+  const userId = await getUserId();
   if (!userId) redirect("/login");
-  if (profile && !profile.onboarded) redirect("/onboarding");
 
-  const liveParty = await getLiveParty(userId);
+  const [{ profile }, liveParty] = await Promise.all([
+    getCurrentProfile(),
+    getLiveParty(userId),
+  ]);
+  if (profile && !profile.onboarded) redirect("/onboarding");
 
   return (
     <div className="min-h-dvh bg-cream-50">

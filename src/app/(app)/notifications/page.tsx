@@ -1,8 +1,7 @@
 import { MarkAllRead } from "./mark-read";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/data";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUserId } from "@/lib/supabase/server";
 import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
@@ -28,7 +27,7 @@ const typeIcon = {
 } as const;
 
 export default async function NotificationsPage() {
-  const { userId } = await getCurrentProfile();
+  const userId = await getUserId();
   if (!userId) redirect("/login");
 
   const supabase = await createClient();

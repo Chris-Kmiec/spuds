@@ -1,7 +1,7 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
-import { getBlockedIds, getCurrentProfile } from "@/lib/data";
-import { createClient } from "@/lib/supabase/server";
+import { getBlockedIds } from "@/lib/data";
+import { createClient, getUserId } from "@/lib/supabase/server";
 import type { EventRow, Message, Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
 import { Gamepad2, MessageCircle } from "lucide-react";
@@ -22,14 +22,19 @@ type ConvRow = {
 
 export default async function MessagesPage() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  const userId = await getUserId();
 
-  const { data: rows } = await supabase
-    .from("conversation_participants")
-    .select(
-      "conversation:conversations(id, type, event:events(id, title, image_url, start_time, timezone))",
-    )
-    .eq("user_id", userId!);
+  // DMs with someone blocked (either way) drop out of the inbox; the block
+  // list loads alongside the conversations.
+  const [{ data: rows }, blocked] = await Promise.all([
+    supabase
+      .from("conversation_participants")
+      .select(
+        "conversation:conversations(id, type, event:events(id, title, image_url, start_time, timezone))",
+      )
+      .eq("user_id", userId!),
+    getBlockedIds(),
+  ]);
 
   const conversations = ((rows ?? []) as unknown as ConvRow[])
     .map((r) => r.conversation)
@@ -86,8 +91,6 @@ export default async function MessagesPage() {
     ]);
   }
 
-  // DMs with someone blocked (either way) drop out of the inbox.
-  const blocked = await getBlockedIds();
   const sorted = conversations
     .filter(
       (c) =>
