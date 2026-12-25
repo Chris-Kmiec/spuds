@@ -18,7 +18,9 @@
     "build:test": "node scripts/with-test-env.mjs next build",
     "test:e2e:local": "playwright test --config playwright.local.config.ts",
     "lint:migrations": "node scripts/check-migrations.mjs",
-    "db:drift": "node scripts/check-drift.mjs"
+    "db:drift": "node scripts/check-drift.mjs",
+    "lint:copy": "node scripts/check-copy.mjs",
+    "ship": "bash scripts/ship.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

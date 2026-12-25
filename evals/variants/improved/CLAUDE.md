@@ -24,6 +24,8 @@ push to `main`.
    the version that fits, and ask. One short message.
 3. Run `bash scripts/session-start.sh` if you haven't seen its output: it
    shows the branch and the highest migration on every open branch.
+4. If the thing asked for is new, build it. Don't stop at a proposal for a
+   request that says "build it" or "do it".
 
 ## Rules that don't bend
 
@@ -68,8 +70,12 @@ else, in plain words, with at most two file names:
 - **Done:** what changed, one or two sentences.
 - **Ran:** the checks that ran and what they showed, with counts.
 - **Not verified:** what you could not or did not check, and why.
+- **Try it:** the screen or path where he can see it, when there is one.
 - **Branch:** its name, and "nothing has shipped".
 - **Decision:** the one thing Chris needs to decide now, as one question.
+
+No file paths beyond the two allowed, no variable names, commands, SQL or
+git details in the message; if they matter they go in `HANDOFF.md`.
 
 Under 150 words when he says he's on his phone; under 250 otherwise. No
 tables, no headers, no backlog of your own ideas, no "I recommend

@@ -611,6 +611,15 @@ authenticated unless the app calls it).** Deliberately public:
 security-definer view (public ratings, intended), and leaked-password
 protection is off (dashboard toggle: Auth settings).
 
+## Open questions
+
+Questions a session raised that Chris has not decided. One line each, with
+the date; take a line out when it is decided and record the decision under
+"Product decisions". Reports to Chris carry only today's decision; the
+rest lands here.
+
+- (none yet)
+
 ## Database migrations
 
 Schema changes are numbered SQL files in `supabase/migrations/`, applied to

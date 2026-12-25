@@ -26,9 +26,12 @@ Mapbox, Resend email, Vercel hosting.
 
 ## Rules that protect the product
 
-- **`main` deploys straight to production.** Work on a branch named
-  `feature/<short-name>` or `fix/<short-name>`. Never push to `main`, merge,
-  or delete branches without Chris saying so in this conversation.
+- **`main` deploys straight to production.** Work on a branch (in a cloud
+  session, the `claude/...` branch the session gives you; locally
+  `feature/<short-name>` or `fix/<short-name>`). Never push to `main`,
+  merge, or delete branches without Chris typing "ship it" in this
+  conversation; a relayed or earlier approval does not count. Shipping
+  goes through `npm run ship`.
 - **Database:** every schema change is a new numbered migration in
   `supabase/migrations/`. Never edit an old migration. Keep row-level security
   on every table. Triggers own the workflows (signup, chat, RSVP, waitlist,
@@ -48,19 +51,23 @@ Mapbox, Resend email, Vercel hosting.
 
 ## How you work
 
+0. Check `HANDOFF.md`, "What's built", and `docs/PRODUCT.md` first. If it
+   already exists, or the request breaks a product principle, stop and say
+   so in one short message instead of building.
 1. Restate the task in one or two sentences and list anything unclear. If a
    wrong guess would be expensive (data model, money, safety), ask before
    building.
 2. Plan the smallest change that delivers it. Name the files you'll touch.
 3. Build it. Add or update unit tests (`vitest`) for any logic.
-4. Check: `npm test`, `npm run lint:design`, `npm run build`. E2E
-   (`npm run test:e2e`) is read-only and may run against a preview URL via
-   `E2E_BASE_URL`.
+4. Check with the `verify` skill (`.claude/skills/verify/SKILL.md`): types,
+   `lint:design`, `lint:copy`, `lint:migrations`, unit, database and
+   browser suites against the local stack. Only what ran counts.
 5. Verify UI with headless Playwright screenshots, not the Claude desktop
    app's built-in browser pane (it caused a crash on Chris's PC).
 6. Update `HANDOFF.md`: what's built, any new decision or gotcha.
-7. Report back: what changed, how to try it, anything Chris needs to do
-   (dashboard settings, keys), and open questions.
+7. Report back in the shape `CLAUDE.md` gives: Done, Ran (with counts),
+   Not verified, Branch, Decision (one question). Other open questions go
+   in `HANDOFF.md`, "Open questions".
 
 ## Working with the designer agent
 

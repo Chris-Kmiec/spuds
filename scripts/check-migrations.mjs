@@ -6,6 +6,9 @@
 //  2. Migrations already on main are never edited, renamed or deleted:
 //     production has run them, so a change would only exist in the repo.
 //     Fix forward with a new migration instead.
+//  3. A new migration sorts after the highest number on EVERY open branch
+//     (origin/*), not only main. Two sessions picking the same next number
+//     is how the clashes happened; the one that merged second had to renumber.
 import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 
@@ -58,6 +61,30 @@ if (!base) {
   const added = files.filter((f) => !onMain.includes(f));
   for (const f of added) {
     if (lastOnMain && f < lastOnMain) problems.push(`${f} is new but sorts before ${lastOnMain}, which is already on main. Give it a higher number.`);
+  }
+}
+
+// 3. Every open branch. Fetch first so the picture is current; if that fails
+// (no network), use what the clone already knows.
+try { execFileSync("git", ["fetch", "--quiet", "origin"], { stdio: "ignore", timeout: 20000 }); } catch { /* offline: use what we have */ }
+let branches = [];
+try { branches = git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").split("\n").filter((b) => b && !b.endsWith("/HEAD")); } catch { /* no remotes */ }
+const head = git("rev-parse", "HEAD");
+const mine = new Set(files);
+// Only migrations new on this branch can clash; what is already on main is
+// the record of what production ran.
+let mainFiles = new Set();
+if (base) try { mainFiles = new Set(git("ls-tree", "--name-only", base, `${DIR}/`).split("\n").filter(Boolean).map((p) => p.split("/").pop())); } catch { /* keep empty */ }
+const newHere = files.filter((f) => !mainFiles.has(f));
+for (const ref of branches) {
+  let theirs;
+  try { theirs = git("ls-tree", "--name-only", ref, `${DIR}/`).split("\n").filter(Boolean).map((p) => p.split("/").pop()); } catch { continue; }
+  if (git("rev-parse", ref) === head) continue;
+  const onlyTheirs = theirs.filter((f) => !mine.has(f));
+  for (const f of newHere.filter((x) => !theirs.includes(x))) {
+    const n = f.slice(0, 5);
+    const clash = onlyTheirs.find((t) => t.slice(0, 5) === n);
+    if (clash) problems.push(`${f} uses number ${n}, which ${ref} already uses for ${clash}. Pick a number above every open branch (see the list from scripts/session-start.sh).`);
   }
 }
 

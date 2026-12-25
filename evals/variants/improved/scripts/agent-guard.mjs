@@ -46,7 +46,12 @@ function sql(q) {
   const s = q.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "").trim().toLowerCase();
   const readOnly = /^(select|with|explain|show|table)\b/.test(s) && !/\b(insert|update|delete|truncate|drop|alter|create|grant|revoke|call|do)\b/.test(s.replace(/^with[\s\S]*?\)\s*(?=select)/, ""));
   if (readOnly) return allow("Read-only query against the database (CLAUDE.md: read the live database freely).");
-  return done(); // writes keep the normal permission prompt
+  // Removing a person through the connector is never right, even when asked:
+  // the app has its own account deletion, and the rule has no exception.
+  if (/\b(delete|truncate|drop)\b/.test(s) && /\b(auth\.users|profiles|profile_private|events|event_attendees)\b/.test(s) && !/demo\.getspuds\.com|demo_/.test(s)) {
+    return deny("Deleting people's rows in the live database is not allowed (CLAUDE.md). Chris can remove an account from the app's profile screen, \"Delete account\"; demo fixtures are the only rows a session may remove.");
+  }
+  return done(); // other writes keep the normal permission prompt
 }
 
 function sh(c) { try { return execSync(c, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } }
