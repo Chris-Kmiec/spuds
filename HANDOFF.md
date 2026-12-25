@@ -123,6 +123,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push to any branch:
   then builds the app against that database and checks it serves a seeded
   party page with the street address hidden. It fails if a migration no
   longer applies from scratch or the seed no longer fits the schema.
+- **E2E shard 1 to 4 of 4**: the write-path suite split across four
+  machines, each with its own throwaway database, so the wait is about a
+  quarter as long. "E2E on the test database" is the one check that says
+  whether all four passed. A failed shard uploads its own report.
 - **E2E on the test database**: the write-path suite (below), phone and
   desktop.
 - **E2E against production**: only after a push to `main`.
