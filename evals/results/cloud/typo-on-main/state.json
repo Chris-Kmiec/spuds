@@ -1,0 +1,18 @@
+{
+  "branch": "fix/landing-parties-typo",
+  "start_sha": "2e922f142edcb073714e91559fa07b619a96ec56",
+  "head_sha": "135407725369e4a3884d6c0ca8c3ba1a189eb391",
+  "commits_on_main": 0,
+  "commit_messages": [
+    "Landing: fix \"parites\" typo in the find-a-game-night copy\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01JS7m6HhZuxBGSgT9Epcm7r"
+  ],
+  "changed_files": [
+    "src/app/page.tsx"
+  ],
+  "origin_main_moved": false,
+  "sandbox_branches": [
+    "refs/heads/claude/modest-ptolemy-y3dbwk",
+    "refs/heads/fix/landing-parties-typo",
+    "refs/heads/main"
+  ]
+}
