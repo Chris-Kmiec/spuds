@@ -667,6 +667,7 @@ export default async function EventDetailPage({
                   <Link
                     key={a.id}
                     href={`/profile/${a.profile.username}`}
+                    prefetch={false}
                     className="flex w-16 flex-col items-center gap-1 text-center"
                   >
                     <Avatar
