@@ -116,6 +116,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push to any branch:
   **skipped**, which is a pass for that push. A branch is compared against
   `main` as a whole, so a docs commit on top of code still runs everything.
   The rule is `scripts/ci-changes.mjs`.
+  On `main` it also checks whether this exact commit already passed
+  "Test database" and "E2E on the test database" on its branch. If so
+  those two are **skipped** on `main` and "E2E against production" starts
+  as soon as "Lint, test, build" passes. So before a ship, wait for the
+  branch's checks to go green: that run is the test of what ships.
 
 - **Lint, test, build**: design lint, unit tests, production build.
 - **Test database**: starts a throwaway Supabase in Docker, applies every

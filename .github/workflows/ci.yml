@@ -21,8 +21,12 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      heavy: ${{ steps.heavy.outputs.heavy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +36,30 @@ jobs:
         env:
           PUSH_BEFORE: ${{ github.event.before }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+      # Shipping fast-forwards main to a commit that has already been
+      # through CI on its branch. Same commit, same code: testing it again
+      # only doubles the wait. If this exact commit already has a passing
+      # "Test database" and "E2E on the test database", main skips those
+      # two and goes straight to the production check. If the lookup fails
+      # for any reason, everything runs.
+      - id: tested
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.diff.outputs.code == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.conclusion == "success" and .app.slug == "github-actions") | .name] as $ok | ($ok | index("Test database")) != null and ($ok | index("E2E on the test database")) != null' \
+            || echo false)
+          [ "$tested" = "true" ] || tested=false
+          echo "This commit already passed the database and browser jobs: $tested"
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+
+      - id: heavy
+        run: |
+          if [ "${{ steps.diff.outputs.code }}" = "true" ] && [ "${{ steps.tested.outputs.tested }}" != "true" ]; then heavy=true; else heavy=false; fi
+          echo "Run the database and browser jobs: $heavy"
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
 
   verify:
     name: Lint, test, build
@@ -73,7 +101,7 @@ jobs:
     # A real, throwaway Supabase: every migration applied from zero, then the
     # demo seed. Never touches production.
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -146,7 +174,7 @@ jobs:
     # against a throwaway Supabase on a phone and a desktop viewport, and
     # never touch production.
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The suite took about 5 minutes on one machine and was most of the
@@ -207,7 +235,7 @@ jobs:
     # One check with the name people and scripts already look for: passes
     # when all four shards passed, skipped when they were skipped.
     needs: [changes, e2e-shards]
-    if: always() && needs.changes.outputs.code == 'true'
+    if: always() && needs.changes.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
