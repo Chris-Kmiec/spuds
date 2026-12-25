@@ -4,7 +4,7 @@
  * position, through the same public API the browser uses.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { anonClient, createTestParty, createTestUser, type TestUser } from "../support/supabase";
+import { adminClient, anonClient, createTestParty, createTestUser, rsvp, type TestUser } from "../support/supabase";
 import { buildWorld, everyone, PRIVATE_ADDRESS, type World } from "../support/world";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -88,6 +88,91 @@ describe("the guest list (event_attendees)", () => {
       expect(seen.has(w.requested.id), `${who} seeing the pending request`).toBe(seesRequested);
       expect(seen.has(w.declined.id), `${who} seeing the decline`).toBe(seesDeclined);
     }
+  });
+});
+
+/**
+ * Migration 00050 answers the common case (a published public party, no
+ * block with the host) without calling can_see_party(). These make sure
+ * everything else still takes the long way round and comes out the same.
+ */
+describe("the guest list, off the fast path", () => {
+  it("is hidden both ways across a block, even on a public party", async () => {
+    // The world already has someone the host blocked (above). This is the
+    // other direction: a viewer who blocked the host.
+    const blocker = await createTestUser("blocker");
+    const before = await blocker.client.from("event_attendees").select("user_id").eq("event_id", w.party.id);
+    expect(before.data!.map((r) => r.user_id)).toContain(w.going.id);
+    await blocker.client.from("blocks").insert({ blocker_id: blocker.id, blocked_id: w.host.id });
+    const after = await blocker.client.from("event_attendees").select("user_id").eq("event_id", w.party.id);
+    expect(after.data ?? []).toEqual([]);
+    // Their own RSVPs elsewhere are untouched.
+    const other = await createTestParty(await createTestUser("other"));
+    await rsvp(blocker, other.id);
+    const mine = await blocker.client.from("event_attendees").select("event_id").eq("user_id", blocker.id);
+    expect(mine.data!.map((r) => r.event_id)).toEqual([other.id]);
+  });
+
+  it("of an invite-only party is shown to the host, the guests and the invited, and to nobody else", async () => {
+    const host = await createTestUser("host");
+    const going = await createTestUser("going");
+    const invited = await createTestUser("invited");
+    const blocked = await createTestUser("blocked");
+    const party = await createTestParty(host, { visibility: "invite" });
+    const { data: invite } = await adminClient().from("event_invites").select("code").eq("event_id", party.id).single();
+    for (const u of [going, invited, blocked]) {
+      const { data: ok } = await u.client.rpc("redeem_party_invite", { p_event: party.id, p_code: invite!.code });
+      expect(ok).toBe(true);
+    }
+    await rsvp(going, party.id);
+    await host.client.from("blocks").insert({ blocker_id: host.id, blocked_id: blocked.id });
+
+    const sees: [string, SupabaseClient, boolean][] = [
+      ["host", host.client, true],
+      ["going guest", going.client, true],
+      ["invited", invited.client, true],
+      ["blocked (was invited)", blocked.client, false],
+      ["stranger", w.stranger.client, false],
+      ["logged-out visitor", anonClient(), false],
+    ];
+    for (const [who, client, can] of sees) {
+      const { data } = await client.from("event_attendees").select("user_id").eq("event_id", party.id);
+      expect((data ?? []).map((r) => r.user_id), who).toEqual(can ? [going.id] : []);
+    }
+  });
+
+  it("of a draft or a cancelled party still shows the host and the guest their rows", async () => {
+    for (const status of ["draft", "cancelled"] as const) {
+      const party = await createTestParty(w.host, { status });
+      // Rows are put there by the system so the RSVP rules don't get in the way.
+      await adminClient().from("event_attendees").insert({ event_id: party.id, user_id: w.stranger.id, status: "going" });
+      await adminClient().from("event_attendees").insert({ event_id: party.id, user_id: w.requested.id, status: "requested" });
+      const asHost = await w.host.client.from("event_attendees").select("user_id, status").eq("event_id", party.id);
+      expect(new Map(asHost.data!.map((r) => [r.user_id, r.status])), `host, ${status}`).toEqual(
+        new Map([
+          [w.stranger.id, "going"],
+          [w.requested.id, "requested"],
+        ]),
+      );
+      const asGuest = await w.stranger.client.from("event_attendees").select("user_id").eq("event_id", party.id);
+      expect(asGuest.data!.map((r) => r.user_id), `guest, ${status}`).toContain(w.stranger.id);
+      const asRequester = await w.requested.client.from("event_attendees").select("user_id").eq("event_id", party.id);
+      expect(asRequester.data!.map((r) => r.user_id), `requester, ${status}`).toContain(w.requested.id);
+      // Nobody sees the pending request but the host and the person asking.
+      expect(asGuest.data!.map((r) => r.user_id), `guest, ${status}`).not.toContain(w.requested.id);
+      const asAnon = await anonClient().from("event_attendees").select("user_id").eq("event_id", party.id);
+      expect((asAnon.data ?? []).map((r) => r.user_id), `visitor, ${status}`).not.toContain(w.requested.id);
+    }
+  });
+
+  it("gives a logged-out visitor exactly the going, waiting and cancelled rows of a public party", async () => {
+    const { data } = await anonClient().from("event_attendees").select("user_id, status").eq("event_id", w.party.id);
+    expect(new Map(data!.map((r) => [r.user_id, r.status]))).toEqual(
+      new Map([
+        [w.going.id, "going"],
+        [w.waitlisted.id, "waitlist"],
+      ]),
+    );
   });
 });
 

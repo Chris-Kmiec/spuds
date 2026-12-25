@@ -23,6 +23,17 @@ export type PinParty = {
   longitude: number | null;
 };
 
+/**
+ * The earliest start a party that is still on could have: Discover and the
+ * public /parties page list parties until they end, and a party set up in
+ * the app ends the day it starts, so anything that started more than a day
+ * plus DEFAULT_PARTY_HOURS ago is over. Filtering on this lets the database
+ * read from the start_time index instead of walking every past party.
+ */
+export function earliestLiveStart(now: number) {
+  return new Date(now - (24 + DEFAULT_PARTY_HOURS) * 3600_000).toISOString();
+}
+
 export function partyEnd(p: Pick<PinParty, "start_time" | "end_time">) {
   return p.end_time
     ? new Date(p.end_time).getTime()
