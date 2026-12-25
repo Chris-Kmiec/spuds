@@ -9,7 +9,7 @@ import {
 } from "@/lib/repeat";
 import { Repeat } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 /** Host dashboard: how an upcoming party repeats, changeable in one tap. */
 export function RepeatControl({
@@ -26,22 +26,40 @@ export function RepeatControl({
   const router = useRouter();
   const [value, setValue] = useState(current);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
+  // What the host has tapped most recently, and what the server last agreed
+  // to. Saves run one at a time; when one finishes and the host has since
+  // tapped something else, that gets saved next, so a quick second tap is
+  // never lost.
+  const wanted = useRef(current);
+  const saved = useRef(current);
+  const saving = useRef(false);
 
   function choose(next: RepeatFrequency | null) {
-    if (next === value || pending) return;
-    const before = value;
+    if (next === wanted.current) return;
+    wanted.current = next;
     setValue(next);
     setError(null);
-    startTransition(async () => {
-      const result = await setPartyRepeat(eventId, next);
-      if (result.error) {
-        setValue(before);
-        setError(result.error);
-      } else {
-        router.refresh();
-      }
-    });
+    if (saving.current) return;
+    startTransition(() => save(next));
+  }
+
+  async function save(next: RepeatFrequency | null) {
+    saving.current = true;
+    const result = await setPartyRepeat(eventId, next);
+    if (!result.error) saved.current = next;
+    if (wanted.current !== next) {
+      // The host tapped again while this one was saving: save that instead.
+      return save(wanted.current);
+    }
+    saving.current = false;
+    if (result.error) {
+      wanted.current = saved.current;
+      setValue(saved.current);
+      setError(result.error);
+    } else {
+      router.refresh();
+    }
   }
 
   return (
