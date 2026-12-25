@@ -8,6 +8,17 @@
 /** Longest side we keep. Also keeps phones under their canvas size limits. */
 export const MAX_SIDE = 2560;
 
+/**
+ * Longest side per kind of picture. An avatar fills a 96 px circle at most
+ * (192 px on a sharp screen); a cover or clan banner fills a phone's width.
+ * Saving them bigger only costs the next person's data plan.
+ */
+export const MAX_SIDE_FOR = {
+  avatars: 512,
+  "event-images": 1600,
+  "community-images": 1600,
+} as const;
+
 /** Scales width × height down (never up) so the longest side fits `max`. */
 export function fitWithin(width: number, height: number, max = MAX_SIDE) {
   const scale = Math.min(1, max / Math.max(width, height));
@@ -36,10 +47,10 @@ export const EXTENSIONS: Record<string, string> = {
  * (the EXIF rotation is applied before it is dropped). Throws if the
  * browser can't read the file as an image.
  */
-export async function stripMetadata(file: Blob): Promise<Blob> {
+export async function stripMetadata(file: Blob, maxSide: number = MAX_SIDE): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
-    const { width, height } = fitWithin(bitmap.width, bitmap.height);
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, maxSide);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;

@@ -604,6 +604,23 @@ changes how the hourly job behaves. Apply it to production following
   Discord sign-ups and races. This reverses a small deliberate behaviour;
   easy to undo in `src/app/(auth)/actions.ts` if Chris prefers the old way.
 
+## Performance wins (10WH, 2026-12-25)
+
+- **Pictures are fetched at the size they are shown.** Avatars
+  (`Avatar`) and clan badges (party card, party page) were plain `<img>`
+  tags pointing at the original file, and React hoisted a preload for each
+  one above the stylesheet: on `/parties` that was 11 preloads, four of them
+  1,200 px JPEGs of 78-128 kB drawn as 16 px badges. They now go through
+  `next/image` (lazy, 1x/2x copies from `/_next/image`), so a party page's
+  six pictures went from 166 kB to 11 kB and `/parties` from 320 kB to
+  1.5 kB (local build, stand-in pictures of the real sizes); no picture is
+  requested before CSS and scripts, and a stalled picture host no longer
+  holds the page's `load` event for 60 s. Uploads are also scaled on the
+  phone to what they can ever be shown at (avatars 512 px, covers and clan
+  banners 1,600 px; `MAX_SIDE_FOR`). `api.dicebear.com` and
+  `cdn.discordapp.com` joined `images.remotePatterns`, matching
+  `private.is_allowed_image_url()`; keep those two lists the same.
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**

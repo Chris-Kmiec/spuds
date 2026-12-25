@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { userMessage } from "@/lib/errors";
-import { EXTENSIONS, stripMetadata } from "@/lib/strip-metadata";
+import { EXTENSIONS, MAX_SIDE_FOR, stripMetadata } from "@/lib/strip-metadata";
 
-export type UploadBucket = "event-images" | "avatars" | "community-images";
+export type UploadBucket = keyof typeof MAX_SIDE_FOR;
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
@@ -10,7 +10,8 @@ const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 /**
  * Uploads an image to a public Storage bucket under the user's own folder
  * ("<uid>/<random>.<ext>") and returns its public URL. The picture is
- * re-saved first, so its location and camera data never leave the phone.
+ * re-saved first, so its location and camera data never leave the phone, and
+ * scaled down to the biggest size that kind of picture is ever shown at.
  */
 export async function uploadImage(
   file: File,
@@ -25,7 +26,7 @@ export async function uploadImage(
 
   let clean: Blob;
   try {
-    clean = await stripMetadata(file);
+    clean = await stripMetadata(file, MAX_SIDE_FOR[bucket]);
   } catch {
     return { error: "We couldn't read that image. Try a different one." };
   }

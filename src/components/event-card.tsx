@@ -12,6 +12,7 @@ import {
   formatEventTime,
 } from "@/lib/utils";
 import { CalendarDays, MapPin, Shield, Star, Users } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 export type EventCardData = EventRow & {
@@ -131,9 +132,12 @@ export function EventCard({
               {event.clan && (
                 <>
                   {event.clan.image_url ? (
-                    <img
+                    // A 16 px badge: fetch a 16-32 px copy, never the clan's full picture.
+                    <Image
                       src={event.clan.image_url}
                       alt=""
+                      width={16}
+                      height={16}
                       className="size-4 shrink-0 rounded object-cover"
                     />
                   ) : (

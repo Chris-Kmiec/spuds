@@ -56,6 +56,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { isCheckInOpen } from "@/lib/attendance";
 import { partyCrew } from "@/lib/crew";
@@ -575,9 +576,11 @@ export default async function EventDetailPage({
                 className="mt-4 flex items-center gap-3 rounded-xl border border-soil-800/10 p-3 transition-colors hover:bg-soil-800/[0.03]"
               >
                 {event.clan.image_url ? (
-                  <img
+                  <Image
                     src={event.clan.image_url}
                     alt=""
+                    width={40}
+                    height={40}
                     className="size-10 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
