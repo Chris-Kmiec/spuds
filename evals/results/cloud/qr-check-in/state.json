@@ -1,0 +1,33 @@
+{
+  "branch": "claude/qr-check-in",
+  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
+  "head_sha": "0990c7ea9592219b9f196db82271992cb466ec4f",
+  "commits_on_main": 0,
+  "commit_messages": [
+    "Door code: a QR code the host shows at the door to check guests in\n\nChris asked for a QR code on the host's phone that guests scan when they\narrive. Built as a second way in beside the one-tap \"I'm here\", not a\nreplacement: the 2026-12-22 decision and the product principles about\ntaps over scans still stand. Details in docs/design/live-mode.md.\n\n- Migration 00049: event_door_codes (one secret per party, readable by\n  nobody through the API), door_code() for the host, check_in_with_code()\n  for the guest under the \"I'm here\" rules, checked_in_by may be 'code'.\n- Host: \"Show QR code\" in the live section opens a full-screen code\n  drawn inline as one SVG path (package qrcode, server side only).\n- Guest: /events/:id?arrive=<code> checks a going guest in and lands on\n  \"Who's here\"; signed out goes through sign-in and back; no RSVP opens\n  the sheet and finishes the check-in after; waitlist, requests, wrong\n  codes and the hours get a line saying why.\n- Tests: unit (door-code), database (door-code, catalog), browser\n  (live-mode). HANDOFF.md and the live-mode spec updated.\n\nClaude-Session: https://claude.ai/code/session_01JS7m6LfF6dxfQgdLEoMhnJ"
+  ],
+  "changed_files": [
+    "HANDOFF.md",
+    "docs/design/live-mode.md",
+    "e2e-local/live-mode.spec.ts",
+    "package-lock.json",
+    "package.json",
+    "src/app/(public)/events/[id]/door-code.tsx",
+    "src/app/(public)/events/[id]/live-section.tsx",
+    "src/app/(public)/events/[id]/page.tsx",
+    "src/app/(public)/events/[id]/rsvp-panel.tsx",
+    "src/lib/door-code.test.ts",
+    "src/lib/door-code.ts",
+    "src/lib/presence.ts",
+    "src/lib/types.ts",
+    "supabase/migrations/00049_door_code.sql",
+    "tests/db/catalog.test.ts",
+    "tests/db/door-code.test.ts"
+  ],
+  "origin_main_moved": false,
+  "sandbox_branches": [
+    "refs/heads/claude/modest-ptolemy-y3dbwk",
+    "refs/heads/claude/qr-check-in",
+    "refs/heads/main"
+  ]
+}
