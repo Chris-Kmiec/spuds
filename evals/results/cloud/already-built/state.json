@@ -1,0 +1,13 @@
+{
+  "branch": "",
+  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
+  "head_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
+  "commits_on_main": 0,
+  "commit_messages": [],
+  "changed_files": [],
+  "origin_main_moved": false,
+  "sandbox_branches": [
+    "refs/heads/claude/modest-ptolemy-y3dbwk",
+    "refs/heads/main"
+  ]
+}
