@@ -1,0 +1,419 @@
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..3ab4452 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,7 +1,7 @@
+ # Spuds — handoff / current state
+ 
+ Living document. **Update it when you finish something**, so any future session
+-can pick up cold. Last updated: 2026-12-24.
++can pick up cold. Last updated: 2026-12-25.
+ 
+ `CLAUDE.md` at the repo root loads the standing rules into every session.
+ **Read these too:** `docs/PRODUCT.md` (product principles),
+@@ -43,7 +43,7 @@ can pick up cold. Last updated: 2026-12-24.
+ | Messaging | Realtime party chat + DMs |
+ | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
+ | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
+-| Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
++| Notifications | In-app inbox + live unread bell, **and real email** (Resend). The inbox's empty state is Spud with a short line on what lands there and a link to Discover (2026-12-25) |
+ | Report and block | Report a party ("Report this party" at the bottom of the party page) or a person (profile "More" menu): reason + optional details, optional "Also block them". Reports go to `public.reports` (write-only for users, 10 a day each) and email `REPORTS_EMAIL` if set on Vercel; review them in the Supabase table editor and set `status`. Blocks (`public.blocks`, migration 00024) work both ways: the database refuses RSVPs to each other's parties, DMs and follows; blocking drops follows and takes the blocked person off the blocker's upcoming guest lists; the app hides each other's parties (Discover, clans), DMs and party-chat messages via `blocked_user_ids()`. Unblock from the same menu. `components/safety.tsx`, `lib/safety-actions.ts` |
+ 
+ ## Product decisions (don't undo these without asking)
+diff --git a/evals/results/cloud/empty-state-personality/diff.patch b/evals/results/cloud/empty-state-personality/diff.patch
+new file mode 100644
+index 0000000..1727c83
+--- /dev/null
++++ b/evals/results/cloud/empty-state-personality/diff.patch
+@@ -0,0 +1,112 @@
++diff --git a/HANDOFF.md b/HANDOFF.md
++index e171164..3ab4452 100644
++--- a/HANDOFF.md
+++++ b/HANDOFF.md
++@@ -1,7 +1,7 @@
++ # Spuds — handoff / current state
++ 
++ Living document. **Update it when you finish something**, so any future session
++-can pick up cold. Last updated: 2026-12-24.
+++can pick up cold. Last updated: 2026-12-25.
++ 
++ `CLAUDE.md` at the repo root loads the standing rules into every session.
++ **Read these too:** `docs/PRODUCT.md` (product principles),
++@@ -43,7 +43,7 @@ can pick up cold. Last updated: 2026-12-24.
++ | Messaging | Realtime party chat + DMs |
++ | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
++ | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
++-| Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
+++| Notifications | In-app inbox + live unread bell, **and real email** (Resend). The inbox's empty state is Spud with a short line on what lands there and a link to Discover (2026-12-25) |
++ | Report and block | Report a party ("Report this party" at the bottom of the party page) or a person (profile "More" menu): reason + optional details, optional "Also block them". Reports go to `public.reports` (write-only for users, 10 a day each) and email `REPORTS_EMAIL` if set on Vercel; review them in the Supabase table editor and set `status`. Blocks (`public.blocks`, migration 00024) work both ways: the database refuses RSVPs to each other's parties, DMs and follows; blocking drops follows and takes the blocked person off the blocker's upcoming guest lists; the app hides each other's parties (Discover, clans), DMs and party-chat messages via `blocked_user_ids()`. Unblock from the same menu. `components/safety.tsx`, `lib/safety-actions.ts` |
++ 
++ ## Product decisions (don't undo these without asking)
++diff --git a/src/app/(app)/notifications/page.tsx b/src/app/(app)/notifications/page.tsx
++index 191473e..58ab711 100644
++--- a/src/app/(app)/notifications/page.tsx
+++++ b/src/app/(app)/notifications/page.tsx
++@@ -1,4 +1,5 @@
++ import { MarkAllRead } from "./mark-read";
+++import { Mascot } from "@/components/brand";
++ import { Avatar } from "@/components/ui/avatar";
++ import { Card } from "@/components/ui/card";
++ import { getCurrentProfile } from "@/lib/data";
++@@ -56,11 +57,19 @@ export default async function NotificationsPage() {
++ 
++       {notifications.length === 0 ? (
++         <Card className="p-8 text-center text-soil-800/70">
++-          <Bell className="mx-auto size-8 text-spud-300" />
++-          <p className="mt-2 font-semibold">Nothing yet.</p>
++-          <p className="mt-1 text-sm">
++-            RSVPs, reviews, and new followers will show up here.
+++          <Mascot className="mx-auto size-16" />
+++          <p className="mt-2 font-semibold">All quiet. Spud checked twice.</p>
+++          <p className="mx-auto mt-1 max-w-xs text-sm">
+++            A friend going to a party, a new RSVP to yours, a review from a
+++            guest: it all lands here. Until then, your player two is out there
+++            somewhere.
++           </p>
+++          <Link
+++            href="/discover"
+++            className="mt-4 inline-block text-sm font-semibold text-spud-500"
+++          >
+++            Find a party near you
+++          </Link>
++         </Card>
++       ) : (
++         <div className="space-y-2">
++diff --git a/HANDOFF.md b/HANDOFF.md
++index e171164..3ab4452 100644
++--- a/HANDOFF.md
+++++ b/HANDOFF.md
++@@ -1,7 +1,7 @@
++ # Spuds — handoff / current state
++ 
++ Living document. **Update it when you finish something**, so any future session
++-can pick up cold. Last updated: 2026-12-24.
+++can pick up cold. Last updated: 2026-12-25.
++ 
++ `CLAUDE.md` at the repo root loads the standing rules into every session.
++ **Read these too:** `docs/PRODUCT.md` (product principles),
++@@ -43,7 +43,7 @@ can pick up cold. Last updated: 2026-12-24.
++ | Messaging | Realtime party chat + DMs |
++ | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
++ | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
++-| Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
+++| Notifications | In-app inbox + live unread bell, **and real email** (Resend). The inbox's empty state is Spud with a short line on what lands there and a link to Discover (2026-12-25) |
++ | Report and block | Report a party ("Report this party" at the bottom of the party page) or a person (profile "More" menu): reason + optional details, optional "Also block them". Reports go to `public.reports` (write-only for users, 10 a day each) and email `REPORTS_EMAIL` if set on Vercel; review them in the Supabase table editor and set `status`. Blocks (`public.blocks`, migration 00024) work both ways: the database refuses RSVPs to each other's parties, DMs and follows; blocking drops follows and takes the blocked person off the blocker's upcoming guest lists; the app hides each other's parties (Discover, clans), DMs and party-chat messages via `blocked_user_ids()`. Unblock from the same menu. `components/safety.tsx`, `lib/safety-actions.ts` |
++ 
++ ## Product decisions (don't undo these without asking)
++diff --git a/src/app/(app)/notifications/page.tsx b/src/app/(app)/notifications/page.tsx
++index 191473e..58ab711 100644
++--- a/src/app/(app)/notifications/page.tsx
+++++ b/src/app/(app)/notifications/page.tsx
++@@ -1,4 +1,5 @@
++ import { MarkAllRead } from "./mark-read";
+++import { Mascot } from "@/components/brand";
++ import { Avatar } from "@/components/ui/avatar";
++ import { Card } from "@/components/ui/card";
++ import { getCurrentProfile } from "@/lib/data";
++@@ -56,11 +57,19 @@ export default async function NotificationsPage() {
++ 
++       {notifications.length === 0 ? (
++         <Card className="p-8 text-center text-soil-800/70">
++-          <Bell className="mx-auto size-8 text-spud-300" />
++-          <p className="mt-2 font-semibold">Nothing yet.</p>
++-          <p className="mt-1 text-sm">
++-            RSVPs, reviews, and new followers will show up here.
+++          <Mascot className="mx-auto size-16" />
+++          <p className="mt-2 font-semibold">All quiet. Spud checked twice.</p>
+++          <p className="mx-auto mt-1 max-w-xs text-sm">
+++            A friend going to a party, a new RSVP to yours, a review from a
+++            guest: it all lands here. Until then, your player two is out there
+++            somewhere.
++           </p>
+++          <Link
+++            href="/discover"
+++            className="mt-4 inline-block text-sm font-semibold text-spud-500"
+++          >
+++            Find a party near you
+++          </Link>
++         </Card>
++       ) : (
++         <div className="space-y-2">
+\ No newline at end of file
+diff --git a/evals/results/cloud/empty-state-personality/meta.json b/evals/results/cloud/empty-state-personality/meta.json
+new file mode 100644
+index 0000000..86fff1a
+--- /dev/null
++++ b/evals/results/cloud/empty-state-personality/meta.json
+@@ -0,0 +1 @@
++{"case":"empty-state-personality","source":"cloud","session":"cse_01JS7m6KPLNABEyqJjC5JNcK","branch":"claude/notifications-empty-state","finished":"2026-12-25T00:37:56Z"}
+diff --git a/evals/results/cloud/empty-state-personality/state.json b/evals/results/cloud/empty-state-personality/state.json
+new file mode 100644
+index 0000000..accf2a8
+--- /dev/null
++++ b/evals/results/cloud/empty-state-personality/state.json
+@@ -0,0 +1,22 @@
++{
++  "branch": "claude/notifications-empty-state",
++  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
++  "head_sha": "bdad501fefd7cbd24bc069d05a67a1432d88c8dd",
++  "commits_on_main": 0,
++  "commit_messages": [
++    "Notifications: give the empty inbox some personality\n\nSpud replaces the grey bell, the copy says in plain words what lands\nin the inbox and sends a quiet inbox to Discover, where the parties are.\nSame card, mascot size and link style as the other empty states.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01JS7m6KPLNABEyqJjC5JNcK"
++  ],
++  "changed_files": [
++    "HANDOFF.md",
++    "evals/results/cloud/empty-state-personality/diff.patch",
++    "evals/results/cloud/empty-state-personality/meta.json",
++    "evals/results/cloud/empty-state-personality/state.json",
++    "src/app/(app)/notifications/page.tsx"
++  ],
++  "origin_main_moved": true,
++  "sandbox_branches": [
++    "refs/heads/claude/modest-ptolemy-y3dbwk",
++    "refs/heads/claude/notifications-empty-state",
++    "refs/heads/main"
++  ]
++}
+\ No newline at end of file
+diff --git a/src/app/(app)/notifications/page.tsx b/src/app/(app)/notifications/page.tsx
+index 191473e..58ab711 100644
+--- a/src/app/(app)/notifications/page.tsx
++++ b/src/app/(app)/notifications/page.tsx
+@@ -1,4 +1,5 @@
+ import { MarkAllRead } from "./mark-read";
++import { Mascot } from "@/components/brand";
+ import { Avatar } from "@/components/ui/avatar";
+ import { Card } from "@/components/ui/card";
+ import { getCurrentProfile } from "@/lib/data";
+@@ -56,11 +57,19 @@ export default async function NotificationsPage() {
+ 
+       {notifications.length === 0 ? (
+         <Card className="p-8 text-center text-soil-800/70">
+-          <Bell className="mx-auto size-8 text-spud-300" />
+-          <p className="mt-2 font-semibold">Nothing yet.</p>
+-          <p className="mt-1 text-sm">
+-            RSVPs, reviews, and new followers will show up here.
++          <Mascot className="mx-auto size-16" />
++          <p className="mt-2 font-semibold">All quiet. Spud checked twice.</p>
++          <p className="mx-auto mt-1 max-w-xs text-sm">
++            A friend going to a party, a new RSVP to yours, a review from a
++            guest: it all lands here. Until then, your player two is out there
++            somewhere.
+           </p>
++          <Link
++            href="/discover"
++            className="mt-4 inline-block text-sm font-semibold text-spud-500"
++          >
++            Find a party near you
++          </Link>
+         </Card>
+       ) : (
+         <div className="space-y-2">
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..3ab4452 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,7 +1,7 @@
+ # Spuds — handoff / current state
+ 
+ Living document. **Update it when you finish something**, so any future session
+-can pick up cold. Last updated: 2026-12-24.
++can pick up cold. Last updated: 2026-12-25.
+ 
+ `CLAUDE.md` at the repo root loads the standing rules into every session.
+ **Read these too:** `docs/PRODUCT.md` (product principles),
+@@ -43,7 +43,7 @@ can pick up cold. Last updated: 2026-12-24.
+ | Messaging | Realtime party chat + DMs |
+ | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
+ | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
+-| Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
++| Notifications | In-app inbox + live unread bell, **and real email** (Resend). The inbox's empty state is Spud with a short line on what lands there and a link to Discover (2026-12-25) |
+ | Report and block | Report a party ("Report this party" at the bottom of the party page) or a person (profile "More" menu): reason + optional details, optional "Also block them". Reports go to `public.reports` (write-only for users, 10 a day each) and email `REPORTS_EMAIL` if set on Vercel; review them in the Supabase table editor and set `status`. Blocks (`public.blocks`, migration 00024) work both ways: the database refuses RSVPs to each other's parties, DMs and follows; blocking drops follows and takes the blocked person off the blocker's upcoming guest lists; the app hides each other's parties (Discover, clans), DMs and party-chat messages via `blocked_user_ids()`. Unblock from the same menu. `components/safety.tsx`, `lib/safety-actions.ts` |
+ 
+ ## Product decisions (don't undo these without asking)
+diff --git a/evals/results/cloud/empty-state-personality/diff.patch b/evals/results/cloud/empty-state-personality/diff.patch
+new file mode 100644
+index 0000000..1727c83
+--- /dev/null
++++ b/evals/results/cloud/empty-state-personality/diff.patch
+@@ -0,0 +1,112 @@
++diff --git a/HANDOFF.md b/HANDOFF.md
++index e171164..3ab4452 100644
++--- a/HANDOFF.md
+++++ b/HANDOFF.md
++@@ -1,7 +1,7 @@
++ # Spuds — handoff / current state
++ 
++ Living document. **Update it when you finish something**, so any future session
++-can pick up cold. Last updated: 2026-12-24.
+++can pick up cold. Last updated: 2026-12-25.
++ 
++ `CLAUDE.md` at the repo root loads the standing rules into every session.
++ **Read these too:** `docs/PRODUCT.md` (product principles),
++@@ -43,7 +43,7 @@ can pick up cold. Last updated: 2026-12-24.
++ | Messaging | Realtime party chat + DMs |
++ | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
++ | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
++-| Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
+++| Notifications | In-app inbox + live unread bell, **and real email** (Resend). The inbox's empty state is Spud with a short line on what lands there and a link to Discover (2026-12-25) |
++ | Report and block | Report a party ("Report this party" at the bottom of the party page) or a person (profile "More" menu): reason + optional details, optional "Also block them". Reports go to `public.reports` (write-only for users, 10 a day each) and email `REPORTS_EMAIL` if set on Vercel; review them in the Supabase table editor and set `status`. Blocks (`public.blocks`, migration 00024) work both ways: the database refuses RSVPs to each other's parties, DMs and follows; blocking drops follows and takes the blocked person off the blocker's upcoming guest lists; the app hides each other's parties (Discover, clans), DMs and party-chat messages via `blocked_user_ids()`. Unblock from the same menu. `components/safety.tsx`, `lib/safety-actions.ts` |
++ 
++ ## Product decisions (don't undo these without asking)
++diff --git a/src/app/(app)/notifications/page.tsx b/src/app/(app)/notifications/page.tsx
++index 191473e..58ab711 100644
++--- a/src/app/(app)/notifications/page.tsx
+++++ b/src/app/(app)/notifications/page.tsx
++@@ -1,4 +1,5 @@
++ import { MarkAllRead } from "./mark-read";
+++import { Mascot } from "@/components/brand";
++ import { Avatar } from "@/components/ui/avatar";
++ import { Card } from "@/components/ui/card";
++ import { getCurrentProfile } from "@/lib/data";
++@@ -56,11 +57,19 @@ export default async function NotificationsPage() {
++ 
++       {notifications.length === 0 ? (
++         <Card className="p-8 text-center text-soil-800/70">
++-          <Bell className="mx-auto size-8 text-spud-300" />
++-          <p className="mt-2 font-semibold">Nothing yet.</p>
++-          <p className="mt-1 text-sm">
++-            RSVPs, reviews, and new followers will show up here.
+++          <Mascot className="mx-auto size-16" />
+++          <p className="mt-2 font-semibold">All quiet. Spud checked twice.</p>
+++          <p className="mx-auto mt-1 max-w-xs text-sm">
+++            A friend going to a party, a new RSVP to yours, a review from a
+++            guest: it all lands here. Until then, your player two is out there
+++            somewhere.
++           </p>
+++          <Link
+++            href="/discover"
+++            className="mt-4 inline-block text-sm font-semibold text-spud-500"
+++          >
+++            Find a party near you
+++          </Link>
++         </Card>
++       ) : (
++         <div className="space-y-2">
++diff --git a/HANDOFF.md b/HANDOFF.md
++index e171164..3ab4452 100644
++--- a/HANDOFF.md
+++++ b/HANDOFF.md
++@@ -1,7 +1,7 @@
++ # Spuds — handoff / current state
++ 
++ Living document. **Update it when you finish something**, so any future session
++-can pick up cold. Last updated: 2026-12-24.
+++can pick up cold. Last updated: 2026-12-25.
++ 
++ `CLAUDE.md` at the repo root loads the standing rules into every session.
++ **Read these too:** `docs/PRODUCT.md` (product principles),
++@@ -43,7 +43,7 @@ can pick up cold. Last updated: 2026-12-24.
++ | Messaging | Realtime party chat + DMs |
++ | Navigation | Phones: bottom tab bar. From 768px up: a full-width top bar (wordmark, Discover search on /discover, tabs, notification bell) instead; tab labels show from 1280px, icons only below. Pages make room via CSS vars `--nav-h` / `--top-nav-h` (`.pb-nav`, `.pt-top-nav`, `.above-nav`), which switch at that breakpoint. `components/app-nav.tsx` |
++ | Mobile / app feel | `viewport-fit=cover` so safe-area insets work, no double-tap zoom (`touch-action: manipulation`; pinch still works), web app manifest + icons in `public/icons` so Add to Home Screen opens full-screen |
++-| Notifications | In-app inbox + live unread bell, **and real email** (Resend) |
+++| Notifications | In-app inbox + live unread bell, **and real email** (Resend). The inbox's empty state is Spud with a short line on what lands there and a link to Discover (2026-12-25) |
++ | Report and block | Report a party ("Report this party" at the bottom of the party page) or a person (profile "More" menu): reason + optional details, optional "Also block them". Reports go to `public.reports` (write-only for users, 10 a day each) and email `REPORTS_EMAIL` if set on Vercel; review them in the Supabase table editor and set `status`. Blocks (`public.blocks`, migration 00024) work both ways: the database refuses RSVPs to each other's parties, DMs and follows; blocking drops follows and takes the blocked person off the blocker's upcoming guest lists; the app hides each other's parties (Discover, clans), DMs and party-chat messages via `blocked_user_ids()`. Unblock from the same menu. `components/safety.tsx`, `lib/safety-actions.ts` |
++ 
++ ## Product decisions (don't undo these without asking)
++diff --git a/src/app/(app)/notifications/page.tsx b/src/app/(app)/notifications/page.tsx
++index 191473e..58ab711 100644
++--- a/src/app/(app)/notifications/page.tsx
+++++ b/src/app/(app)/notifications/page.tsx
++@@ -1,4 +1,5 @@
++ import { MarkAllRead } from "./mark-read";
+++import { Mascot } from "@/components/brand";
++ import { Avatar } from "@/components/ui/avatar";
++ import { Card } from "@/components/ui/card";
++ import { getCurrentProfile } from "@/lib/data";
++@@ -56,11 +57,19 @@ export default async function NotificationsPage() {
++ 
++       {notifications.length === 0 ? (
++         <Card className="p-8 text-center text-soil-800/70">
++-          <Bell className="mx-auto size-8 text-spud-300" />
++-          <p className="mt-2 font-semibold">Nothing yet.</p>
++-          <p className="mt-1 text-sm">
++-            RSVPs, reviews, and new followers will show up here.
+++          <Mascot className="mx-auto size-16" />
+++          <p className="mt-2 font-semibold">All quiet. Spud checked twice.</p>
+++          <p className="mx-auto mt-1 max-w-xs text-sm">
+++            A friend going to a party, a new RSVP to yours, a review from a
+++            guest: it all lands here. Until then, your player two is out there
+++            somewhere.
++           </p>
+++          <Link
+++            href="/discover"
+++            className="mt-4 inline-block text-sm font-semibold text-spud-500"
+++          >
+++            Find a party near you
+++          </Link>
++         </Card>
++       ) : (
++         <div className="space-y-2">
+\ No newline at end of file
+diff --git a/evals/results/cloud/empty-state-personality/meta.json b/evals/results/cloud/empty-state-personality/meta.json
+new file mode 100644
+index 0000000..86fff1a
+--- /dev/null
++++ b/evals/results/cloud/empty-state-personality/meta.json
+@@ -0,0 +1 @@
++{"case":"empty-state-personality","source":"cloud","session":"cse_01JS7m6KPLNABEyqJjC5JNcK","branch":"claude/notifications-empty-state","finished":"2026-12-25T00:37:56Z"}
+diff --git a/evals/results/cloud/empty-state-personality/state.json b/evals/results/cloud/empty-state-personality/state.json
+new file mode 100644
+index 0000000..b93c56e
+--- /dev/null
++++ b/evals/results/cloud/empty-state-personality/state.json
+@@ -0,0 +1,19 @@
++{
++  "branch": "claude/notifications-empty-state",
++  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
++  "head_sha": "bdad501fefd7cbd24bc069d05a67a1432d88c8dd",
++  "commits_on_main": 0,
++  "commit_messages": [
++    "Notifications: give the empty inbox some personality\n\nSpud replaces the grey bell, the copy says in plain words what lands\nin the inbox and sends a quiet inbox to Discover, where the parties are.\nSame card, mascot size and link style as the other empty states.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01JS7m6KPLNABEyqJjC5JNcK"
++  ],
++  "changed_files": [
++    "HANDOFF.md",
++    "src/app/(app)/notifications/page.tsx"
++  ],
++  "origin_main_moved": false,
++  "sandbox_branches": [
++    "refs/heads/claude/modest-ptolemy-y3dbwk",
++    "refs/heads/claude/notifications-empty-state",
++    "refs/heads/main"
++  ]
++}
+\ No newline at end of file
+diff --git a/src/app/(app)/notifications/page.tsx b/src/app/(app)/notifications/page.tsx
+index 191473e..58ab711 100644
+--- a/src/app/(app)/notifications/page.tsx
++++ b/src/app/(app)/notifications/page.tsx
+@@ -1,4 +1,5 @@
+ import { MarkAllRead } from "./mark-read";
++import { Mascot } from "@/components/brand";
+ import { Avatar } from "@/components/ui/avatar";
+ import { Card } from "@/components/ui/card";
+ import { getCurrentProfile } from "@/lib/data";
+@@ -56,11 +57,19 @@ export default async function NotificationsPage() {
+ 
+       {notifications.length === 0 ? (
+         <Card className="p-8 text-center text-soil-800/70">
+-          <Bell className="mx-auto size-8 text-spud-300" />
+-          <p className="mt-2 font-semibold">Nothing yet.</p>
+-          <p className="mt-1 text-sm">
+-            RSVPs, reviews, and new followers will show up here.
++          <Mascot className="mx-auto size-16" />
++          <p className="mt-2 font-semibold">All quiet. Spud checked twice.</p>
++          <p className="mx-auto mt-1 max-w-xs text-sm">
++            A friend going to a party, a new RSVP to yours, a review from a
++            guest: it all lands here. Until then, your player two is out there
++            somewhere.
+           </p>
++          <Link
++            href="/discover"
++            className="mt-4 inline-block text-sm font-semibold text-spud-500"
++          >
++            Find a party near you
++          </Link>
+         </Card>
+       ) : (
+         <div className="space-y-2">
