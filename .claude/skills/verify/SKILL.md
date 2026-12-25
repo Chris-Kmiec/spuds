@@ -18,10 +18,10 @@ npm run db:start      # local Supabase, writes .env.test.local
 npm run db:reset      # rebuild the database from supabase/migrations
 ```
 
-If Docker died (it does after a restart): remove `/var/run/docker.pid`,
-start `dockerd`, then run the two commands again. Stop any old
-`next-server` process before building; a stale one serves old files and
-causes false failures.
+`db:start` is safe to run any time: it does nothing if the stack is up,
+restarts the Docker daemon if a cloud machine restarted, and waits out
+the "container is not ready" race. Stop any old `next-server` process
+before building; a stale one serves old files and causes false failures.
 
 ## 2. Run everything
 
@@ -39,6 +39,17 @@ Run all of these. Do not skip one because the change "doesn't touch it".
 
 In a cloud session set `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium` for
 the browser tests.
+
+**While you are still changing things**, don't pay for the whole suite
+each time (it is about 3 minutes plus a build). Run the spec you touched
+on one viewport, and the full table above once at the end:
+
+```
+npm run test:e2e:local -- e2e-local/rsvp.spec.ts --project=mobile --trace off
+```
+
+A change to `tests/`, `e2e-local/` or docs needs no rebuild. Only changes
+under `src/` do.
 
 A test that fails once and passes on rerun is a finding, not a pass. Find
 out why before moving on.

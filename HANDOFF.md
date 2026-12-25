@@ -134,7 +134,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push to any branch:
 ### The test database (added 2026-12-20)
 
 ```bash
-npm run db:start   # local Supabase: all migrations + seed, then writes .env.test.local
+npm run db:start   # local Supabase: all migrations + seed, then writes .env.test.local.
+                   # Safe to rerun: skips if already up, retries the "not ready" race (scripts/db-up.mjs)
 npm run test:db    # database tests
 npm run db:env     # prints the two lines to put in .env.local to run the app on it
 npm run db:reset   # wipe and rebuild from migrations + seed
