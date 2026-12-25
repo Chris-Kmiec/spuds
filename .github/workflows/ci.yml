@@ -12,6 +12,27 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  changes:
+    name: What changed
+    # Notes for people and for Claude (HANDOFF.md, docs/, .claude/) can't
+    # break the app, so a push that only touches those skips the database
+    # and browser jobs. The rule and what it compares are in
+    # scripts/ci-changes.mjs. "Lint, test, build" always runs.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: node scripts/ci-changes.mjs
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
   verify:
     name: Lint, test, build
     # Branches in this repo are already covered by `push`; the pull_request
@@ -36,6 +57,9 @@ jobs:
         run: git fetch --no-tags --depth=1 origin main
       - run: npm run lint:migrations
 
+      # The rule that lets docs-only pushes skip the heavy jobs.
+      - run: node scripts/ci-changes.mjs --self-test
+
       - run: npm test
 
       # The build needs these to exist; values are irrelevant for a type/compile check.
@@ -48,7 +72,8 @@ jobs:
     name: Test database
     # A real, throwaway Supabase: every migration applied from zero, then the
     # demo seed. Never touches production.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -120,7 +145,8 @@ jobs:
     # join, block, report, chat, check in, review. They run the built app
     # against a throwaway Supabase on a phone and a desktop viewport, and
     # never touch production.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -172,8 +198,8 @@ jobs:
   e2e:
     name: E2E against production
     # Read-only smoke tests; only meaningful once a change is actually live.
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.changes.outputs.code == 'true'
+    needs: [changes, verify]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
