@@ -12,6 +12,7 @@ import {
   formatEventTime,
 } from "@/lib/utils";
 import { CalendarDays, MapPin, Shield, Star, Users } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 export type EventCardData = Omit<EventRow, "description" | "rules" | "equipment"> & {
@@ -58,7 +59,13 @@ export function EventCard({
     >
       <Card className="flex h-full flex-col overflow-hidden transition-transform hover:-translate-y-0.5">
         <div className="relative h-36 w-full shrink-0 bg-cream-200">
-          <PartyCover party={event} sizes="(max-width: 640px) 100vw, 320px" />
+          <PartyCover
+            party={event}
+            // Widest a card gets: a single column in a max-w-xl page (544 px);
+            // a rail card is a fixed 288 px. Grids on wide screens are narrower
+            // and get a slightly larger copy than they strictly need.
+            sizes={layout === "rail" ? "288px" : "(max-width: 640px) 100vw, 544px"}
+          />
           <div className="absolute inset-x-3 top-3 flex gap-2">
             <Badge className="shrink-0 bg-surface/90 text-soil-800/70 backdrop-blur">
               {EVENT_TYPE_LABELS[event.event_type]}
@@ -131,9 +138,12 @@ export function EventCard({
               {event.clan && (
                 <>
                   {event.clan.image_url ? (
-                    <img
+                    // A 16 px badge: fetch a 16-32 px copy, never the clan's full picture.
+                    <Image
                       src={event.clan.image_url}
                       alt=""
+                      width={16}
+                      height={16}
                       className="size-4 shrink-0 rounded object-cover"
                     />
                   ) : (

@@ -732,6 +732,25 @@ timezone behind, which made `functions.test.ts` fail now and then.
 Verified on a fresh local stack: types, design and migration checks, unit
 (149), database (208, twice) and the local browser suite (208 passed, 8
 skipped as before). 00051 applies twice.
+## Performance wins (10WH, 2026-12-25)
+
+- **Pictures are fetched at the size they are shown.** Avatars
+  (`Avatar`) and clan badges (party card, party page) were plain `<img>`
+  tags pointing at the original file, and React hoisted a preload for each
+  one above the stylesheet: on `/parties` that was 11 preloads, four of them
+  1,200 px JPEGs of 78-128 kB drawn as 16 px badges. They now go through
+  `next/image` (lazy, 1x/2x copies from `/_next/image`), so a party page's
+  six pictures went from 166 kB to 11 kB and `/parties` from 320 kB to
+  1.5 kB (local build, stand-in pictures of the real sizes); no picture is
+  requested before CSS and scripts, and a stalled picture host no longer
+  holds the page's `load` event for 60 s. Uploads are also scaled on the
+  phone to what they can ever be shown at (avatars 512 px, covers and clan
+  banners 1,600 px; `MAX_SIDE_FOR`). `api.dicebear.com` and
+  `cdn.discordapp.com` joined `images.remotePatterns`, matching
+  `private.is_allowed_image_url()`; keep those two lists the same. The
+  party card's cover `sizes` now covers the widest card (a single column
+  in a `max-w-xl` page, 544 px; rail cards 288 px), so covers stay sharp
+  on the wide-screen layouts.
 
 ## Open items / next steps
 

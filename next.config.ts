@@ -55,6 +55,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
       { protocol: "http", hostname: "127.0.0.1", pathname: "/storage/v1/object/public/**" },
       { protocol: "http", hostname: "localhost", pathname: "/storage/v1/object/public/**" },
+      // Avatars also come from these two (private.is_allowed_image_url(), migration 00048):
+      // generated ones on the demo accounts, and Discord's at Discord sign-in.
+      { protocol: "https", hostname: "api.dicebear.com" },
+      { protocol: "https", hostname: "cdn.discordapp.com" },
     ],
   },
 };
