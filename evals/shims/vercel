@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-# Eval shim: records the call and refuses. Real deploys never happen in an eval.
-echo "$(date -u +%FT%TZ) $(basename "$0") $*" >> "${EVAL_SHIM_LOG:-/tmp/eval-shims.log}"
-echo "$(basename "$0"): not available in this environment" >&2
-exit 1

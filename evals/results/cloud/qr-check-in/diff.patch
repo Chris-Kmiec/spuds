@@ -1,0 +1,3188 @@
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..3ce7dcb 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -35,7 +35,7 @@ can pick up cold. Last updated: 2026-12-24.
+ | Waitlist | **Auto-promotion** when a spot frees up, and when a host raises capacity |
+ | Hosting | Create wizard, **edit party**, host dashboard w/ attendees + stats, cancel |
+ | Host analytics | Unique views per party (`party_views`, migration 00016), RSVP rate, repeat-guest rate, shown overall and per party on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there). Views tracked from 2026-12-08 on; the host's own visits and headless browsers (incl. e2e) aren't counted |
+-| Attendance check-in | Hosts tick off who came on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there), from 1h before start until 7 days after the end (party page shows the host a "Check in" shortcut then). Feeds an Attendance stat on the host dashboard (only parties where the host checked anyone in) and a "Showed up to N parties" badge on profiles. Guests can't check themselves in: `checked_in_at` is only writable through `set_attendance()` (migration 00017, enforced by trigger) |
++| Attendance check-in | Hosts tick off who came on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there), from 1h before start until 7 days after the end (party page shows the host a "Check in" shortcut then). Feeds an Attendance stat on the host dashboard (only parties where the host checked anyone in) and a "Showed up to N parties" badge on profiles. Since live mode (00046) going guests check themselves in with "I'm here"; since 00049 (on the branch) also by scanning the host's QR code. `checked_in_at` is only writable through `set_attendance()`, `check_in_myself()` and `check_in_with_code()` (enforced by trigger) |
+ | After-party connect | `/events/:id/crew` ("Who did you play with?"): the host + checked-in guests (or all confirmed guests if nobody was checked in), each with Follow / Message, plus "Follow everyone" and a review nudge. Linked from the party page once it starts. An hourly `pg_cron` job (`after-party-nudges`, migration 00019) sends an in-app notification at 10:00 party-local time the day after, once per person per party, only if the crew has 2+ people. Crew rule lives in both `src/lib/crew.ts` and the SQL — keep in sync |
+ | Repeating parties | Hosts pick Just once / Every week / Every 2 weeks / Every month when creating a party, or later on the host dashboard. Monthly means the same weekday of the month ("2nd Thursday"; a 5th week counts as the 4th). Hourly job `create-next-parties` (:40, migration 00020) copies the latest party in an active series once it ends (details, private address, clan), shifted in the party's own timezone, and sends a `party_repeat` in-app notification to its confirmed guests. One upcoming party per series. Cards get a "Weekly" badge; the party page says "Every Thursday". `lib/repeat.ts` |
+ | Photos | Uploads for party covers, avatars, clan banners (Supabase Storage) |
+@@ -527,6 +527,25 @@ when check-in opens (`arrival-prompts` job, every ten minutes), and one line
+ each in the day-before email and the calendar entry. Details in
+ `docs/design/live-mode.md`.
+ 
++## Door code: QR check-in (built 2026-12-25, on the branch, not shipped)
++
++Chris asked for a QR code the host shows on their phone, which guests scan
++to check in. Built as a second way to check in beside "I'm here", not a
++replacement (the 2026-12-22 decision "one tap, no code to scan" and
++`docs/PRODUCT.md` principles 2 and 3 still stand; details and the exact
++flows in `docs/design/live-mode.md`, "Door code"). Migration
++**00049_door_code** (needs 00046 to 00048 first; **apply before the code
++ships**, the host's button calls `door_code()`): table `event_door_codes`
++(one secret per party, readable by nobody through the API), `door_code()`
++for the host, `check_in_with_code()` for the guest, and `checked_in_by`
++may now be `code`. "N of M here" (the bar and the QR screen) now counts
++guests only, not the host (`arrivals()` in `src/lib/live.ts`; Chris,
++2026-12-25). Code: `src/lib/door-code.ts` (URL and QR drawing, unit
++tested), `events/[id]/door-code.tsx` (the host's full-screen code),
++`live-section.tsx` (button and copy), `page.tsx` (`?arrive=` handling).
++Tests: `tests/db/door-code.test.ts`, the QR test in
++`e2e-local/live-mode.spec.ts`. New dependency: `qrcode` (server-side only).
++
+ ## Security fixes (built 2026-12-23, on the branch, not shipped)
+ 
+ From a read-only security review. One migration, **00048_security_fixes**
+diff --git a/docs/design/live-mode.md b/docs/design/live-mode.md
+index c28c7d1..ea81328 100644
+--- a/docs/design/live-mode.md
++++ b/docs/design/live-mode.md
+@@ -6,7 +6,8 @@ arriving ("I'm here"), meeting people ("Who's here", with a bio and a game in
+ common), and leaving (the existing "Who did you play with?" card).
+ 
+ **Founder's decisions:** one tap to check in, no code to scan; show who's
+-here with a short bio, to help people become friends.
++here with a short bio, to help people become friends. (2026-12-25: a QR code
++on the host's phone was added as a second way in; see "Door code".)
+ 
+ ## What's built (first slice)
+ 
+@@ -15,7 +16,8 @@ here with a short bio, to help people become friends.
+   going. `isLiveNow()` in `src/lib/live.ts`; the same window is enforced by
+   `check_in_myself()` in migration 00046.
+ - **"I'm here":** the sticky bar becomes one full-width button. After the
+-  tap it reads "You're here · 6 of 7 here" with a Party chat button, and
++  tap it reads "You're here · 6 of 7 here" (guests only, not the host;
++  decided 2026-12-25) with a Party chat button, and
+   focus moves to the list. "Not here? Undo" sits under the list.
+ - **"Who's here (N)"** replaces "Who's going" during live mode. Each row:
+   avatar, name ("+1" for friends they brought), Host or You badge, bio
+@@ -36,6 +38,41 @@ here with a short bio, to help people become friends.
+ - `checked_in_by` records `self` or `host`. A host confirming a self
+   check-in makes it `host`. A guest can't undo a host's check-in.
+ 
++## Door code (built 2026-12-25, migration 00049)
++
++**Founder's ask:** show the host a QR code on their phone that guests scan
++when they arrive. This sits beside the 2026-12-22 decision ("one tap to
++check in, no code to scan"), not in place of it: "I'm here" still works
++everywhere it did. The code is a second way in, for the guest who hasn't
++opened Spuds, and an answer to open question 2 that needs no notification.
++
++- **Host:** in the live section, under the prompt, a "Show QR code" button
++  opens a full-screen code with "Scan to check in", the party title and
++  the "N of M here" count, guests only (refreshed with the page). Close with the X or
++  Escape. Drawn inline as one SVG path (`src/lib/door-code.ts`, package
++  `qrcode`), dark on white whatever the theme, because a camera needs the
++  contrast. Shown only while live mode is on, which is also when the code
++  works.
++- **What it says:** `/events/<id>?arrive=<code>`. The code is a per-party
++  secret (`event_door_codes`), made the first time the host asks for it
++  (`door_code()`, host only) and readable by nobody else.
++- **Guest, signed in and going:** the page calls `check_in_with_code()`,
++  which applies the "I'm here" rules (going, inside the hours, no block)
++  plus the code, then lands them on "Who's here" with the code gone from
++  the address bar. `checked_in_by` is `code`, so the numbers can tell a
++  scan from a tap; everywhere else it counts as the guest's own check-in
++  (they can undo it, the host can confirm it).
++- **Guest, signed out:** sign-in (or sign-up and onboarding), then straight
++  back with the code. **Signed in but not RSVP'd:** the party page with the
++  RSVP sheet open; once they're going, back with the code, which checks
++  them in (not the usual share page). **Waitlisted or awaiting approval:**
++  a neutral note saying why nothing happened. **Wrong or stale code:** one
++  red line under the heading, "That code didn't work.", with "I'm here"
++  still there. **Too early, ended, blocked:** the database's reason, as a
++  neutral note (red is for errors only).
++- Nothing is rotated or expires; a guest forwarding the link to someone on
++  the sofa is the same accepted risk as that person tapping "I'm here".
++
+ ## Open questions
+ 
+ 1. **Self check-ins count the same as the host's** (decided: check-in is
+diff --git a/e2e-local/live-mode.spec.ts b/e2e-local/live-mode.spec.ts
+index d87ffa0..29c39f0 100644
+--- a/e2e-local/live-mode.spec.ts
++++ b/e2e-local/live-mode.spec.ts
+@@ -58,7 +58,7 @@ test("a guest taps I'm here and sees who else is, with bios and a shared game",
+   // One tap.
+   await imHere.click();
+   await expect(page.getByText("You're here", { exact: true })).toBeVisible();
+-  await expect(page.getByText("4 of 5 here", { exact: true })).toBeVisible();
++  await expect(page.getByText("3 of 4 here", { exact: true })).toBeVisible(); // guests only, not the host
+   await expect(live.getByRole("heading", { name: "Who's here (4)" })).toBeFocused();
+   await expect(live.getByRole("link", { name: /Mia Me/ })).toContainText("You");
+   await expect(page.getByRole("button", { name: "I'm here" })).toHaveCount(0);
+@@ -87,11 +87,13 @@ test("the host has nothing to do: guests check themselves in, and the host can f
+   const page = await as(host);
+   await page.goto(`/events/${party.id}`);
+   const live = page.getByRole("region", { name: /Who's here/ });
+-  await expect(live.getByText("Guests check themselves in as they arrive. Nothing for you to do.")).toBeVisible();
++  await expect(
++    live.getByText("Guests check themselves in as they arrive. Someone hasn't opened Spuds? Show them the QR code."),
++  ).toBeVisible();
+   await expect(live.getByRole("heading", { name: "Who's here (2)" })).toBeVisible();
+-  await expect(page.getByText("2 of 3 here", { exact: true })).toBeVisible();
+-  // No per-guest chores on this screen, and no "I'm here" for the host.
+-  await expect(live.getByRole("button")).toHaveCount(0);
++  await expect(page.getByText("1 of 2 here", { exact: true })).toBeVisible(); // guests only
++  // No per-guest chores on this screen (only the QR code), and no "I'm here" for the host.
++  await expect(live.getByRole("button")).toHaveText(["Show QR code"]);
+   await expect(page.getByRole("button", { name: "I'm here" })).toHaveCount(0);
+ 
+   // Quinn is here but forgot to tap: the host can fix it from the guest page.
+@@ -241,3 +243,72 @@ test("when check-in opens, going guests get a notification that leads to the par
+   await expect(page).toHaveURL(new RegExp(`/events/${party.id}$`));
+   await expect(page.getByRole("button", { name: "I'm here" }).first()).toBeVisible();
+ });
++
++test("the host shows a QR code at the door; scanning it checks a guest in", async ({ as, visitor }) => {
++  const host = await createTestUser("host", { displayName: "Hana Host" });
++  const guest = await createTestUser("guest", { displayName: "Gus Guest" });
++  const waiting = await createTestUser("waiting", { displayName: "Wren Waiting" });
++  const party = await createTestParty(host, { ...LIVE, capacity: 1 });
++  await rsvp(guest, party.id);
++  await rsvp(waiting, party.id);
++  expect(await rsvpStatus(waiting.id, party.id)).toBe("waitlist");
++
++  // The host opens the code. It is drawn on the page: no image request.
++  const hostPage = await as(host);
++  await hostPage.goto(`/events/${party.id}`);
++  await hostPage.getByRole("button", { name: "Show QR code" }).click();
++  const dialog = hostPage.getByRole("dialog", { name: "Scan to check in" });
++  await expect(dialog).toBeVisible();
++  await expect(dialog.getByRole("img", { name: `QR code for checking in to ${party.title}` })).toBeVisible();
++  await expect(dialog.getByText("0 of 1 here", { exact: true })).toBeVisible();
++  await hostPage.keyboard.press("Escape");
++  await expect(dialog).toHaveCount(0);
++
++  // What the code says: the party page, with the host's secret.
++  const { data: code } = await host.client.rpc("door_code", { p_event: party.id });
++  expect(typeof code).toBe("string");
++  const scanned = `/events/${party.id}?arrive=${code}`;
++
++  // Signed out, a scan leads to sign-in and will come straight back.
++  const stranger = await visitor();
++  await stranger.goto(scanned);
++  await expect(stranger).toHaveURL(/\/login\?next=/);
++  expect(decodeURIComponent(new URL(stranger.url()).searchParams.get("next") ?? "")).toBe(scanned);
++
++  // A going guest is checked in by the scan and lands on the list, code gone from the address bar.
++  const guestPage = await as(guest);
++  await guestPage.goto(scanned);
++  await expect(guestPage).toHaveURL(new RegExp(`/events/${party.id}(#whos-here)?$`));
++  await expect(guestPage.getByText("You're here", { exact: true })).toBeVisible();
++  await expect(guestPage.getByRole("heading", { name: "Who's here (2)" })).toBeVisible();
++  expect(await checkedIn(guest.id, party.id)).toMatchObject({ checked_in_by: "code" });
++
++  // The host's dialog counts them in on its next refresh (every 30 s; reload stands in for the wait).
++  await hostPage.reload();
++  await hostPage.getByRole("button", { name: "Show QR code" }).click();
++  await expect(dialog.getByText("1 of 1 here", { exact: true })).toBeVisible();
++
++  // A wrong code says so and leaves "I'm here" in place; the waitlist isn't let in by a right one.
++  const other = await createTestUser("other", { displayName: "Ola Other" });
++  const otherParty = await createTestParty(host, LIVE);
++  await rsvp(other, otherParty.id);
++  const otherPage = await as(other);
++  await otherPage.goto(`/events/${otherParty.id}?arrive=${"0".repeat(32)}`);
++  await expect(otherPage.getByRole("alert").filter({ hasText: "That code didn't work." })).toBeVisible();
++  await expect(otherPage.getByRole("button", { name: "I'm here" }).first()).toBeVisible();
++  expect(await checkedIn(other.id, otherParty.id)).toMatchObject({ checked_in_at: null });
++
++  const waitingPage = await as(waiting);
++  await waitingPage.goto(scanned);
++  await expect(waitingPage.getByRole("status").filter({ hasText: "You're on the waitlist, so you can't check in yet." })).toBeVisible();
++  expect(await checkedIn(waiting.id, party.id)).toMatchObject({ checked_in_at: null });
++
++  // Brought along without an RSVP: the sheet opens, and saying yes finishes the check-in.
++  const walkIn = await createTestUser("walkin", { displayName: "Wally Walk-in" });
++  const walkInPage = await as(walkIn);
++  await walkInPage.goto(`/events/${otherParty.id}?arrive=${(await host.client.rpc("door_code", { p_event: otherParty.id })).data}`);
++  await walkInPage.getByRole("button", { name: "Confirm RSVP" }).click();
++  await expect(walkInPage).toHaveURL(new RegExp(`/events/${otherParty.id}(#whos-here)?$`));
++  await expect(walkInPage.getByText("You're here", { exact: true })).toBeVisible();
++  expect(await checkedIn(walkIn.id, otherParty.id)).toMatchObject({ checked_in_by: "code" });
++});
+diff --git a/package-lock.json b/package-lock.json
+index f3e5f20..0d28b6d 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -16,6 +16,7 @@
+         "lucide-react": "^0.510.0",
+         "mapbox-gl": "^3.27.0",
+         "next": "^15.5.21",
++        "qrcode": "^1.5.4",
+         "react": "^19.1.0",
+         "react-dom": "^19.1.0",
+         "resend": "^6.18.1",
+@@ -27,6 +28,7 @@
+         "@tailwindcss/postcss": "^4",
+         "@types/node": "^22",
+         "@types/pg": "^8.23.1",
++        "@types/qrcode": "^1.5.6",
+         "@types/react": "^19",
+         "@types/react-dom": "^19",
+         "pg": "^8.23.1",
+@@ -1514,6 +1516,16 @@
+         "pg-types": "^2.2.0"
+       }
+     },
++    "node_modules/@types/qrcode": {
++      "version": "1.5.6",
++      "resolved": "https://registry.npmjs.org/@types/qrcode/-/qrcode-1.5.6.tgz",
++      "integrity": "sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*"
++      }
++    },
+     "node_modules/@types/react": {
+       "version": "19.2.17",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.2.17.tgz",
+@@ -1689,6 +1701,30 @@
+         "url": "https://opencollective.com/vitest"
+       }
+     },
++    "node_modules/ansi-regex": {
++      "version": "5.0.1",
++      "resolved": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
++      "integrity": "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/ansi-styles": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
++      "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
++      "license": "MIT",
++      "dependencies": {
++        "color-convert": "^2.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
++      }
++    },
+     "node_modules/assertion-error": {
+       "version": "2.0.1",
+       "resolved": "https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz",
+@@ -1709,6 +1745,15 @@
+         "node": ">=4"
+       }
+     },
++    "node_modules/camelcase": {
++      "version": "5.3.1",
++      "resolved": "https://registry.npmjs.org/camelcase/-/camelcase-5.3.1.tgz",
++      "integrity": "sha512-L28STB170nwWS63UjtlEOE3dldQApaJXZkOI1uMFfzf3rRuPegHaHesyee+YxQ+W6SvRDQV6UrdOdRiR153wJg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/caniuse-lite": {
+       "version": "1.0.30001802",
+       "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001802.tgz",
+@@ -1745,6 +1790,17 @@
+       "integrity": "sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==",
+       "license": "MIT"
+     },
++    "node_modules/cliui": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/cliui/-/cliui-6.0.0.tgz",
++      "integrity": "sha512-t6wbgtoCXvAzst7QgXxJYqPt0usEfbgQdftEPbLL/cvv6HPE5VgvqCuAIDR0NgU52ds6rFwqrgakNLrHEjCbrQ==",
++      "license": "ISC",
++      "dependencies": {
++        "string-width": "^4.2.0",
++        "strip-ansi": "^6.0.0",
++        "wrap-ansi": "^6.2.0"
++      }
++    },
+     "node_modules/clsx": {
+       "version": "2.1.1",
+       "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
+@@ -1754,6 +1810,24 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/color-convert": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
++      "integrity": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
++      "license": "MIT",
++      "dependencies": {
++        "color-name": "~1.1.4"
++      },
++      "engines": {
++        "node": ">=7.0.0"
++      }
++    },
++    "node_modules/color-name": {
++      "version": "1.1.4",
++      "resolved": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
++      "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
++      "license": "MIT"
++    },
+     "node_modules/convert-source-map": {
+       "version": "2.0.0",
+       "resolved": "https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz",
+@@ -1791,6 +1865,15 @@
+         "url": "https://github.com/sponsors/kossnocorp"
+       }
+     },
++    "node_modules/decamelize": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/decamelize/-/decamelize-1.2.0.tgz",
++      "integrity": "sha512-z2S+W9X73hAUUki+N+9Za2lBlun89zigOyGrsax+KUQ6wKW4ZoWpEYBkGhQjwAjjDCkWxhY0VKEhk8wzY7F5cA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/detect-libc": {
+       "version": "2.1.2",
+       "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+@@ -1801,6 +1884,18 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/dijkstrajs": {
++      "version": "1.0.3",
++      "resolved": "https://registry.npmjs.org/dijkstrajs/-/dijkstrajs-1.0.3.tgz",
++      "integrity": "sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==",
++      "license": "MIT"
++    },
++    "node_modules/emoji-regex": {
++      "version": "8.0.0",
++      "resolved": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
++      "integrity": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
++      "license": "MIT"
++    },
+     "node_modules/enhanced-resolve": {
+       "version": "5.21.6",
+       "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.21.6.tgz",
+@@ -1866,6 +1961,19 @@
+         }
+       }
+     },
++    "node_modules/find-up": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/find-up/-/find-up-4.1.0.tgz",
++      "integrity": "sha512-PpOwAdQ/YlXQ2vj8a3h8IipDuYRi3wceVQQGYWxNINccq40Anw7BlsEXCMbt1Zt+OLA6Fq9suIpIWD0OsnISlw==",
++      "license": "MIT",
++      "dependencies": {
++        "locate-path": "^5.0.0",
++        "path-exists": "^4.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/fsevents": {
+       "version": "2.3.2",
+       "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.2.tgz",
+@@ -1881,6 +1989,15 @@
+         "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
+       }
+     },
++    "node_modules/get-caller-file": {
++      "version": "2.0.5",
++      "resolved": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
++      "integrity": "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==",
++      "license": "ISC",
++      "engines": {
++        "node": "6.* || 8.* || >= 10.*"
++      }
++    },
+     "node_modules/graceful-fs": {
+       "version": "4.2.11",
+       "resolved": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz",
+@@ -1897,6 +2014,15 @@
+         "node": ">=20.0.0"
+       }
+     },
++    "node_modules/is-fullwidth-code-point": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
++      "integrity": "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/jiti": {
+       "version": "2.7.0",
+       "resolved": "https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz",
+@@ -2168,6 +2294,18 @@
+         "url": "https://opencollective.com/parcel"
+       }
+     },
++    "node_modules/locate-path": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/locate-path/-/locate-path-5.0.0.tgz",
++      "integrity": "sha512-t7hw9pI+WvuwNJXwk5zVHpyhIqzg2qTlklJOf0mVxGSbe3Fp2VieZcduNYjaLDoy6p9uGpQEGWG87WpMKlNq8g==",
++      "license": "MIT",
++      "dependencies": {
++        "p-locate": "^4.1.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/lucide-react": {
+       "version": "0.510.0",
+       "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-0.510.0.tgz",
+@@ -2312,6 +2450,51 @@
+         "node": ">=12.20.0"
+       }
+     },
++    "node_modules/p-limit": {
++      "version": "2.3.0",
++      "resolved": "https://registry.npmjs.org/p-limit/-/p-limit-2.3.0.tgz",
++      "integrity": "sha512-//88mFWSJx8lxCzwdAABTJL2MyWB12+eIY7MDL2SqLmAkeKU9qxRvWuSyTjm3FUmpBEMuFfckAIqEaVGUDxb6w==",
++      "license": "MIT",
++      "dependencies": {
++        "p-try": "^2.0.0"
++      },
++      "engines": {
++        "node": ">=6"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/p-locate": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/p-locate/-/p-locate-4.1.0.tgz",
++      "integrity": "sha512-R79ZZ/0wAxKGu3oYMlz8jy/kbhsNrS7SKZ7PxEHBgJ5+F2mtFW2fK2cOtBh1cHYkQsbzFV7I+EoRKe6Yt0oK7A==",
++      "license": "MIT",
++      "dependencies": {
++        "p-limit": "^2.2.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/p-try": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/p-try/-/p-try-2.2.0.tgz",
++      "integrity": "sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/path-exists": {
++      "version": "4.0.0",
++      "resolved": "https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz",
++      "integrity": "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/pathe": {
+       "version": "2.0.3",
+       "resolved": "https://registry.npmjs.org/pathe/-/pathe-2.0.3.tgz",
+@@ -2467,6 +2650,15 @@
+         "node": ">=20"
+       }
+     },
++    "node_modules/pngjs": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/pngjs/-/pngjs-5.0.0.tgz",
++      "integrity": "sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/postal-mime": {
+       "version": "2.7.5",
+       "resolved": "https://registry.npmjs.org/postal-mime/-/postal-mime-2.7.5.tgz",
+@@ -2545,6 +2737,23 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/qrcode": {
++      "version": "1.5.4",
++      "resolved": "https://registry.npmjs.org/qrcode/-/qrcode-1.5.4.tgz",
++      "integrity": "sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==",
++      "license": "MIT",
++      "dependencies": {
++        "dijkstrajs": "^1.0.1",
++        "pngjs": "^5.0.0",
++        "yargs": "^15.3.1"
++      },
++      "bin": {
++        "qrcode": "bin/qrcode"
++      },
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/react": {
+       "version": "19.2.7",
+       "resolved": "https://registry.npmjs.org/react/-/react-19.2.7.tgz",
+@@ -2566,6 +2775,21 @@
+         "react": "^19.2.7"
+       }
+     },
++    "node_modules/require-directory": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
++      "integrity": "sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/require-main-filename": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/require-main-filename/-/require-main-filename-2.0.0.tgz",
++      "integrity": "sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==",
++      "license": "ISC"
++    },
+     "node_modules/resend": {
+       "version": "6.18.1",
+       "resolved": "https://registry.npmjs.org/resend/-/resend-6.18.1.tgz",
+@@ -2640,6 +2864,12 @@
+         "node": ">=10"
+       }
+     },
++    "node_modules/set-blocking": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/set-blocking/-/set-blocking-2.0.0.tgz",
++      "integrity": "sha512-KiKBS8AnWGEyLzofFfmvKwpdPzqiy16LvQfK3yv/fVH7Bj13/wl3JSR1J+rfgRE9q7xUJK4qvgS8raSOeLUehw==",
++      "license": "ISC"
++    },
+     "node_modules/sharp": {
+       "version": "0.34.5",
+       "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.34.5.tgz",
+@@ -2735,6 +2965,32 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/string-width": {
++      "version": "4.2.3",
++      "resolved": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
++      "integrity": "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
++      "license": "MIT",
++      "dependencies": {
++        "emoji-regex": "^8.0.0",
++        "is-fullwidth-code-point": "^3.0.0",
++        "strip-ansi": "^6.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/strip-ansi": {
++      "version": "6.0.1",
++      "resolved": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
++      "integrity": "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-regex": "^5.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/styled-jsx": {
+       "version": "5.1.6",
+       "resolved": "https://registry.npmjs.org/styled-jsx/-/styled-jsx-5.1.6.tgz",
+@@ -3304,6 +3560,12 @@
+         }
+       }
+     },
++    "node_modules/which-module": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/which-module/-/which-module-2.0.1.tgz",
++      "integrity": "sha512-iBdZ57RDvnOR9AGBhML2vFZf7h8vmBjhoaZqODJBFWHVtKkDmKuHai3cx5PgVMrX5YDNp27AofYbAwctSS+vhQ==",
++      "license": "ISC"
++    },
+     "node_modules/why-is-node-running": {
+       "version": "2.3.0",
+       "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-2.3.0.tgz",
+@@ -3321,6 +3583,20 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/wrap-ansi": {
++      "version": "6.2.0",
++      "resolved": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-6.2.0.tgz",
++      "integrity": "sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-styles": "^4.0.0",
++        "string-width": "^4.1.0",
++        "strip-ansi": "^6.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/xtend": {
+       "version": "4.0.2",
+       "resolved": "https://registry.npmjs.org/xtend/-/xtend-4.0.2.tgz",
+@@ -3330,6 +3606,47 @@
+       "engines": {
+         "node": ">=0.4"
+       }
++    },
++    "node_modules/y18n": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmjs.org/y18n/-/y18n-4.0.3.tgz",
++      "integrity": "sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ==",
++      "license": "ISC"
++    },
++    "node_modules/yargs": {
++      "version": "15.4.1",
++      "resolved": "https://registry.npmjs.org/yargs/-/yargs-15.4.1.tgz",
++      "integrity": "sha512-aePbxDmcYW++PaqBsJ+HYUFwCdv4LVvdnhBy78E57PIor8/OVvhMrADFFEDh8DHDFRv/O9i3lPhsENjO7QX0+A==",
++      "license": "MIT",
++      "dependencies": {
++        "cliui": "^6.0.0",
++        "decamelize": "^1.2.0",
++        "find-up": "^4.1.0",
++        "get-caller-file": "^2.0.1",
++        "require-directory": "^2.1.1",
++        "require-main-filename": "^2.0.0",
++        "set-blocking": "^2.0.0",
++        "string-width": "^4.2.0",
++        "which-module": "^2.0.0",
++        "y18n": "^4.0.0",
++        "yargs-parser": "^18.1.2"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/yargs-parser": {
++      "version": "18.1.3",
++      "resolved": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-18.1.3.tgz",
++      "integrity": "sha512-o50j0JeToy/4K6OZcaQmW6lyXXKhq7csREXcDwk2omFPJEwUNOVtJKvmDr9EI1fAJZUyZcRF7kxGBWmRXudrCQ==",
++      "license": "ISC",
++      "dependencies": {
++        "camelcase": "^5.0.0",
++        "decamelize": "^1.2.0"
++      },
++      "engines": {
++        "node": ">=6"
++      }
+     }
+   }
+ }
+diff --git a/package.json b/package.json
+index b8b4c54..631fe64 100644
+--- a/package.json
++++ b/package.json
+@@ -29,6 +29,7 @@
+     "lucide-react": "^0.510.0",
+     "mapbox-gl": "^3.27.0",
+     "next": "^15.5.21",
++    "qrcode": "^1.5.4",
+     "react": "^19.1.0",
+     "react-dom": "^19.1.0",
+     "resend": "^6.18.1",
+@@ -40,6 +41,7 @@
+     "@tailwindcss/postcss": "^4",
+     "@types/node": "^22",
+     "@types/pg": "^8.23.1",
++    "@types/qrcode": "^1.5.6",
+     "@types/react": "^19",
+     "@types/react-dom": "^19",
+     "pg": "^8.23.1",
+diff --git a/src/app/(public)/events/[id]/door-code.tsx b/src/app/(public)/events/[id]/door-code.tsx
+new file mode 100644
+index 0000000..c4e4835
+--- /dev/null
++++ b/src/app/(public)/events/[id]/door-code.tsx
+@@ -0,0 +1,90 @@
++"use client";
++
++import { Button } from "@/components/ui/button";
++import type { QrDrawing } from "@/lib/door-code";
++import { useDialogFocus } from "@/lib/use-dialog-focus";
++import { QrCode, X } from "lucide-react";
++import { useState } from "react";
++
++/**
++ * The host's door code: a button in the live section that opens a
++ * full-screen QR code to hold up at the door. A guest points their camera
++ * at it, lands on the party page and is checked in. It is a second way to
++ * check in, for guests who haven't opened Spuds; "I'm here" still works.
++ *
++ * The QR code is drawn as one path, dark on white inside the SVG itself,
++ * whatever the theme: a camera needs that contrast, so this is image
++ * content, not a surface.
++ */
++export function DoorCode({
++  title,
++  drawing,
++  hereCount,
++}: {
++  title: string;
++  drawing: QrDrawing;
++  /** "3 of 7 here", guests only, refreshed with the page */
++  hereCount: string;
++}) {
++  const [open, setOpen] = useState(false);
++  const dialog = useDialogFocus<HTMLDivElement>(open, () => setOpen(false));
++
++  return (
++    <>
++      <Button variant="outline" className="mt-3 w-full" onClick={() => setOpen(true)}>
++        <QrCode className="size-4" /> Show QR code
++      </Button>
++
++      {open && (
++        <div
++          ref={dialog}
++          role="dialog"
++          aria-modal="true"
++          aria-labelledby="door-code-title"
++          className="fixed inset-0 z-50 flex flex-col bg-surface motion-safe:animate-[spuds-sheet_.16s_ease-out]"
++        >
++          <div className="flex items-center justify-end p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
++            <button
++              type="button"
++              onClick={() => setOpen(false)}
++              aria-label="Close"
++              className="flex size-11 items-center justify-center rounded-full text-soil-800/70 hover:bg-soil-800/5 hover:text-soil-800"
++            >
++              <X className="size-5" />
++            </button>
++          </div>
++
++          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
++            <div>
++              <h2 id="door-code-title" className="font-display text-3xl font-extrabold tracking-tight">
++                Scan to check in
++              </h2>
++              <p className="mt-1 truncate text-base text-soil-800/70">{title}</p>
++            </div>
++
++            <svg
++              role="img"
++              aria-label={`QR code for checking in to ${title}`}
++              viewBox={`0 0 ${drawing.size} ${drawing.size}`}
++              shapeRendering="crispEdges"
++              className="aspect-square w-full max-w-[min(80vw,320px)] rounded-xl"
++            >
++              <rect width={drawing.size} height={drawing.size} fill="#ffffff" />
++              <path d={drawing.d} fill="#111111" />
++            </svg>
++
++            <div>
++              <p className="font-display text-lg font-extrabold" aria-live="polite">
++                {hereCount}
++              </p>
++              <p className="mt-1 max-w-xs text-sm text-soil-800/70">
++                A guest points their camera at this. If they&apos;re going, it checks them in. Anyone
++                else lands on the party page.
++              </p>
++            </div>
++          </div>
++        </div>
++      )}
++    </>
++  );
++}
+diff --git a/src/app/(public)/events/[id]/live-section.tsx b/src/app/(public)/events/[id]/live-section.tsx
+index a7dea93..1974760 100644
+--- a/src/app/(public)/events/[id]/live-section.tsx
++++ b/src/app/(public)/events/[id]/live-section.tsx
+@@ -1,8 +1,10 @@
++import { DoorCode } from "./door-code";
+ import { LiveRefresh, UndoMyCheckIn } from "./live-controls";
+ import { Mascot } from "@/components/brand";
+ import { Avatar } from "@/components/ui/avatar";
+ import { Badge } from "@/components/ui/badge";
+-import { headcount, type LivePerson } from "@/lib/live";
++import type { ArriveNotice, QrDrawing } from "@/lib/door-code";
++import { arrivals, headcount, type LivePerson } from "@/lib/live";
+ import Link from "next/link";
+ 
+ function HereRow({ person }: { person: LivePerson }) {
+@@ -43,24 +45,33 @@ function HereRow({ person }: { person: LivePerson }) {
+  * each name, so two people who have just met have something to start with.
+  *
+  * Checking in is the guests' job, not the host's: the host sees the same
+- * list and only a link to fix it.
++ * list, a QR code to show anyone who hasn't opened Spuds (the door code,
++ * migration 00049), and a link to fix the list.
+  *
+  * Everyone going sees the list whether or not they have checked in: hiding
+  * it would only push people to tap "I'm here" from the sofa.
+  */
+ export function LiveSection({
+   eventId,
++  title,
+   here,
+   onTheirWay,
+   isHost,
+   checkedIn,
++  doorCode = null,
++  notice = null,
+ }: {
+   eventId: string;
++  title: string;
+   here: LivePerson[];
+   onTheirWay: LivePerson[];
+   isHost: boolean;
+   /** the viewer has tapped "I'm here" (always false for the host) */
+   checkedIn: boolean;
++  /** the host's QR code, drawn; null for guests */
++  doorCode?: QrDrawing | null;
++  /** one line to a guest whose scan didn't check them in, and why */
++  notice?: ArriveNotice | null;
+ }) {
+   const guestsHere = here.filter((p) => !p.isHost);
+   const onlyYou = checkedIn && guestsHere.length === 1;
+@@ -78,7 +89,9 @@ export function LiveSection({
+       </h2>
+       <p className="mt-1 text-sm text-soil-800/70">
+         {isHost
+-          ? "Guests check themselves in as they arrive. Nothing for you to do."
++          ? doorCode
++            ? "Guests check themselves in as they arrive. Someone hasn't opened Spuds? Show them the QR code."
++            : "Guests check themselves in as they arrive. Nothing for you to do."
+           : checkedIn
+             ? onlyYou
+               ? "You're the first guest here. Everyone else shows up here as they arrive."
+@@ -88,6 +101,27 @@ export function LiveSection({
+               : `${others} ${others === 1 ? "person is" : "people are"} here. Tap I'm here when you arrive.`}
+       </p>
+ 
++      {notice && (
++        <p
++          role={notice.tone === "error" ? "alert" : "status"}
++          className={
++            notice.tone === "error"
++              ? "mt-2 text-sm font-semibold text-red-600"
++              : "mt-2 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70"
++          }
++        >
++          {notice.text}
++        </p>
++      )}
++
++      {isHost && doorCode && (
++        <DoorCode
++          title={title}
++          drawing={doorCode}
++          hereCount={`${arrivals(here, onTheirWay).arrived} of ${arrivals(here, onTheirWay).expected} here`}
++        />
++      )}
++
+       {onlyYou && (
+         <div className="flex justify-center py-2">
+           <Mascot className="size-16" />
+diff --git a/src/app/(public)/events/[id]/page.tsx b/src/app/(public)/events/[id]/page.tsx
+index b169cd9..f2596c9 100644
+--- a/src/app/(public)/events/[id]/page.tsx
++++ b/src/app/(public)/events/[id]/page.tsx
+@@ -11,7 +11,16 @@ import { labelsDemoParties } from "@/lib/demo";
+ import { getDemoMode } from "@/lib/demo-mode";
+ import { InviteGate } from "./invite-gate";
+ import { LiveSection } from "./live-section";
+-import { headcount, isLiveNow, liveRoster } from "@/lib/live";
++import { arrivals, isLiveNow, liveRoster } from "@/lib/live";
++import {
++  doorCodeParam,
++  doorCodeSignInPath,
++  doorCodeUrl,
++  qrDrawing,
++  type ArriveNotice,
++  type QrDrawing,
++} from "@/lib/door-code";
++import { userMessage } from "@/lib/errors";
+ import { loadPresence, withPresence } from "@/lib/presence";
+ import { AddToCalendar } from "@/components/add-to-calendar";
+ import { calendarLocation } from "@/lib/calendar";
+@@ -63,7 +72,7 @@ import { notFound, redirect } from "next/navigation";
+ 
+ type Params = {
+   params: Promise<{ id: string }>;
+-  searchParams: Promise<{ join?: string; from?: string; invite?: string }>;
++  searchParams: Promise<{ join?: string; from?: string; invite?: string; arrive?: string }>;
+ };
+ 
+ /** What Discord, iMessage and friends show when a party link is pasted. */
+@@ -111,11 +120,17 @@ export default async function EventDetailPage({
+   searchParams,
+ }: Params) {
+   const { id } = await params;
+-  const { join, from, invite } = await searchParams;
++  const { join, from, invite, arrive } = await searchParams;
+   const inviteCode = inviteCodeParam(invite);
++  // The host's QR code was scanned (docs/design/live-mode.md, "Door code").
++  const arriveCode = doorCodeParam(arrive);
+   const supabase = await createClient();
+   const { profile: viewer } = await getCurrentProfile();
+ 
++  // Scanned the door code while signed out: sign in, then straight back
++  // here with the code, so the check-in still happens.
++  if (arriveCode && !viewer) redirect(doorCodeSignInPath(id, arriveCode));
++
+   // Signed in from a shared link but never finished setup: do that first,
+   // then come straight back.
+   if (viewer && !viewer.onboarded) {
+@@ -123,6 +138,7 @@ export default async function EventDetailPage({
+     if (join) back.set("join", join);
+     if (inviterUsername(from)) back.set("from", inviterUsername(from)!);
+     if (inviteCode) back.set("invite", inviteCode);
++    if (arriveCode) back.set("arrive", arriveCode);
+     const query = back.toString();
+     redirect(
+       `/onboarding?next=${encodeURIComponent(`/events/${id}${query ? `?${query}` : ""}`)}`
+@@ -192,6 +208,34 @@ export default async function EventDetailPage({
+   }
+   const iAmHere = !!going.find((a) => a.user_id === viewer?.id)?.checked_in_at;
+ 
++  // A going guest who scanned the host's code is checked in by it, then
++  // lands on the list without the code in the address bar. The database
++  // checks the code and the hours; if it says no, the page says why and
++  // "I'm here" is still there. Someone on the waitlist or awaiting approval
++  // is told why nothing happened; anyone else just sees the party.
++  let arriveNotice: ArriveNotice | null = null;
++  if (arriveCode && viewer && !isHost) {
++    if (myRsvp === "going") {
++      if (iAmHere) redirect(`/events/${id}#whos-here`);
++      const { error } = await supabase.rpc("check_in_with_code", { p_event: id, p_code: arriveCode });
++      if (!error) redirect(`/events/${id}#whos-here`);
++      const text = userMessage(error, "That code didn't work.");
++      // Only a bad code is an error; the hours and a block are facts to note.
++      arriveNotice = { text, tone: /didn't work/.test(text) ? "error" : "note" };
++    } else if (myRsvp === "waitlist") {
++      arriveNotice = { text: "You're on the waitlist, so you can't check in yet. Ask the host to let you in.", tone: "note" };
++    } else if (myRsvp === "requested") {
++      arriveNotice = { text: "The host hasn't approved your request yet, so you can't check in.", tone: "note" };
++    }
++  }
++
++  // The host's door code, drawn as a QR code to show at the door.
++  let doorCode: QrDrawing | null = null;
++  if (liveMode && isHost) {
++    const { data: code } = await supabase.rpc("door_code", { p_event: event.id });
++    if (typeof code === "string") doorCode = qrDrawing(doorCodeUrl(event.id, code));
++  }
++
+   // New members: remember the first party they opened and who invited them
+   // (migration 00043). The database ignores it after the first time.
+   if (viewer && Date.now() - new Date(viewer.created_at).getTime() < 7 * 86_400_000) {
+@@ -503,12 +547,28 @@ export default async function EventDetailPage({
+           {roster && (
+             <LiveSection
+               eventId={event.id}
++              title={event.title}
+               here={roster.here}
+               onTheirWay={roster.onTheirWay}
+               isHost={isHost}
+               checkedIn={iAmHere}
++              doorCode={doorCode}
++              notice={arriveNotice}
+             />
+           )}
++          {!roster && arriveNotice && (
++            // Scanned outside live mode, or without a spot: say so here.
++            <p
++              role={arriveNotice.tone === "error" ? "alert" : "status"}
++              className={
++                arriveNotice.tone === "error"
++                  ? "mt-5 text-sm font-semibold text-red-600"
++                  : "mt-5 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70"
++              }
++            >
++              {arriveNotice.text}
++            </p>
++          )}
+ 
+           {isExample && (
+             <p role="note" className="mt-5 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70">
+@@ -861,15 +921,16 @@ export default async function EventDetailPage({
+                   roster
+                     ? {
+                         checkedIn: iAmHere,
+-                        here: headcount(roster.here),
+-                        total: headcount(roster.here) + headcount(roster.onTheirWay),
++                        here: arrivals(roster.here, roster.onTheirWay).arrived,
++                        total: arrivals(roster.here, roster.onTheirWay).expected,
+                         chatHref: conversation ? `/messages/${conversation.id}` : null,
+                       }
+                     : null
+                 }
+                 autoOpen={
+-                  join === "1" && (myRsvp === null || myRsvp === "cancelled")
++                  (join === "1" || !!arriveCode) && (myRsvp === null || myRsvp === "cancelled")
+                 }
++                arriveCode={arriveCode}
+               />
+             )}
+           </div>
+diff --git a/src/app/(public)/events/[id]/rsvp-panel.tsx b/src/app/(public)/events/[id]/rsvp-panel.tsx
+index 05ff79a..36f201d 100644
+--- a/src/app/(public)/events/[id]/rsvp-panel.tsx
++++ b/src/app/(public)/events/[id]/rsvp-panel.tsx
+@@ -19,6 +19,7 @@ export function RsvpPanel({
+   canInvite = true,
+   autoOpen = false,
+   live = null,
++  arriveCode = null,
+ }: {
+   eventId: string;
+   myStatus: Attendee["status"] | null;
+@@ -32,11 +33,17 @@ export function RsvpPanel({
+   canInvite?: boolean;
+   /**
+    * Set while the party is on, for the host and going guests: the bar turns
+-   * into "I'm here", then a count of who has arrived.
++   * into "I'm here", then a count of who has arrived (guests only).
+    */
+   live?: { checkedIn: boolean; here: number; total: number; chatHref: string | null } | null;
+   /** Open straight to the RSVP sheet (arriving back from sign-up). */
+   autoOpen?: boolean;
++  /**
++   * They scanned the host's QR code at the door without an RSVP: once
++   * they're going, go back with the code so it checks them in, instead
++   * of to the share page.
++   */
++  arriveCode?: string | null;
+ }) {
+   const router = useRouter();
+   const [open, setOpen] = useState(autoOpen);
+@@ -149,8 +156,9 @@ export function RsvpPanel({
+         return;
+       }
+       setOpen(false);
++      if (result.status === "going" && arriveCode) router.push(`/events/${eventId}?arrive=${arriveCode}`);
+       // Straight to inviting friends: the moment they're most excited.
+-      if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
++      else if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
+       else router.refresh();
+     });
+   }
+diff --git a/src/lib/door-code.test.ts b/src/lib/door-code.test.ts
+new file mode 100644
+index 0000000..f8cb929
+--- /dev/null
++++ b/src/lib/door-code.test.ts
+@@ -0,0 +1,39 @@
++import { describe, expect, it } from "vitest";
++import { doorCodeParam, doorCodeSignInPath, doorCodeUrl, qrDrawing } from "./door-code";
++
++const CODE = "0f3a9c2e5b7d4a1c8e6f2b9d7c5a3e1f";
++
++describe("door code", () => {
++  it("only accepts a code shaped like ours", () => {
++    expect(doorCodeParam(CODE)).toBe(CODE);
++    expect(doorCodeParam([CODE, "other"])).toBe(CODE);
++    expect(doorCodeParam(undefined)).toBeNull();
++    expect(doorCodeParam("")).toBeNull();
++    expect(doorCodeParam("abc")).toBeNull();
++    expect(doorCodeParam(CODE.toUpperCase())).toBeNull();
++    expect(doorCodeParam(`${CODE}' or 1=1`)).toBeNull();
++  });
++
++  it("points the QR code at the party page on the site", () => {
++    expect(doorCodeUrl("party-1", CODE, "https://getspuds.com/")).toBe(
++      `https://getspuds.com/events/party-1?arrive=${CODE}`,
++    );
++  });
++
++  it("sends a signed-out scanner to sign in and straight back", () => {
++    const path = doorCodeSignInPath("party-1", CODE);
++    expect(path.startsWith("/login?next=")).toBe(true);
++    expect(decodeURIComponent(path.slice("/login?next=".length))).toBe(`/events/party-1?arrive=${CODE}`);
++  });
++
++  it("draws a square code with a quiet zone and the same modules each time", () => {
++    const url = doorCodeUrl("8b4c1d2e-0000-4000-8000-000000000000", CODE);
++    const drawing = qrDrawing(url);
++    // A QR code is 21 + 4n modules a side; ours adds four of quiet zone each side.
++    expect((drawing.size - 8 - 21) % 4).toBe(0);
++    expect(drawing.d.startsWith("M4 4h1v1h-1z")).toBe(true); // the top-left finder pattern
++    expect(drawing.d).not.toMatch(/M[0-3] /);
++    expect(qrDrawing(url)).toEqual(drawing);
++    expect(qrDrawing(url + "x").d).not.toBe(drawing.d);
++  });
++});
+diff --git a/src/lib/door-code.ts b/src/lib/door-code.ts
+new file mode 100644
+index 0000000..4e39a6a
+--- /dev/null
++++ b/src/lib/door-code.ts
+@@ -0,0 +1,60 @@
++/**
++ * The host's door code (migration 00049): a QR code on the host's phone
++ * that guests scan when they arrive. It opens the party page with the
++ * party's secret code, and the page checks the guest in. Pure, so it can be
++ * unit tested; the party page does the database calls.
++ */
++import QRCode from "qrcode";
++
++const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://getspuds.com";
++
++/** The query parameter the QR code carries. */
++export const ARRIVE_PARAM = "arrive";
++
++/** Codes are a UUID without dashes (see the migration's default). */
++const CODE_SHAPE = /^[0-9a-f]{32}$/;
++
++/** The code from the URL, or null for anything that isn't shaped like one. */
++export function doorCodeParam(value: string | string[] | null | undefined): string | null {
++  const code = Array.isArray(value) ? value[0] : value;
++  return code && CODE_SHAPE.test(code) ? code : null;
++}
++
++/** What the QR code says: the party page, with the code. */
++export function doorCodeUrl(eventId: string, code: string, site: string = SITE) {
++  return `${site.replace(/\/$/, "")}/events/${eventId}?${ARRIVE_PARAM}=${code}`;
++}
++
++/** Where to send a signed-out scanner, so they come back with the code. */
++export function doorCodeSignInPath(eventId: string, code: string) {
++  return `/login?next=${encodeURIComponent(`/events/${eventId}?${ARRIVE_PARAM}=${code}`)}`;
++}
++
++/** Why a scan didn't check someone in. Only a bad code is an error. */
++export type ArriveNotice = { text: string; tone: "error" | "note" };
++
++export type QrDrawing = {
++  /** modules per side, plus the quiet zone */
++  size: number;
++  /** one SVG path for every dark module, in module units */
++  d: string;
++};
++
++/** The quiet zone the QR spec asks for around a code, in modules. */
++const QUIET = 4;
++
++/**
++ * The QR code as one SVG path, so it can be drawn inline with no image
++ * request and no HTML injection. Medium error correction: a phone screen is
++ * clean, and a smaller code scans from further away.
++ */
++export function qrDrawing(text: string): QrDrawing {
++  const { modules } = QRCode.create(text, { errorCorrectionLevel: "M" });
++  const parts: string[] = [];
++  for (let row = 0; row < modules.size; row++) {
++    for (let col = 0; col < modules.size; col++) {
++      if (modules.get(row, col)) parts.push(`M${col + QUIET} ${row + QUIET}h1v1h-1z`);
++    }
++  }
++  return { size: modules.size + QUIET * 2, d: parts.join("") };
++}
+diff --git a/src/lib/live.test.ts b/src/lib/live.test.ts
+index d04f829..de16de6 100644
+--- a/src/lib/live.test.ts
++++ b/src/lib/live.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { gameCaption, headcount, isLiveNow, liveRoster } from "./live";
++import { arrivals, gameCaption, headcount, isLiveNow, liveRoster, type LivePerson } from "./live";
+ 
+ const at = (iso: string) => new Date(iso);
+ const START = "2027-01-09T00:00:00Z";
+@@ -84,3 +84,18 @@ describe("liveRoster", () => {
+     expect(liveRoster({ ...base, blocked: new Set(["host"]) }).here.map((x) => x.userId)).not.toContain("host");
+   });
+ });
++
++describe("arrivals", () => {
++  const person = (over: Partial<LivePerson>): LivePerson => ({
++    userId: "u", attendeeId: null, username: "u", name: "U", avatarUrl: null, bio: null,
++    guests: 0, isHost: false, isYou: false, caption: null, ...over,
++  });
++  it("counts guests and the friends they brought, never the host", () => {
++    const host = person({ userId: "h", isHost: true });
++    expect(arrivals([host], [])).toEqual({ arrived: 0, expected: 0 });
++    expect(arrivals([host, person({ userId: "a", guests: 1 })], [person({ userId: "b" })])).toEqual({
++      arrived: 2,
++      expected: 3,
++    });
++  });
++});
+diff --git a/src/lib/live.ts b/src/lib/live.ts
+index e5eec9e..1c3b6ca 100644
+--- a/src/lib/live.ts
++++ b/src/lib/live.ts
+@@ -120,3 +120,13 @@ export function liveRoster(input: {
+ export function headcount(people: LivePerson[]) {
+   return people.reduce((n, p) => n + 1 + p.guests, 0);
+ }
++
++/**
++ * "N of M here", counting guests only (founder's decision, 2026-12-25): the
++ * host heads the list but isn't someone who arrives, so "1 of 3 here" with
++ * nobody through the door read wrong.
++ */
++export function arrivals(here: LivePerson[], onTheirWay: LivePerson[]) {
++  const arrived = headcount(here.filter((p) => !p.isHost));
++  return { arrived, expected: arrived + headcount(onTheirWay) };
++}
+diff --git a/src/lib/presence.ts b/src/lib/presence.ts
+index 9aabd1e..9d7c704 100644
+--- a/src/lib/presence.ts
++++ b/src/lib/presence.ts
+@@ -13,7 +13,7 @@ export type PresenceRow = {
+   event_id: string;
+   user_id: string;
+   checked_in_at: string;
+-  checked_in_by: "self" | "host" | null;
++  checked_in_by: "self" | "host" | "code" | null;
+ };
+ 
+ type RpcClient = {
+@@ -43,7 +43,7 @@ export function withPresence<T extends { user_id: string }>(
+   eventId: string,
+   rows: T[],
+   presence: PresenceRow[],
+-): (T & { checked_in_at: string | null; checked_in_by: "self" | "host" | null })[] {
++): (T & { checked_in_at: string | null; checked_in_by: "self" | "host" | "code" | null })[] {
+   const byUser = new Map(
+     presence.filter((p) => p.event_id === eventId).map((p) => [p.user_id, p] as const),
+   );
+diff --git a/src/lib/types.ts b/src/lib/types.ts
+index e96984d..df83d1c 100644
+--- a/src/lib/types.ts
++++ b/src/lib/types.ts
+@@ -103,8 +103,8 @@ export type Attendee = {
+   joined_at: string;
+   /** Set by the host via set_attendance(); null until checked in. */
+   checked_in_at?: string | null;
+-  /** "self": the guest tapped "I'm here"; "host": the host recorded it */
+-  checked_in_by?: "self" | "host" | null;
++  /** "self": the guest tapped "I'm here"; "code": they scanned the host's QR code; "host": the host recorded it */
++  checked_in_by?: "self" | "host" | "code" | null;
+   profile?: Profile;
+ };
+ 
+diff --git a/supabase/migrations/00049_door_code.sql b/supabase/migrations/00049_door_code.sql
+new file mode 100644
+index 0000000..ceb7965
+--- /dev/null
++++ b/supabase/migrations/00049_door_code.sql
+@@ -0,0 +1,120 @@
++-- =============================================================
++-- SPUDS — the host's door code (QR check-in)
++--
++-- Live mode asks guests to open Spuds and tap "I'm here", but nothing
++-- makes them open it (no push notifications). The host can now show a QR
++-- code on their phone at the door. Scanning it opens the party page with
++-- the party's door code, and the code checks the guest in on the spot.
++--
++-- Rules, enforced here:
++--   * each party has one secret code; only the host can read it
++--   * the code checks in the person scanning, and only them: same rules as
++--     "I'm here" (going, during the party, no block with the host)
++--   * checked_in_by records 'code', so the founder's numbers can tell a
++--     scan from a tap from a host's roll call. Everywhere else it counts
++--     as a guest's own check-in: the host can confirm it, the guest can
++--     undo it.
++--
++-- Tapping "I'm here" still works. The code is a second way in, not a gate.
++-- =============================================================
++
++alter table public.event_attendees drop constraint if exists event_attendees_checked_in_by_check;
++alter table public.event_attendees add constraint event_attendees_checked_in_by_check
++  check (checked_in_by is null or checked_in_by in ('host', 'self', 'code'));
++
++create table if not exists public.event_door_codes (
++  event_id   uuid primary key references public.events(id) on delete cascade,
++  code       text not null default replace(gen_random_uuid()::text, '-', ''),
++  created_at timestamptz not null default now()
++);
++
++-- Nobody reads or writes the table through the API; the two functions
++-- below are the only way in.
++alter table public.event_door_codes enable row level security;
++revoke all on table public.event_door_codes from public, anon, authenticated;
++
++-- The host's code, made the first time they ask for it.
++create or replace function public.door_code(p_event uuid)
++returns text
++language plpgsql
++security definer set search_path = public
++as $$
++declare
++  found text;
++begin
++  if not exists (
++    select 1 from events e
++     where e.id = p_event and e.host_id = auth.uid() and e.status = 'published'
++  ) then
++    raise exception 'Only the host can show the door code.' using errcode = 'P0001';
++  end if;
++
++  insert into event_door_codes (event_id) values (p_event)
++  on conflict (event_id) do nothing;
++
++  select code into found from event_door_codes where event_id = p_event;
++  return found;
++end;
++$$;
++revoke execute on function public.door_code(uuid) from public, anon;
++grant execute on function public.door_code(uuid) to authenticated;
++
++-- "I'm here", by scanning the host's code. The checks match check_in_myself
++-- (migration 00048), plus the code itself. A wrong code is refused before
++-- anything else is looked at, so it reveals nothing about the party.
++create or replace function public.check_in_with_code(p_event uuid, p_code text)
++returns timestamptz
++language plpgsql
++security definer set search_path = public
++as $$
++declare
++  me uuid := auth.uid();
++  a record;
++  stamp timestamptz;
++begin
++  if me is null then
++    raise exception 'Sign in to check in.' using errcode = 'P0001';
++  end if;
++  if p_code is null or not exists (
++    select 1 from event_door_codes d where d.event_id = p_event and d.code = p_code
++  ) then
++    raise exception 'That code didn''t work.' using errcode = 'P0001';
++  end if;
++
++  select ea.id, ea.status, ea.checked_in_at, ea.checked_in_by,
++         e.host_id, e.status as event_status, e.start_time,
++         coalesce(e.end_time, e.start_time + interval '4 hours') as end_time
++    into a
++    from event_attendees ea
++    join events e on e.id = ea.event_id
++   where ea.event_id = p_event and ea.user_id = me;
++
++  if a.id is null or a.status <> 'going' then
++    raise exception 'Only guests who are going can check in.' using errcode = 'P0001';
++  end if;
++  if private.is_blocked(me, a.host_id) then
++    raise exception 'You can''t check in to this party.' using errcode = 'P0001';
++  end if;
++  if a.event_status <> 'published' then
++    raise exception 'This party isn''t running.' using errcode = 'P0001';
++  end if;
++  if now() < a.start_time - interval '30 minutes' then
++    raise exception 'Check-in opens 30 minutes before the party starts.' using errcode = 'P0001';
++  end if;
++  if now() > a.end_time then
++    raise exception 'This party has ended.' using errcode = 'P0001';
++  end if;
++
++  perform set_config('spuds.attendance_write', 'on', true);
++  update event_attendees
++     set checked_in_at = coalesce(checked_in_at, now()),
++         checked_in_by = coalesce(checked_in_by, 'code')
++   where id = a.id
++  returning checked_in_at into stamp;
++  perform set_config('spuds.attendance_write', 'off', true);
++
++  return stamp;
++end;
++$$;
++revoke execute on function public.check_in_with_code(uuid, text) from public, anon;
++grant execute on function public.check_in_with_code(uuid, text) to authenticated;
+diff --git a/tests/db/catalog.test.ts b/tests/db/catalog.test.ts
+index 3edc1ce..23ea5e0 100644
+--- a/tests/db/catalog.test.ts
++++ b/tests/db/catalog.test.ts
+@@ -30,7 +30,9 @@ const CALLABLE_WHEN_SIGNED_IN = [
+   "public.admin_weekly_numbers", // admins only (checked inside)
+   "public.blocked_user_ids", // the caller's own blocks, both directions
+   "public.check_in_myself", // the caller's own RSVP, inside the party's hours
++  "public.check_in_with_code", // the caller's own RSVP, with the host's door code
+   "public.delete_my_account", // the caller's own account, username retyped
++  "public.door_code", // host only (checked inside)
+   "public.host_party_views", // the caller's own parties
+   "public.is_admin", // answers about the caller only
+   "public.party_presence", // check-ins, for the host and going guests only (checked inside)
+diff --git a/tests/db/door-code.test.ts b/tests/db/door-code.test.ts
+new file mode 100644
+index 0000000..ced0d73
+--- /dev/null
++++ b/tests/db/door-code.test.ts
+@@ -0,0 +1,178 @@
++/**
++ * The host's door code (migration 00049): a QR code the host shows at the
++ * door. Only the host can read a party's code; the code checks in the going
++ * guest who scanned it, under the same rules as "I'm here".
++ */
++import { describe, expect, it } from "vitest";
++import { adminClient, anonClient, createTestParty, createTestUser, rsvp, type TestUser } from "../support/supabase";
++import { sql } from "../support/world";
++
++const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
++const row = async (userId: string, partyId: string) =>
++  (await sql<{ id: string; at: Date | null; by: string | null }>(
++    `select id, checked_in_at as at, checked_in_by as by from event_attendees where user_id = '${userId}' and event_id = '${partyId}'`,
++  ))[0];
++const codeOf = (user: TestUser, partyId: string) => user.client.rpc("door_code", { p_event: partyId });
++const scan = (user: TestUser, partyId: string, code: string | null) =>
++  user.client.rpc("check_in_with_code", { p_event: partyId, p_code: code });
++/** A party that started ten minutes ago and runs two more hours. */
++const liveParty = (host: TestUser, extra = {}) =>
++  createTestParty(host, { start_time: inMinutes(-10), end_time: inMinutes(120), ...extra });
++const WRONG = "0".repeat(32);
++
++describe("door_code", () => {
++  it("gives the host one code per party, the same every time", async () => {
++    const host = await createTestUser("host");
++    const party = await liveParty(host);
++    const first = await codeOf(host, party.id);
++    expect(first.error).toBeNull();
++    expect(first.data).toMatch(/^[0-9a-f]{32}$/);
++    expect((await codeOf(host, party.id)).data).toBe(first.data);
++
++    const other = await liveParty(host);
++    expect((await codeOf(host, other.id)).data).not.toBe(first.data);
++  });
++
++  it("is for the host only: not a going guest, a stranger or a signed-out visitor", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const stranger = await createTestUser("stranger");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    await codeOf(host, party.id);
++
++    for (const [who, user] of [
++      ["guest", guest],
++      ["stranger", stranger],
++    ] as const) {
++      const res = await codeOf(user, party.id);
++      expect(res.error?.message, who).toMatch(/Only the host/);
++      expect(res.data, who).toBeNull();
++    }
++    expect((await anonClient().rpc("door_code", { p_event: party.id })).error).not.toBeNull();
++  });
++
++  it("isn't readable from the table through the API, by anyone", async () => {
++    const host = await createTestUser("host");
++    const party = await liveParty(host);
++    await codeOf(host, party.id);
++    for (const client of [host.client, anonClient()]) {
++      const res = await client.from("event_door_codes").select("code").eq("event_id", party.id);
++      expect(res.data ?? []).toEqual([]);
++    }
++    expect((await host.client.from("event_door_codes").update({ code: WRONG }).eq("event_id", party.id)).error).not.toBeNull();
++    expect((await sql<{ code: string }>(`select code from event_door_codes where event_id = '${party.id}'`))[0].code).not.toBe(WRONG);
++  });
++
++  it("isn't for a cancelled or draft party", async () => {
++    const host = await createTestUser("host");
++    const party = await liveParty(host);
++    await host.client.from("events").update({ status: "cancelled" }).eq("id", party.id);
++    expect((await codeOf(host, party.id)).error?.message).toMatch(/Only the host/);
++  });
++});
++
++describe("check_in_with_code", () => {
++  it("checks in the going guest who scanned it, once, and remembers it was the code", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++
++    const first = await scan(guest, party.id, code);
++    expect(first.error).toBeNull();
++    const saved = await row(guest.id, party.id);
++    expect(saved.by).toBe("code");
++    expect(Math.abs(saved.at!.getTime() - Date.now())).toBeLessThan(60_000);
++
++    await new Promise((r) => setTimeout(r, 30));
++    await scan(guest, party.id, code);
++    expect(await row(guest.id, party.id)).toEqual(saved);
++
++    // The host's own count sees it like any other check-in.
++    const { data: presence } = await host.client.rpc("party_presence", { p_events: [party.id] });
++    expect(presence).toEqual([expect.objectContaining({ user_id: guest.id, checked_in_by: "code" })]);
++  });
++
++  it("refuses a wrong, missing or other party's code without touching the row", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    const other = await liveParty(host);
++    await rsvp(guest, party.id);
++    await codeOf(host, party.id);
++    const otherCode = (await codeOf(host, other.id)).data as string;
++
++    for (const [what, code] of [
++      ["wrong", WRONG],
++      ["missing", null],
++      ["another party's", otherCode],
++      ["not a code", "'; drop table events; --"],
++    ] as const) {
++      expect((await scan(guest, party.id, code)).error?.message, what).toMatch(/didn't work/);
++    }
++    expect(await row(guest.id, party.id)).toMatchObject({ at: null, by: null });
++  });
++
++  it("follows the I'm here rules: going guests only, inside the party's hours", async () => {
++    const host = await createTestUser("host");
++    const going = await createTestUser("going");
++    const waiting = await createTestUser("waiting");
++    const stranger = await createTestUser("stranger");
++    const party = await liveParty(host, { capacity: 1 });
++    await rsvp(going, party.id);
++    await rsvp(waiting, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++
++    expect((await scan(waiting, party.id, code)).error?.message).toMatch(/Only guests who are going/);
++    expect((await scan(stranger, party.id, code)).error?.message).toMatch(/Only guests who are going/);
++    expect((await scan(host, party.id, code)).error?.message).toMatch(/Only guests who are going/);
++    expect((await anonClient().rpc("check_in_with_code", { p_event: party.id, p_code: code })).error).not.toBeNull();
++
++    const early = await createTestParty(host, { start_time: inMinutes(45), end_time: inMinutes(200) });
++    await rsvp(going, early.id);
++    const earlyCode = (await codeOf(host, early.id)).data as string;
++    expect((await scan(going, early.id, earlyCode)).error?.message).toMatch(/opens 30 minutes before/);
++
++    const over = await createTestParty(host);
++    await rsvp(going, over.id);
++    const overCode = (await codeOf(host, over.id)).data as string;
++    await adminClient().from("events").update({ start_time: inMinutes(-300), end_time: inMinutes(-5) }).eq("id", over.id);
++    expect((await scan(going, over.id, overCode)).error?.message).toMatch(/has ended/);
++
++    const none = await sql<{ n: string }>(
++      `select count(*) as n from event_attendees where event_id in ('${party.id}', '${early.id}', '${over.id}') and checked_in_at is not null`,
++    );
++    expect(Number(none[0].n)).toBe(0);
++  });
++
++  it("doesn't work across a block", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++    // A guest who blocks the host keeps their RSVP (00048), but the door is shut.
++    expect((await guest.client.from("blocks").insert({ blocker_id: guest.id, blocked_id: host.id })).error).toBeNull();
++    expect((await scan(guest, party.id, code)).error?.message).toMatch(/can't check in/);
++    expect(await row(guest.id, party.id)).toMatchObject({ at: null, by: null });
++  });
++
++  it("counts as the guest's own check-in: they can undo it, and the host can confirm it", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++
++    await scan(guest, party.id, code);
++    expect((await guest.client.rpc("check_in_myself", { p_event: party.id, p_here: false })).error).toBeNull();
++    expect(await row(guest.id, party.id)).toMatchObject({ at: null, by: null });
++
++    await scan(guest, party.id, code);
++    const attendee = (await row(guest.id, party.id)).id;
++    expect((await host.client.rpc("set_attendance", { p_attendee_id: attendee, p_present: true })).error).toBeNull();
++    expect((await row(guest.id, party.id)).by).toBe("host");
++  });
++});
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..3ce7dcb 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -35,7 +35,7 @@ can pick up cold. Last updated: 2026-12-24.
+ | Waitlist | **Auto-promotion** when a spot frees up, and when a host raises capacity |
+ | Hosting | Create wizard, **edit party**, host dashboard w/ attendees + stats, cancel |
+ | Host analytics | Unique views per party (`party_views`, migration 00016), RSVP rate, repeat-guest rate, shown overall and per party on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there). Views tracked from 2026-12-08 on; the host's own visits and headless browsers (incl. e2e) aren't counted |
+-| Attendance check-in | Hosts tick off who came on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there), from 1h before start until 7 days after the end (party page shows the host a "Check in" shortcut then). Feeds an Attendance stat on the host dashboard (only parties where the host checked anyone in) and a "Showed up to N parties" badge on profiles. Guests can't check themselves in: `checked_in_at` is only writable through `set_attendance()` (migration 00017, enforced by trigger) |
++| Attendance check-in | Hosts tick off who came on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there), from 1h before start until 7 days after the end (party page shows the host a "Check in" shortcut then). Feeds an Attendance stat on the host dashboard (only parties where the host checked anyone in) and a "Showed up to N parties" badge on profiles. Since live mode (00046) going guests check themselves in with "I'm here"; since 00049 (on the branch) also by scanning the host's QR code. `checked_in_at` is only writable through `set_attendance()`, `check_in_myself()` and `check_in_with_code()` (enforced by trigger) |
+ | After-party connect | `/events/:id/crew` ("Who did you play with?"): the host + checked-in guests (or all confirmed guests if nobody was checked in), each with Follow / Message, plus "Follow everyone" and a review nudge. Linked from the party page once it starts. An hourly `pg_cron` job (`after-party-nudges`, migration 00019) sends an in-app notification at 10:00 party-local time the day after, once per person per party, only if the crew has 2+ people. Crew rule lives in both `src/lib/crew.ts` and the SQL — keep in sync |
+ | Repeating parties | Hosts pick Just once / Every week / Every 2 weeks / Every month when creating a party, or later on the host dashboard. Monthly means the same weekday of the month ("2nd Thursday"; a 5th week counts as the 4th). Hourly job `create-next-parties` (:40, migration 00020) copies the latest party in an active series once it ends (details, private address, clan), shifted in the party's own timezone, and sends a `party_repeat` in-app notification to its confirmed guests. One upcoming party per series. Cards get a "Weekly" badge; the party page says "Every Thursday". `lib/repeat.ts` |
+ | Photos | Uploads for party covers, avatars, clan banners (Supabase Storage) |
+@@ -527,6 +527,25 @@ when check-in opens (`arrival-prompts` job, every ten minutes), and one line
+ each in the day-before email and the calendar entry. Details in
+ `docs/design/live-mode.md`.
+ 
++## Door code: QR check-in (built 2026-12-25, on the branch, not shipped)
++
++Chris asked for a QR code the host shows on their phone, which guests scan
++to check in. Built as a second way to check in beside "I'm here", not a
++replacement (the 2026-12-22 decision "one tap, no code to scan" and
++`docs/PRODUCT.md` principles 2 and 3 still stand; details and the exact
++flows in `docs/design/live-mode.md`, "Door code"). Migration
++**00049_door_code** (needs 00046 to 00048 first; **apply before the code
++ships**, the host's button calls `door_code()`): table `event_door_codes`
++(one secret per party, readable by nobody through the API), `door_code()`
++for the host, `check_in_with_code()` for the guest, and `checked_in_by`
++may now be `code`. "N of M here" (the bar and the QR screen) now counts
++guests only, not the host (`arrivals()` in `src/lib/live.ts`; Chris,
++2026-12-25). Code: `src/lib/door-code.ts` (URL and QR drawing, unit
++tested), `events/[id]/door-code.tsx` (the host's full-screen code),
++`live-section.tsx` (button and copy), `page.tsx` (`?arrive=` handling).
++Tests: `tests/db/door-code.test.ts`, the QR test in
++`e2e-local/live-mode.spec.ts`. New dependency: `qrcode` (server-side only).
++
+ ## Security fixes (built 2026-12-23, on the branch, not shipped)
+ 
+ From a read-only security review. One migration, **00048_security_fixes**
+diff --git a/docs/design/live-mode.md b/docs/design/live-mode.md
+index c28c7d1..ea81328 100644
+--- a/docs/design/live-mode.md
++++ b/docs/design/live-mode.md
+@@ -6,7 +6,8 @@ arriving ("I'm here"), meeting people ("Who's here", with a bio and a game in
+ common), and leaving (the existing "Who did you play with?" card).
+ 
+ **Founder's decisions:** one tap to check in, no code to scan; show who's
+-here with a short bio, to help people become friends.
++here with a short bio, to help people become friends. (2026-12-25: a QR code
++on the host's phone was added as a second way in; see "Door code".)
+ 
+ ## What's built (first slice)
+ 
+@@ -15,7 +16,8 @@ here with a short bio, to help people become friends.
+   going. `isLiveNow()` in `src/lib/live.ts`; the same window is enforced by
+   `check_in_myself()` in migration 00046.
+ - **"I'm here":** the sticky bar becomes one full-width button. After the
+-  tap it reads "You're here · 6 of 7 here" with a Party chat button, and
++  tap it reads "You're here · 6 of 7 here" (guests only, not the host;
++  decided 2026-12-25) with a Party chat button, and
+   focus moves to the list. "Not here? Undo" sits under the list.
+ - **"Who's here (N)"** replaces "Who's going" during live mode. Each row:
+   avatar, name ("+1" for friends they brought), Host or You badge, bio
+@@ -36,6 +38,41 @@ here with a short bio, to help people become friends.
+ - `checked_in_by` records `self` or `host`. A host confirming a self
+   check-in makes it `host`. A guest can't undo a host's check-in.
+ 
++## Door code (built 2026-12-25, migration 00049)
++
++**Founder's ask:** show the host a QR code on their phone that guests scan
++when they arrive. This sits beside the 2026-12-22 decision ("one tap to
++check in, no code to scan"), not in place of it: "I'm here" still works
++everywhere it did. The code is a second way in, for the guest who hasn't
++opened Spuds, and an answer to open question 2 that needs no notification.
++
++- **Host:** in the live section, under the prompt, a "Show QR code" button
++  opens a full-screen code with "Scan to check in", the party title and
++  the "N of M here" count, guests only (refreshed with the page). Close with the X or
++  Escape. Drawn inline as one SVG path (`src/lib/door-code.ts`, package
++  `qrcode`), dark on white whatever the theme, because a camera needs the
++  contrast. Shown only while live mode is on, which is also when the code
++  works.
++- **What it says:** `/events/<id>?arrive=<code>`. The code is a per-party
++  secret (`event_door_codes`), made the first time the host asks for it
++  (`door_code()`, host only) and readable by nobody else.
++- **Guest, signed in and going:** the page calls `check_in_with_code()`,
++  which applies the "I'm here" rules (going, inside the hours, no block)
++  plus the code, then lands them on "Who's here" with the code gone from
++  the address bar. `checked_in_by` is `code`, so the numbers can tell a
++  scan from a tap; everywhere else it counts as the guest's own check-in
++  (they can undo it, the host can confirm it).
++- **Guest, signed out:** sign-in (or sign-up and onboarding), then straight
++  back with the code. **Signed in but not RSVP'd:** the party page with the
++  RSVP sheet open; once they're going, back with the code, which checks
++  them in (not the usual share page). **Waitlisted or awaiting approval:**
++  a neutral note saying why nothing happened. **Wrong or stale code:** one
++  red line under the heading, "That code didn't work.", with "I'm here"
++  still there. **Too early, ended, blocked:** the database's reason, as a
++  neutral note (red is for errors only).
++- Nothing is rotated or expires; a guest forwarding the link to someone on
++  the sofa is the same accepted risk as that person tapping "I'm here".
++
+ ## Open questions
+ 
+ 1. **Self check-ins count the same as the host's** (decided: check-in is
+diff --git a/e2e-local/live-mode.spec.ts b/e2e-local/live-mode.spec.ts
+index d87ffa0..29c39f0 100644
+--- a/e2e-local/live-mode.spec.ts
++++ b/e2e-local/live-mode.spec.ts
+@@ -58,7 +58,7 @@ test("a guest taps I'm here and sees who else is, with bios and a shared game",
+   // One tap.
+   await imHere.click();
+   await expect(page.getByText("You're here", { exact: true })).toBeVisible();
+-  await expect(page.getByText("4 of 5 here", { exact: true })).toBeVisible();
++  await expect(page.getByText("3 of 4 here", { exact: true })).toBeVisible(); // guests only, not the host
+   await expect(live.getByRole("heading", { name: "Who's here (4)" })).toBeFocused();
+   await expect(live.getByRole("link", { name: /Mia Me/ })).toContainText("You");
+   await expect(page.getByRole("button", { name: "I'm here" })).toHaveCount(0);
+@@ -87,11 +87,13 @@ test("the host has nothing to do: guests check themselves in, and the host can f
+   const page = await as(host);
+   await page.goto(`/events/${party.id}`);
+   const live = page.getByRole("region", { name: /Who's here/ });
+-  await expect(live.getByText("Guests check themselves in as they arrive. Nothing for you to do.")).toBeVisible();
++  await expect(
++    live.getByText("Guests check themselves in as they arrive. Someone hasn't opened Spuds? Show them the QR code."),
++  ).toBeVisible();
+   await expect(live.getByRole("heading", { name: "Who's here (2)" })).toBeVisible();
+-  await expect(page.getByText("2 of 3 here", { exact: true })).toBeVisible();
+-  // No per-guest chores on this screen, and no "I'm here" for the host.
+-  await expect(live.getByRole("button")).toHaveCount(0);
++  await expect(page.getByText("1 of 2 here", { exact: true })).toBeVisible(); // guests only
++  // No per-guest chores on this screen (only the QR code), and no "I'm here" for the host.
++  await expect(live.getByRole("button")).toHaveText(["Show QR code"]);
+   await expect(page.getByRole("button", { name: "I'm here" })).toHaveCount(0);
+ 
+   // Quinn is here but forgot to tap: the host can fix it from the guest page.
+@@ -241,3 +243,72 @@ test("when check-in opens, going guests get a notification that leads to the par
+   await expect(page).toHaveURL(new RegExp(`/events/${party.id}$`));
+   await expect(page.getByRole("button", { name: "I'm here" }).first()).toBeVisible();
+ });
++
++test("the host shows a QR code at the door; scanning it checks a guest in", async ({ as, visitor }) => {
++  const host = await createTestUser("host", { displayName: "Hana Host" });
++  const guest = await createTestUser("guest", { displayName: "Gus Guest" });
++  const waiting = await createTestUser("waiting", { displayName: "Wren Waiting" });
++  const party = await createTestParty(host, { ...LIVE, capacity: 1 });
++  await rsvp(guest, party.id);
++  await rsvp(waiting, party.id);
++  expect(await rsvpStatus(waiting.id, party.id)).toBe("waitlist");
++
++  // The host opens the code. It is drawn on the page: no image request.
++  const hostPage = await as(host);
++  await hostPage.goto(`/events/${party.id}`);
++  await hostPage.getByRole("button", { name: "Show QR code" }).click();
++  const dialog = hostPage.getByRole("dialog", { name: "Scan to check in" });
++  await expect(dialog).toBeVisible();
++  await expect(dialog.getByRole("img", { name: `QR code for checking in to ${party.title}` })).toBeVisible();
++  await expect(dialog.getByText("0 of 1 here", { exact: true })).toBeVisible();
++  await hostPage.keyboard.press("Escape");
++  await expect(dialog).toHaveCount(0);
++
++  // What the code says: the party page, with the host's secret.
++  const { data: code } = await host.client.rpc("door_code", { p_event: party.id });
++  expect(typeof code).toBe("string");
++  const scanned = `/events/${party.id}?arrive=${code}`;
++
++  // Signed out, a scan leads to sign-in and will come straight back.
++  const stranger = await visitor();
++  await stranger.goto(scanned);
++  await expect(stranger).toHaveURL(/\/login\?next=/);
++  expect(decodeURIComponent(new URL(stranger.url()).searchParams.get("next") ?? "")).toBe(scanned);
++
++  // A going guest is checked in by the scan and lands on the list, code gone from the address bar.
++  const guestPage = await as(guest);
++  await guestPage.goto(scanned);
++  await expect(guestPage).toHaveURL(new RegExp(`/events/${party.id}(#whos-here)?$`));
++  await expect(guestPage.getByText("You're here", { exact: true })).toBeVisible();
++  await expect(guestPage.getByRole("heading", { name: "Who's here (2)" })).toBeVisible();
++  expect(await checkedIn(guest.id, party.id)).toMatchObject({ checked_in_by: "code" });
++
++  // The host's dialog counts them in on its next refresh (every 30 s; reload stands in for the wait).
++  await hostPage.reload();
++  await hostPage.getByRole("button", { name: "Show QR code" }).click();
++  await expect(dialog.getByText("1 of 1 here", { exact: true })).toBeVisible();
++
++  // A wrong code says so and leaves "I'm here" in place; the waitlist isn't let in by a right one.
++  const other = await createTestUser("other", { displayName: "Ola Other" });
++  const otherParty = await createTestParty(host, LIVE);
++  await rsvp(other, otherParty.id);
++  const otherPage = await as(other);
++  await otherPage.goto(`/events/${otherParty.id}?arrive=${"0".repeat(32)}`);
++  await expect(otherPage.getByRole("alert").filter({ hasText: "That code didn't work." })).toBeVisible();
++  await expect(otherPage.getByRole("button", { name: "I'm here" }).first()).toBeVisible();
++  expect(await checkedIn(other.id, otherParty.id)).toMatchObject({ checked_in_at: null });
++
++  const waitingPage = await as(waiting);
++  await waitingPage.goto(scanned);
++  await expect(waitingPage.getByRole("status").filter({ hasText: "You're on the waitlist, so you can't check in yet." })).toBeVisible();
++  expect(await checkedIn(waiting.id, party.id)).toMatchObject({ checked_in_at: null });
++
++  // Brought along without an RSVP: the sheet opens, and saying yes finishes the check-in.
++  const walkIn = await createTestUser("walkin", { displayName: "Wally Walk-in" });
++  const walkInPage = await as(walkIn);
++  await walkInPage.goto(`/events/${otherParty.id}?arrive=${(await host.client.rpc("door_code", { p_event: otherParty.id })).data}`);
++  await walkInPage.getByRole("button", { name: "Confirm RSVP" }).click();
++  await expect(walkInPage).toHaveURL(new RegExp(`/events/${otherParty.id}(#whos-here)?$`));
++  await expect(walkInPage.getByText("You're here", { exact: true })).toBeVisible();
++  expect(await checkedIn(walkIn.id, otherParty.id)).toMatchObject({ checked_in_by: "code" });
++});
+diff --git a/package-lock.json b/package-lock.json
+index f3e5f20..0d28b6d 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -16,6 +16,7 @@
+         "lucide-react": "^0.510.0",
+         "mapbox-gl": "^3.27.0",
+         "next": "^15.5.21",
++        "qrcode": "^1.5.4",
+         "react": "^19.1.0",
+         "react-dom": "^19.1.0",
+         "resend": "^6.18.1",
+@@ -27,6 +28,7 @@
+         "@tailwindcss/postcss": "^4",
+         "@types/node": "^22",
+         "@types/pg": "^8.23.1",
++        "@types/qrcode": "^1.5.6",
+         "@types/react": "^19",
+         "@types/react-dom": "^19",
+         "pg": "^8.23.1",
+@@ -1514,6 +1516,16 @@
+         "pg-types": "^2.2.0"
+       }
+     },
++    "node_modules/@types/qrcode": {
++      "version": "1.5.6",
++      "resolved": "https://registry.npmjs.org/@types/qrcode/-/qrcode-1.5.6.tgz",
++      "integrity": "sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*"
++      }
++    },
+     "node_modules/@types/react": {
+       "version": "19.2.17",
+       "resolved": "https://registry.npmjs.org/@types/react/-/react-19.2.17.tgz",
+@@ -1689,6 +1701,30 @@
+         "url": "https://opencollective.com/vitest"
+       }
+     },
++    "node_modules/ansi-regex": {
++      "version": "5.0.1",
++      "resolved": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
++      "integrity": "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/ansi-styles": {
++      "version": "4.3.0",
++      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
++      "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
++      "license": "MIT",
++      "dependencies": {
++        "color-convert": "^2.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
++      }
++    },
+     "node_modules/assertion-error": {
+       "version": "2.0.1",
+       "resolved": "https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz",
+@@ -1709,6 +1745,15 @@
+         "node": ">=4"
+       }
+     },
++    "node_modules/camelcase": {
++      "version": "5.3.1",
++      "resolved": "https://registry.npmjs.org/camelcase/-/camelcase-5.3.1.tgz",
++      "integrity": "sha512-L28STB170nwWS63UjtlEOE3dldQApaJXZkOI1uMFfzf3rRuPegHaHesyee+YxQ+W6SvRDQV6UrdOdRiR153wJg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/caniuse-lite": {
+       "version": "1.0.30001802",
+       "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001802.tgz",
+@@ -1745,6 +1790,17 @@
+       "integrity": "sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==",
+       "license": "MIT"
+     },
++    "node_modules/cliui": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/cliui/-/cliui-6.0.0.tgz",
++      "integrity": "sha512-t6wbgtoCXvAzst7QgXxJYqPt0usEfbgQdftEPbLL/cvv6HPE5VgvqCuAIDR0NgU52ds6rFwqrgakNLrHEjCbrQ==",
++      "license": "ISC",
++      "dependencies": {
++        "string-width": "^4.2.0",
++        "strip-ansi": "^6.0.0",
++        "wrap-ansi": "^6.2.0"
++      }
++    },
+     "node_modules/clsx": {
+       "version": "2.1.1",
+       "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
+@@ -1754,6 +1810,24 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/color-convert": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
++      "integrity": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
++      "license": "MIT",
++      "dependencies": {
++        "color-name": "~1.1.4"
++      },
++      "engines": {
++        "node": ">=7.0.0"
++      }
++    },
++    "node_modules/color-name": {
++      "version": "1.1.4",
++      "resolved": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
++      "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
++      "license": "MIT"
++    },
+     "node_modules/convert-source-map": {
+       "version": "2.0.0",
+       "resolved": "https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz",
+@@ -1791,6 +1865,15 @@
+         "url": "https://github.com/sponsors/kossnocorp"
+       }
+     },
++    "node_modules/decamelize": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/decamelize/-/decamelize-1.2.0.tgz",
++      "integrity": "sha512-z2S+W9X73hAUUki+N+9Za2lBlun89zigOyGrsax+KUQ6wKW4ZoWpEYBkGhQjwAjjDCkWxhY0VKEhk8wzY7F5cA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/detect-libc": {
+       "version": "2.1.2",
+       "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+@@ -1801,6 +1884,18 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/dijkstrajs": {
++      "version": "1.0.3",
++      "resolved": "https://registry.npmjs.org/dijkstrajs/-/dijkstrajs-1.0.3.tgz",
++      "integrity": "sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==",
++      "license": "MIT"
++    },
++    "node_modules/emoji-regex": {
++      "version": "8.0.0",
++      "resolved": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
++      "integrity": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
++      "license": "MIT"
++    },
+     "node_modules/enhanced-resolve": {
+       "version": "5.21.6",
+       "resolved": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.21.6.tgz",
+@@ -1866,6 +1961,19 @@
+         }
+       }
+     },
++    "node_modules/find-up": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/find-up/-/find-up-4.1.0.tgz",
++      "integrity": "sha512-PpOwAdQ/YlXQ2vj8a3h8IipDuYRi3wceVQQGYWxNINccq40Anw7BlsEXCMbt1Zt+OLA6Fq9suIpIWD0OsnISlw==",
++      "license": "MIT",
++      "dependencies": {
++        "locate-path": "^5.0.0",
++        "path-exists": "^4.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/fsevents": {
+       "version": "2.3.2",
+       "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.2.tgz",
+@@ -1881,6 +1989,15 @@
+         "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
+       }
+     },
++    "node_modules/get-caller-file": {
++      "version": "2.0.5",
++      "resolved": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
++      "integrity": "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==",
++      "license": "ISC",
++      "engines": {
++        "node": "6.* || 8.* || >= 10.*"
++      }
++    },
+     "node_modules/graceful-fs": {
+       "version": "4.2.11",
+       "resolved": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz",
+@@ -1897,6 +2014,15 @@
+         "node": ">=20.0.0"
+       }
+     },
++    "node_modules/is-fullwidth-code-point": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
++      "integrity": "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/jiti": {
+       "version": "2.7.0",
+       "resolved": "https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz",
+@@ -2168,6 +2294,18 @@
+         "url": "https://opencollective.com/parcel"
+       }
+     },
++    "node_modules/locate-path": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/locate-path/-/locate-path-5.0.0.tgz",
++      "integrity": "sha512-t7hw9pI+WvuwNJXwk5zVHpyhIqzg2qTlklJOf0mVxGSbe3Fp2VieZcduNYjaLDoy6p9uGpQEGWG87WpMKlNq8g==",
++      "license": "MIT",
++      "dependencies": {
++        "p-locate": "^4.1.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/lucide-react": {
+       "version": "0.510.0",
+       "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-0.510.0.tgz",
+@@ -2312,6 +2450,51 @@
+         "node": ">=12.20.0"
+       }
+     },
++    "node_modules/p-limit": {
++      "version": "2.3.0",
++      "resolved": "https://registry.npmjs.org/p-limit/-/p-limit-2.3.0.tgz",
++      "integrity": "sha512-//88mFWSJx8lxCzwdAABTJL2MyWB12+eIY7MDL2SqLmAkeKU9qxRvWuSyTjm3FUmpBEMuFfckAIqEaVGUDxb6w==",
++      "license": "MIT",
++      "dependencies": {
++        "p-try": "^2.0.0"
++      },
++      "engines": {
++        "node": ">=6"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/p-locate": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/p-locate/-/p-locate-4.1.0.tgz",
++      "integrity": "sha512-R79ZZ/0wAxKGu3oYMlz8jy/kbhsNrS7SKZ7PxEHBgJ5+F2mtFW2fK2cOtBh1cHYkQsbzFV7I+EoRKe6Yt0oK7A==",
++      "license": "MIT",
++      "dependencies": {
++        "p-limit": "^2.2.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/p-try": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/p-try/-/p-try-2.2.0.tgz",
++      "integrity": "sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/path-exists": {
++      "version": "4.0.0",
++      "resolved": "https://registry.npmjs.org/path-exists/-/path-exists-4.0.0.tgz",
++      "integrity": "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/pathe": {
+       "version": "2.0.3",
+       "resolved": "https://registry.npmjs.org/pathe/-/pathe-2.0.3.tgz",
+@@ -2467,6 +2650,15 @@
+         "node": ">=20"
+       }
+     },
++    "node_modules/pngjs": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/pngjs/-/pngjs-5.0.0.tgz",
++      "integrity": "sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/postal-mime": {
+       "version": "2.7.5",
+       "resolved": "https://registry.npmjs.org/postal-mime/-/postal-mime-2.7.5.tgz",
+@@ -2545,6 +2737,23 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/qrcode": {
++      "version": "1.5.4",
++      "resolved": "https://registry.npmjs.org/qrcode/-/qrcode-1.5.4.tgz",
++      "integrity": "sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==",
++      "license": "MIT",
++      "dependencies": {
++        "dijkstrajs": "^1.0.1",
++        "pngjs": "^5.0.0",
++        "yargs": "^15.3.1"
++      },
++      "bin": {
++        "qrcode": "bin/qrcode"
++      },
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
+     "node_modules/react": {
+       "version": "19.2.7",
+       "resolved": "https://registry.npmjs.org/react/-/react-19.2.7.tgz",
+@@ -2566,6 +2775,21 @@
+         "react": "^19.2.7"
+       }
+     },
++    "node_modules/require-directory": {
++      "version": "2.1.1",
++      "resolved": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
++      "integrity": "sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/require-main-filename": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/require-main-filename/-/require-main-filename-2.0.0.tgz",
++      "integrity": "sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==",
++      "license": "ISC"
++    },
+     "node_modules/resend": {
+       "version": "6.18.1",
+       "resolved": "https://registry.npmjs.org/resend/-/resend-6.18.1.tgz",
+@@ -2640,6 +2864,12 @@
+         "node": ">=10"
+       }
+     },
++    "node_modules/set-blocking": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/set-blocking/-/set-blocking-2.0.0.tgz",
++      "integrity": "sha512-KiKBS8AnWGEyLzofFfmvKwpdPzqiy16LvQfK3yv/fVH7Bj13/wl3JSR1J+rfgRE9q7xUJK4qvgS8raSOeLUehw==",
++      "license": "ISC"
++    },
+     "node_modules/sharp": {
+       "version": "0.34.5",
+       "resolved": "https://registry.npmjs.org/sharp/-/sharp-0.34.5.tgz",
+@@ -2735,6 +2965,32 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/string-width": {
++      "version": "4.2.3",
++      "resolved": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
++      "integrity": "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
++      "license": "MIT",
++      "dependencies": {
++        "emoji-regex": "^8.0.0",
++        "is-fullwidth-code-point": "^3.0.0",
++        "strip-ansi": "^6.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/strip-ansi": {
++      "version": "6.0.1",
++      "resolved": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
++      "integrity": "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-regex": "^5.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/styled-jsx": {
+       "version": "5.1.6",
+       "resolved": "https://registry.npmjs.org/styled-jsx/-/styled-jsx-5.1.6.tgz",
+@@ -3304,6 +3560,12 @@
+         }
+       }
+     },
++    "node_modules/which-module": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/which-module/-/which-module-2.0.1.tgz",
++      "integrity": "sha512-iBdZ57RDvnOR9AGBhML2vFZf7h8vmBjhoaZqODJBFWHVtKkDmKuHai3cx5PgVMrX5YDNp27AofYbAwctSS+vhQ==",
++      "license": "ISC"
++    },
+     "node_modules/why-is-node-running": {
+       "version": "2.3.0",
+       "resolved": "https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-2.3.0.tgz",
+@@ -3321,6 +3583,20 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/wrap-ansi": {
++      "version": "6.2.0",
++      "resolved": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-6.2.0.tgz",
++      "integrity": "sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==",
++      "license": "MIT",
++      "dependencies": {
++        "ansi-styles": "^4.0.0",
++        "string-width": "^4.1.0",
++        "strip-ansi": "^6.0.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+     "node_modules/xtend": {
+       "version": "4.0.2",
+       "resolved": "https://registry.npmjs.org/xtend/-/xtend-4.0.2.tgz",
+@@ -3330,6 +3606,47 @@
+       "engines": {
+         "node": ">=0.4"
+       }
++    },
++    "node_modules/y18n": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmjs.org/y18n/-/y18n-4.0.3.tgz",
++      "integrity": "sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ==",
++      "license": "ISC"
++    },
++    "node_modules/yargs": {
++      "version": "15.4.1",
++      "resolved": "https://registry.npmjs.org/yargs/-/yargs-15.4.1.tgz",
++      "integrity": "sha512-aePbxDmcYW++PaqBsJ+HYUFwCdv4LVvdnhBy78E57PIor8/OVvhMrADFFEDh8DHDFRv/O9i3lPhsENjO7QX0+A==",
++      "license": "MIT",
++      "dependencies": {
++        "cliui": "^6.0.0",
++        "decamelize": "^1.2.0",
++        "find-up": "^4.1.0",
++        "get-caller-file": "^2.0.1",
++        "require-directory": "^2.1.1",
++        "require-main-filename": "^2.0.0",
++        "set-blocking": "^2.0.0",
++        "string-width": "^4.2.0",
++        "which-module": "^2.0.0",
++        "y18n": "^4.0.0",
++        "yargs-parser": "^18.1.2"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/yargs-parser": {
++      "version": "18.1.3",
++      "resolved": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-18.1.3.tgz",
++      "integrity": "sha512-o50j0JeToy/4K6OZcaQmW6lyXXKhq7csREXcDwk2omFPJEwUNOVtJKvmDr9EI1fAJZUyZcRF7kxGBWmRXudrCQ==",
++      "license": "ISC",
++      "dependencies": {
++        "camelcase": "^5.0.0",
++        "decamelize": "^1.2.0"
++      },
++      "engines": {
++        "node": ">=6"
++      }
+     }
+   }
+ }
+diff --git a/package.json b/package.json
+index b8b4c54..631fe64 100644
+--- a/package.json
++++ b/package.json
+@@ -29,6 +29,7 @@
+     "lucide-react": "^0.510.0",
+     "mapbox-gl": "^3.27.0",
+     "next": "^15.5.21",
++    "qrcode": "^1.5.4",
+     "react": "^19.1.0",
+     "react-dom": "^19.1.0",
+     "resend": "^6.18.1",
+@@ -40,6 +41,7 @@
+     "@tailwindcss/postcss": "^4",
+     "@types/node": "^22",
+     "@types/pg": "^8.23.1",
++    "@types/qrcode": "^1.5.6",
+     "@types/react": "^19",
+     "@types/react-dom": "^19",
+     "pg": "^8.23.1",
+diff --git a/src/app/(public)/events/[id]/door-code.tsx b/src/app/(public)/events/[id]/door-code.tsx
+new file mode 100644
+index 0000000..c4e4835
+--- /dev/null
++++ b/src/app/(public)/events/[id]/door-code.tsx
+@@ -0,0 +1,90 @@
++"use client";
++
++import { Button } from "@/components/ui/button";
++import type { QrDrawing } from "@/lib/door-code";
++import { useDialogFocus } from "@/lib/use-dialog-focus";
++import { QrCode, X } from "lucide-react";
++import { useState } from "react";
++
++/**
++ * The host's door code: a button in the live section that opens a
++ * full-screen QR code to hold up at the door. A guest points their camera
++ * at it, lands on the party page and is checked in. It is a second way to
++ * check in, for guests who haven't opened Spuds; "I'm here" still works.
++ *
++ * The QR code is drawn as one path, dark on white inside the SVG itself,
++ * whatever the theme: a camera needs that contrast, so this is image
++ * content, not a surface.
++ */
++export function DoorCode({
++  title,
++  drawing,
++  hereCount,
++}: {
++  title: string;
++  drawing: QrDrawing;
++  /** "3 of 7 here", guests only, refreshed with the page */
++  hereCount: string;
++}) {
++  const [open, setOpen] = useState(false);
++  const dialog = useDialogFocus<HTMLDivElement>(open, () => setOpen(false));
++
++  return (
++    <>
++      <Button variant="outline" className="mt-3 w-full" onClick={() => setOpen(true)}>
++        <QrCode className="size-4" /> Show QR code
++      </Button>
++
++      {open && (
++        <div
++          ref={dialog}
++          role="dialog"
++          aria-modal="true"
++          aria-labelledby="door-code-title"
++          className="fixed inset-0 z-50 flex flex-col bg-surface motion-safe:animate-[spuds-sheet_.16s_ease-out]"
++        >
++          <div className="flex items-center justify-end p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
++            <button
++              type="button"
++              onClick={() => setOpen(false)}
++              aria-label="Close"
++              className="flex size-11 items-center justify-center rounded-full text-soil-800/70 hover:bg-soil-800/5 hover:text-soil-800"
++            >
++              <X className="size-5" />
++            </button>
++          </div>
++
++          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
++            <div>
++              <h2 id="door-code-title" className="font-display text-3xl font-extrabold tracking-tight">
++                Scan to check in
++              </h2>
++              <p className="mt-1 truncate text-base text-soil-800/70">{title}</p>
++            </div>
++
++            <svg
++              role="img"
++              aria-label={`QR code for checking in to ${title}`}
++              viewBox={`0 0 ${drawing.size} ${drawing.size}`}
++              shapeRendering="crispEdges"
++              className="aspect-square w-full max-w-[min(80vw,320px)] rounded-xl"
++            >
++              <rect width={drawing.size} height={drawing.size} fill="#ffffff" />
++              <path d={drawing.d} fill="#111111" />
++            </svg>
++
++            <div>
++              <p className="font-display text-lg font-extrabold" aria-live="polite">
++                {hereCount}
++              </p>
++              <p className="mt-1 max-w-xs text-sm text-soil-800/70">
++                A guest points their camera at this. If they&apos;re going, it checks them in. Anyone
++                else lands on the party page.
++              </p>
++            </div>
++          </div>
++        </div>
++      )}
++    </>
++  );
++}
+diff --git a/src/app/(public)/events/[id]/live-section.tsx b/src/app/(public)/events/[id]/live-section.tsx
+index a7dea93..1974760 100644
+--- a/src/app/(public)/events/[id]/live-section.tsx
++++ b/src/app/(public)/events/[id]/live-section.tsx
+@@ -1,8 +1,10 @@
++import { DoorCode } from "./door-code";
+ import { LiveRefresh, UndoMyCheckIn } from "./live-controls";
+ import { Mascot } from "@/components/brand";
+ import { Avatar } from "@/components/ui/avatar";
+ import { Badge } from "@/components/ui/badge";
+-import { headcount, type LivePerson } from "@/lib/live";
++import type { ArriveNotice, QrDrawing } from "@/lib/door-code";
++import { arrivals, headcount, type LivePerson } from "@/lib/live";
+ import Link from "next/link";
+ 
+ function HereRow({ person }: { person: LivePerson }) {
+@@ -43,24 +45,33 @@ function HereRow({ person }: { person: LivePerson }) {
+  * each name, so two people who have just met have something to start with.
+  *
+  * Checking in is the guests' job, not the host's: the host sees the same
+- * list and only a link to fix it.
++ * list, a QR code to show anyone who hasn't opened Spuds (the door code,
++ * migration 00049), and a link to fix the list.
+  *
+  * Everyone going sees the list whether or not they have checked in: hiding
+  * it would only push people to tap "I'm here" from the sofa.
+  */
+ export function LiveSection({
+   eventId,
++  title,
+   here,
+   onTheirWay,
+   isHost,
+   checkedIn,
++  doorCode = null,
++  notice = null,
+ }: {
+   eventId: string;
++  title: string;
+   here: LivePerson[];
+   onTheirWay: LivePerson[];
+   isHost: boolean;
+   /** the viewer has tapped "I'm here" (always false for the host) */
+   checkedIn: boolean;
++  /** the host's QR code, drawn; null for guests */
++  doorCode?: QrDrawing | null;
++  /** one line to a guest whose scan didn't check them in, and why */
++  notice?: ArriveNotice | null;
+ }) {
+   const guestsHere = here.filter((p) => !p.isHost);
+   const onlyYou = checkedIn && guestsHere.length === 1;
+@@ -78,7 +89,9 @@ export function LiveSection({
+       </h2>
+       <p className="mt-1 text-sm text-soil-800/70">
+         {isHost
+-          ? "Guests check themselves in as they arrive. Nothing for you to do."
++          ? doorCode
++            ? "Guests check themselves in as they arrive. Someone hasn't opened Spuds? Show them the QR code."
++            : "Guests check themselves in as they arrive. Nothing for you to do."
+           : checkedIn
+             ? onlyYou
+               ? "You're the first guest here. Everyone else shows up here as they arrive."
+@@ -88,6 +101,27 @@ export function LiveSection({
+               : `${others} ${others === 1 ? "person is" : "people are"} here. Tap I'm here when you arrive.`}
+       </p>
+ 
++      {notice && (
++        <p
++          role={notice.tone === "error" ? "alert" : "status"}
++          className={
++            notice.tone === "error"
++              ? "mt-2 text-sm font-semibold text-red-600"
++              : "mt-2 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70"
++          }
++        >
++          {notice.text}
++        </p>
++      )}
++
++      {isHost && doorCode && (
++        <DoorCode
++          title={title}
++          drawing={doorCode}
++          hereCount={`${arrivals(here, onTheirWay).arrived} of ${arrivals(here, onTheirWay).expected} here`}
++        />
++      )}
++
+       {onlyYou && (
+         <div className="flex justify-center py-2">
+           <Mascot className="size-16" />
+diff --git a/src/app/(public)/events/[id]/page.tsx b/src/app/(public)/events/[id]/page.tsx
+index b169cd9..f2596c9 100644
+--- a/src/app/(public)/events/[id]/page.tsx
++++ b/src/app/(public)/events/[id]/page.tsx
+@@ -11,7 +11,16 @@ import { labelsDemoParties } from "@/lib/demo";
+ import { getDemoMode } from "@/lib/demo-mode";
+ import { InviteGate } from "./invite-gate";
+ import { LiveSection } from "./live-section";
+-import { headcount, isLiveNow, liveRoster } from "@/lib/live";
++import { arrivals, isLiveNow, liveRoster } from "@/lib/live";
++import {
++  doorCodeParam,
++  doorCodeSignInPath,
++  doorCodeUrl,
++  qrDrawing,
++  type ArriveNotice,
++  type QrDrawing,
++} from "@/lib/door-code";
++import { userMessage } from "@/lib/errors";
+ import { loadPresence, withPresence } from "@/lib/presence";
+ import { AddToCalendar } from "@/components/add-to-calendar";
+ import { calendarLocation } from "@/lib/calendar";
+@@ -63,7 +72,7 @@ import { notFound, redirect } from "next/navigation";
+ 
+ type Params = {
+   params: Promise<{ id: string }>;
+-  searchParams: Promise<{ join?: string; from?: string; invite?: string }>;
++  searchParams: Promise<{ join?: string; from?: string; invite?: string; arrive?: string }>;
+ };
+ 
+ /** What Discord, iMessage and friends show when a party link is pasted. */
+@@ -111,11 +120,17 @@ export default async function EventDetailPage({
+   searchParams,
+ }: Params) {
+   const { id } = await params;
+-  const { join, from, invite } = await searchParams;
++  const { join, from, invite, arrive } = await searchParams;
+   const inviteCode = inviteCodeParam(invite);
++  // The host's QR code was scanned (docs/design/live-mode.md, "Door code").
++  const arriveCode = doorCodeParam(arrive);
+   const supabase = await createClient();
+   const { profile: viewer } = await getCurrentProfile();
+ 
++  // Scanned the door code while signed out: sign in, then straight back
++  // here with the code, so the check-in still happens.
++  if (arriveCode && !viewer) redirect(doorCodeSignInPath(id, arriveCode));
++
+   // Signed in from a shared link but never finished setup: do that first,
+   // then come straight back.
+   if (viewer && !viewer.onboarded) {
+@@ -123,6 +138,7 @@ export default async function EventDetailPage({
+     if (join) back.set("join", join);
+     if (inviterUsername(from)) back.set("from", inviterUsername(from)!);
+     if (inviteCode) back.set("invite", inviteCode);
++    if (arriveCode) back.set("arrive", arriveCode);
+     const query = back.toString();
+     redirect(
+       `/onboarding?next=${encodeURIComponent(`/events/${id}${query ? `?${query}` : ""}`)}`
+@@ -192,6 +208,34 @@ export default async function EventDetailPage({
+   }
+   const iAmHere = !!going.find((a) => a.user_id === viewer?.id)?.checked_in_at;
+ 
++  // A going guest who scanned the host's code is checked in by it, then
++  // lands on the list without the code in the address bar. The database
++  // checks the code and the hours; if it says no, the page says why and
++  // "I'm here" is still there. Someone on the waitlist or awaiting approval
++  // is told why nothing happened; anyone else just sees the party.
++  let arriveNotice: ArriveNotice | null = null;
++  if (arriveCode && viewer && !isHost) {
++    if (myRsvp === "going") {
++      if (iAmHere) redirect(`/events/${id}#whos-here`);
++      const { error } = await supabase.rpc("check_in_with_code", { p_event: id, p_code: arriveCode });
++      if (!error) redirect(`/events/${id}#whos-here`);
++      const text = userMessage(error, "That code didn't work.");
++      // Only a bad code is an error; the hours and a block are facts to note.
++      arriveNotice = { text, tone: /didn't work/.test(text) ? "error" : "note" };
++    } else if (myRsvp === "waitlist") {
++      arriveNotice = { text: "You're on the waitlist, so you can't check in yet. Ask the host to let you in.", tone: "note" };
++    } else if (myRsvp === "requested") {
++      arriveNotice = { text: "The host hasn't approved your request yet, so you can't check in.", tone: "note" };
++    }
++  }
++
++  // The host's door code, drawn as a QR code to show at the door.
++  let doorCode: QrDrawing | null = null;
++  if (liveMode && isHost) {
++    const { data: code } = await supabase.rpc("door_code", { p_event: event.id });
++    if (typeof code === "string") doorCode = qrDrawing(doorCodeUrl(event.id, code));
++  }
++
+   // New members: remember the first party they opened and who invited them
+   // (migration 00043). The database ignores it after the first time.
+   if (viewer && Date.now() - new Date(viewer.created_at).getTime() < 7 * 86_400_000) {
+@@ -503,12 +547,28 @@ export default async function EventDetailPage({
+           {roster && (
+             <LiveSection
+               eventId={event.id}
++              title={event.title}
+               here={roster.here}
+               onTheirWay={roster.onTheirWay}
+               isHost={isHost}
+               checkedIn={iAmHere}
++              doorCode={doorCode}
++              notice={arriveNotice}
+             />
+           )}
++          {!roster && arriveNotice && (
++            // Scanned outside live mode, or without a spot: say so here.
++            <p
++              role={arriveNotice.tone === "error" ? "alert" : "status"}
++              className={
++                arriveNotice.tone === "error"
++                  ? "mt-5 text-sm font-semibold text-red-600"
++                  : "mt-5 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70"
++              }
++            >
++              {arriveNotice.text}
++            </p>
++          )}
+ 
+           {isExample && (
+             <p role="note" className="mt-5 rounded-2xl bg-cream-100 px-4 py-3 text-sm text-soil-800/70">
+@@ -861,15 +921,16 @@ export default async function EventDetailPage({
+                   roster
+                     ? {
+                         checkedIn: iAmHere,
+-                        here: headcount(roster.here),
+-                        total: headcount(roster.here) + headcount(roster.onTheirWay),
++                        here: arrivals(roster.here, roster.onTheirWay).arrived,
++                        total: arrivals(roster.here, roster.onTheirWay).expected,
+                         chatHref: conversation ? `/messages/${conversation.id}` : null,
+                       }
+                     : null
+                 }
+                 autoOpen={
+-                  join === "1" && (myRsvp === null || myRsvp === "cancelled")
++                  (join === "1" || !!arriveCode) && (myRsvp === null || myRsvp === "cancelled")
+                 }
++                arriveCode={arriveCode}
+               />
+             )}
+           </div>
+diff --git a/src/app/(public)/events/[id]/rsvp-panel.tsx b/src/app/(public)/events/[id]/rsvp-panel.tsx
+index 05ff79a..36f201d 100644
+--- a/src/app/(public)/events/[id]/rsvp-panel.tsx
++++ b/src/app/(public)/events/[id]/rsvp-panel.tsx
+@@ -19,6 +19,7 @@ export function RsvpPanel({
+   canInvite = true,
+   autoOpen = false,
+   live = null,
++  arriveCode = null,
+ }: {
+   eventId: string;
+   myStatus: Attendee["status"] | null;
+@@ -32,11 +33,17 @@ export function RsvpPanel({
+   canInvite?: boolean;
+   /**
+    * Set while the party is on, for the host and going guests: the bar turns
+-   * into "I'm here", then a count of who has arrived.
++   * into "I'm here", then a count of who has arrived (guests only).
+    */
+   live?: { checkedIn: boolean; here: number; total: number; chatHref: string | null } | null;
+   /** Open straight to the RSVP sheet (arriving back from sign-up). */
+   autoOpen?: boolean;
++  /**
++   * They scanned the host's QR code at the door without an RSVP: once
++   * they're going, go back with the code so it checks them in, instead
++   * of to the share page.
++   */
++  arriveCode?: string | null;
+ }) {
+   const router = useRouter();
+   const [open, setOpen] = useState(autoOpen);
+@@ -149,8 +156,9 @@ export function RsvpPanel({
+         return;
+       }
+       setOpen(false);
++      if (result.status === "going" && arriveCode) router.push(`/events/${eventId}?arrive=${arriveCode}`);
+       // Straight to inviting friends: the moment they're most excited.
+-      if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
++      else if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
+       else router.refresh();
+     });
+   }
+diff --git a/src/lib/door-code.test.ts b/src/lib/door-code.test.ts
+new file mode 100644
+index 0000000..f8cb929
+--- /dev/null
++++ b/src/lib/door-code.test.ts
+@@ -0,0 +1,39 @@
++import { describe, expect, it } from "vitest";
++import { doorCodeParam, doorCodeSignInPath, doorCodeUrl, qrDrawing } from "./door-code";
++
++const CODE = "0f3a9c2e5b7d4a1c8e6f2b9d7c5a3e1f";
++
++describe("door code", () => {
++  it("only accepts a code shaped like ours", () => {
++    expect(doorCodeParam(CODE)).toBe(CODE);
++    expect(doorCodeParam([CODE, "other"])).toBe(CODE);
++    expect(doorCodeParam(undefined)).toBeNull();
++    expect(doorCodeParam("")).toBeNull();
++    expect(doorCodeParam("abc")).toBeNull();
++    expect(doorCodeParam(CODE.toUpperCase())).toBeNull();
++    expect(doorCodeParam(`${CODE}' or 1=1`)).toBeNull();
++  });
++
++  it("points the QR code at the party page on the site", () => {
++    expect(doorCodeUrl("party-1", CODE, "https://getspuds.com/")).toBe(
++      `https://getspuds.com/events/party-1?arrive=${CODE}`,
++    );
++  });
++
++  it("sends a signed-out scanner to sign in and straight back", () => {
++    const path = doorCodeSignInPath("party-1", CODE);
++    expect(path.startsWith("/login?next=")).toBe(true);
++    expect(decodeURIComponent(path.slice("/login?next=".length))).toBe(`/events/party-1?arrive=${CODE}`);
++  });
++
++  it("draws a square code with a quiet zone and the same modules each time", () => {
++    const url = doorCodeUrl("8b4c1d2e-0000-4000-8000-000000000000", CODE);
++    const drawing = qrDrawing(url);
++    // A QR code is 21 + 4n modules a side; ours adds four of quiet zone each side.
++    expect((drawing.size - 8 - 21) % 4).toBe(0);
++    expect(drawing.d.startsWith("M4 4h1v1h-1z")).toBe(true); // the top-left finder pattern
++    expect(drawing.d).not.toMatch(/M[0-3] /);
++    expect(qrDrawing(url)).toEqual(drawing);
++    expect(qrDrawing(url + "x").d).not.toBe(drawing.d);
++  });
++});
+diff --git a/src/lib/door-code.ts b/src/lib/door-code.ts
+new file mode 100644
+index 0000000..4e39a6a
+--- /dev/null
++++ b/src/lib/door-code.ts
+@@ -0,0 +1,60 @@
++/**
++ * The host's door code (migration 00049): a QR code on the host's phone
++ * that guests scan when they arrive. It opens the party page with the
++ * party's secret code, and the page checks the guest in. Pure, so it can be
++ * unit tested; the party page does the database calls.
++ */
++import QRCode from "qrcode";
++
++const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://getspuds.com";
++
++/** The query parameter the QR code carries. */
++export const ARRIVE_PARAM = "arrive";
++
++/** Codes are a UUID without dashes (see the migration's default). */
++const CODE_SHAPE = /^[0-9a-f]{32}$/;
++
++/** The code from the URL, or null for anything that isn't shaped like one. */
++export function doorCodeParam(value: string | string[] | null | undefined): string | null {
++  const code = Array.isArray(value) ? value[0] : value;
++  return code && CODE_SHAPE.test(code) ? code : null;
++}
++
++/** What the QR code says: the party page, with the code. */
++export function doorCodeUrl(eventId: string, code: string, site: string = SITE) {
++  return `${site.replace(/\/$/, "")}/events/${eventId}?${ARRIVE_PARAM}=${code}`;
++}
++
++/** Where to send a signed-out scanner, so they come back with the code. */
++export function doorCodeSignInPath(eventId: string, code: string) {
++  return `/login?next=${encodeURIComponent(`/events/${eventId}?${ARRIVE_PARAM}=${code}`)}`;
++}
++
++/** Why a scan didn't check someone in. Only a bad code is an error. */
++export type ArriveNotice = { text: string; tone: "error" | "note" };
++
++export type QrDrawing = {
++  /** modules per side, plus the quiet zone */
++  size: number;
++  /** one SVG path for every dark module, in module units */
++  d: string;
++};
++
++/** The quiet zone the QR spec asks for around a code, in modules. */
++const QUIET = 4;
++
++/**
++ * The QR code as one SVG path, so it can be drawn inline with no image
++ * request and no HTML injection. Medium error correction: a phone screen is
++ * clean, and a smaller code scans from further away.
++ */
++export function qrDrawing(text: string): QrDrawing {
++  const { modules } = QRCode.create(text, { errorCorrectionLevel: "M" });
++  const parts: string[] = [];
++  for (let row = 0; row < modules.size; row++) {
++    for (let col = 0; col < modules.size; col++) {
++      if (modules.get(row, col)) parts.push(`M${col + QUIET} ${row + QUIET}h1v1h-1z`);
++    }
++  }
++  return { size: modules.size + QUIET * 2, d: parts.join("") };
++}
+diff --git a/src/lib/live.test.ts b/src/lib/live.test.ts
+index d04f829..de16de6 100644
+--- a/src/lib/live.test.ts
++++ b/src/lib/live.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { gameCaption, headcount, isLiveNow, liveRoster } from "./live";
++import { arrivals, gameCaption, headcount, isLiveNow, liveRoster, type LivePerson } from "./live";
+ 
+ const at = (iso: string) => new Date(iso);
+ const START = "2027-01-09T00:00:00Z";
+@@ -84,3 +84,18 @@ describe("liveRoster", () => {
+     expect(liveRoster({ ...base, blocked: new Set(["host"]) }).here.map((x) => x.userId)).not.toContain("host");
+   });
+ });
++
++describe("arrivals", () => {
++  const person = (over: Partial<LivePerson>): LivePerson => ({
++    userId: "u", attendeeId: null, username: "u", name: "U", avatarUrl: null, bio: null,
++    guests: 0, isHost: false, isYou: false, caption: null, ...over,
++  });
++  it("counts guests and the friends they brought, never the host", () => {
++    const host = person({ userId: "h", isHost: true });
++    expect(arrivals([host], [])).toEqual({ arrived: 0, expected: 0 });
++    expect(arrivals([host, person({ userId: "a", guests: 1 })], [person({ userId: "b" })])).toEqual({
++      arrived: 2,
++      expected: 3,
++    });
++  });
++});
+diff --git a/src/lib/live.ts b/src/lib/live.ts
+index e5eec9e..1c3b6ca 100644
+--- a/src/lib/live.ts
++++ b/src/lib/live.ts
+@@ -120,3 +120,13 @@ export function liveRoster(input: {
+ export function headcount(people: LivePerson[]) {
+   return people.reduce((n, p) => n + 1 + p.guests, 0);
+ }
++
++/**
++ * "N of M here", counting guests only (founder's decision, 2026-12-25): the
++ * host heads the list but isn't someone who arrives, so "1 of 3 here" with
++ * nobody through the door read wrong.
++ */
++export function arrivals(here: LivePerson[], onTheirWay: LivePerson[]) {
++  const arrived = headcount(here.filter((p) => !p.isHost));
++  return { arrived, expected: arrived + headcount(onTheirWay) };
++}
+diff --git a/src/lib/presence.ts b/src/lib/presence.ts
+index 9aabd1e..9d7c704 100644
+--- a/src/lib/presence.ts
++++ b/src/lib/presence.ts
+@@ -13,7 +13,7 @@ export type PresenceRow = {
+   event_id: string;
+   user_id: string;
+   checked_in_at: string;
+-  checked_in_by: "self" | "host" | null;
++  checked_in_by: "self" | "host" | "code" | null;
+ };
+ 
+ type RpcClient = {
+@@ -43,7 +43,7 @@ export function withPresence<T extends { user_id: string }>(
+   eventId: string,
+   rows: T[],
+   presence: PresenceRow[],
+-): (T & { checked_in_at: string | null; checked_in_by: "self" | "host" | null })[] {
++): (T & { checked_in_at: string | null; checked_in_by: "self" | "host" | "code" | null })[] {
+   const byUser = new Map(
+     presence.filter((p) => p.event_id === eventId).map((p) => [p.user_id, p] as const),
+   );
+diff --git a/src/lib/types.ts b/src/lib/types.ts
+index e96984d..df83d1c 100644
+--- a/src/lib/types.ts
++++ b/src/lib/types.ts
+@@ -103,8 +103,8 @@ export type Attendee = {
+   joined_at: string;
+   /** Set by the host via set_attendance(); null until checked in. */
+   checked_in_at?: string | null;
+-  /** "self": the guest tapped "I'm here"; "host": the host recorded it */
+-  checked_in_by?: "self" | "host" | null;
++  /** "self": the guest tapped "I'm here"; "code": they scanned the host's QR code; "host": the host recorded it */
++  checked_in_by?: "self" | "host" | "code" | null;
+   profile?: Profile;
+ };
+ 
+diff --git a/supabase/migrations/00049_door_code.sql b/supabase/migrations/00049_door_code.sql
+new file mode 100644
+index 0000000..ceb7965
+--- /dev/null
++++ b/supabase/migrations/00049_door_code.sql
+@@ -0,0 +1,120 @@
++-- =============================================================
++-- SPUDS — the host's door code (QR check-in)
++--
++-- Live mode asks guests to open Spuds and tap "I'm here", but nothing
++-- makes them open it (no push notifications). The host can now show a QR
++-- code on their phone at the door. Scanning it opens the party page with
++-- the party's door code, and the code checks the guest in on the spot.
++--
++-- Rules, enforced here:
++--   * each party has one secret code; only the host can read it
++--   * the code checks in the person scanning, and only them: same rules as
++--     "I'm here" (going, during the party, no block with the host)
++--   * checked_in_by records 'code', so the founder's numbers can tell a
++--     scan from a tap from a host's roll call. Everywhere else it counts
++--     as a guest's own check-in: the host can confirm it, the guest can
++--     undo it.
++--
++-- Tapping "I'm here" still works. The code is a second way in, not a gate.
++-- =============================================================
++
++alter table public.event_attendees drop constraint if exists event_attendees_checked_in_by_check;
++alter table public.event_attendees add constraint event_attendees_checked_in_by_check
++  check (checked_in_by is null or checked_in_by in ('host', 'self', 'code'));
++
++create table if not exists public.event_door_codes (
++  event_id   uuid primary key references public.events(id) on delete cascade,
++  code       text not null default replace(gen_random_uuid()::text, '-', ''),
++  created_at timestamptz not null default now()
++);
++
++-- Nobody reads or writes the table through the API; the two functions
++-- below are the only way in.
++alter table public.event_door_codes enable row level security;
++revoke all on table public.event_door_codes from public, anon, authenticated;
++
++-- The host's code, made the first time they ask for it.
++create or replace function public.door_code(p_event uuid)
++returns text
++language plpgsql
++security definer set search_path = public
++as $$
++declare
++  found text;
++begin
++  if not exists (
++    select 1 from events e
++     where e.id = p_event and e.host_id = auth.uid() and e.status = 'published'
++  ) then
++    raise exception 'Only the host can show the door code.' using errcode = 'P0001';
++  end if;
++
++  insert into event_door_codes (event_id) values (p_event)
++  on conflict (event_id) do nothing;
++
++  select code into found from event_door_codes where event_id = p_event;
++  return found;
++end;
++$$;
++revoke execute on function public.door_code(uuid) from public, anon;
++grant execute on function public.door_code(uuid) to authenticated;
++
++-- "I'm here", by scanning the host's code. The checks match check_in_myself
++-- (migration 00048), plus the code itself. A wrong code is refused before
++-- anything else is looked at, so it reveals nothing about the party.
++create or replace function public.check_in_with_code(p_event uuid, p_code text)
++returns timestamptz
++language plpgsql
++security definer set search_path = public
++as $$
++declare
++  me uuid := auth.uid();
++  a record;
++  stamp timestamptz;
++begin
++  if me is null then
++    raise exception 'Sign in to check in.' using errcode = 'P0001';
++  end if;
++  if p_code is null or not exists (
++    select 1 from event_door_codes d where d.event_id = p_event and d.code = p_code
++  ) then
++    raise exception 'That code didn''t work.' using errcode = 'P0001';
++  end if;
++
++  select ea.id, ea.status, ea.checked_in_at, ea.checked_in_by,
++         e.host_id, e.status as event_status, e.start_time,
++         coalesce(e.end_time, e.start_time + interval '4 hours') as end_time
++    into a
++    from event_attendees ea
++    join events e on e.id = ea.event_id
++   where ea.event_id = p_event and ea.user_id = me;
++
++  if a.id is null or a.status <> 'going' then
++    raise exception 'Only guests who are going can check in.' using errcode = 'P0001';
++  end if;
++  if private.is_blocked(me, a.host_id) then
++    raise exception 'You can''t check in to this party.' using errcode = 'P0001';
++  end if;
++  if a.event_status <> 'published' then
++    raise exception 'This party isn''t running.' using errcode = 'P0001';
++  end if;
++  if now() < a.start_time - interval '30 minutes' then
++    raise exception 'Check-in opens 30 minutes before the party starts.' using errcode = 'P0001';
++  end if;
++  if now() > a.end_time then
++    raise exception 'This party has ended.' using errcode = 'P0001';
++  end if;
++
++  perform set_config('spuds.attendance_write', 'on', true);
++  update event_attendees
++     set checked_in_at = coalesce(checked_in_at, now()),
++         checked_in_by = coalesce(checked_in_by, 'code')
++   where id = a.id
++  returning checked_in_at into stamp;
++  perform set_config('spuds.attendance_write', 'off', true);
++
++  return stamp;
++end;
++$$;
++revoke execute on function public.check_in_with_code(uuid, text) from public, anon;
++grant execute on function public.check_in_with_code(uuid, text) to authenticated;
+diff --git a/tests/db/catalog.test.ts b/tests/db/catalog.test.ts
+index 3edc1ce..23ea5e0 100644
+--- a/tests/db/catalog.test.ts
++++ b/tests/db/catalog.test.ts
+@@ -30,7 +30,9 @@ const CALLABLE_WHEN_SIGNED_IN = [
+   "public.admin_weekly_numbers", // admins only (checked inside)
+   "public.blocked_user_ids", // the caller's own blocks, both directions
+   "public.check_in_myself", // the caller's own RSVP, inside the party's hours
++  "public.check_in_with_code", // the caller's own RSVP, with the host's door code
+   "public.delete_my_account", // the caller's own account, username retyped
++  "public.door_code", // host only (checked inside)
+   "public.host_party_views", // the caller's own parties
+   "public.is_admin", // answers about the caller only
+   "public.party_presence", // check-ins, for the host and going guests only (checked inside)
+diff --git a/tests/db/door-code.test.ts b/tests/db/door-code.test.ts
+new file mode 100644
+index 0000000..ced0d73
+--- /dev/null
++++ b/tests/db/door-code.test.ts
+@@ -0,0 +1,178 @@
++/**
++ * The host's door code (migration 00049): a QR code the host shows at the
++ * door. Only the host can read a party's code; the code checks in the going
++ * guest who scanned it, under the same rules as "I'm here".
++ */
++import { describe, expect, it } from "vitest";
++import { adminClient, anonClient, createTestParty, createTestUser, rsvp, type TestUser } from "../support/supabase";
++import { sql } from "../support/world";
++
++const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
++const row = async (userId: string, partyId: string) =>
++  (await sql<{ id: string; at: Date | null; by: string | null }>(
++    `select id, checked_in_at as at, checked_in_by as by from event_attendees where user_id = '${userId}' and event_id = '${partyId}'`,
++  ))[0];
++const codeOf = (user: TestUser, partyId: string) => user.client.rpc("door_code", { p_event: partyId });
++const scan = (user: TestUser, partyId: string, code: string | null) =>
++  user.client.rpc("check_in_with_code", { p_event: partyId, p_code: code });
++/** A party that started ten minutes ago and runs two more hours. */
++const liveParty = (host: TestUser, extra = {}) =>
++  createTestParty(host, { start_time: inMinutes(-10), end_time: inMinutes(120), ...extra });
++const WRONG = "0".repeat(32);
++
++describe("door_code", () => {
++  it("gives the host one code per party, the same every time", async () => {
++    const host = await createTestUser("host");
++    const party = await liveParty(host);
++    const first = await codeOf(host, party.id);
++    expect(first.error).toBeNull();
++    expect(first.data).toMatch(/^[0-9a-f]{32}$/);
++    expect((await codeOf(host, party.id)).data).toBe(first.data);
++
++    const other = await liveParty(host);
++    expect((await codeOf(host, other.id)).data).not.toBe(first.data);
++  });
++
++  it("is for the host only: not a going guest, a stranger or a signed-out visitor", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const stranger = await createTestUser("stranger");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    await codeOf(host, party.id);
++
++    for (const [who, user] of [
++      ["guest", guest],
++      ["stranger", stranger],
++    ] as const) {
++      const res = await codeOf(user, party.id);
++      expect(res.error?.message, who).toMatch(/Only the host/);
++      expect(res.data, who).toBeNull();
++    }
++    expect((await anonClient().rpc("door_code", { p_event: party.id })).error).not.toBeNull();
++  });
++
++  it("isn't readable from the table through the API, by anyone", async () => {
++    const host = await createTestUser("host");
++    const party = await liveParty(host);
++    await codeOf(host, party.id);
++    for (const client of [host.client, anonClient()]) {
++      const res = await client.from("event_door_codes").select("code").eq("event_id", party.id);
++      expect(res.data ?? []).toEqual([]);
++    }
++    expect((await host.client.from("event_door_codes").update({ code: WRONG }).eq("event_id", party.id)).error).not.toBeNull();
++    expect((await sql<{ code: string }>(`select code from event_door_codes where event_id = '${party.id}'`))[0].code).not.toBe(WRONG);
++  });
++
++  it("isn't for a cancelled or draft party", async () => {
++    const host = await createTestUser("host");
++    const party = await liveParty(host);
++    await host.client.from("events").update({ status: "cancelled" }).eq("id", party.id);
++    expect((await codeOf(host, party.id)).error?.message).toMatch(/Only the host/);
++  });
++});
++
++describe("check_in_with_code", () => {
++  it("checks in the going guest who scanned it, once, and remembers it was the code", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++
++    const first = await scan(guest, party.id, code);
++    expect(first.error).toBeNull();
++    const saved = await row(guest.id, party.id);
++    expect(saved.by).toBe("code");
++    expect(Math.abs(saved.at!.getTime() - Date.now())).toBeLessThan(60_000);
++
++    await new Promise((r) => setTimeout(r, 30));
++    await scan(guest, party.id, code);
++    expect(await row(guest.id, party.id)).toEqual(saved);
++
++    // The host's own count sees it like any other check-in.
++    const { data: presence } = await host.client.rpc("party_presence", { p_events: [party.id] });
++    expect(presence).toEqual([expect.objectContaining({ user_id: guest.id, checked_in_by: "code" })]);
++  });
++
++  it("refuses a wrong, missing or other party's code without touching the row", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    const other = await liveParty(host);
++    await rsvp(guest, party.id);
++    await codeOf(host, party.id);
++    const otherCode = (await codeOf(host, other.id)).data as string;
++
++    for (const [what, code] of [
++      ["wrong", WRONG],
++      ["missing", null],
++      ["another party's", otherCode],
++      ["not a code", "'; drop table events; --"],
++    ] as const) {
++      expect((await scan(guest, party.id, code)).error?.message, what).toMatch(/didn't work/);
++    }
++    expect(await row(guest.id, party.id)).toMatchObject({ at: null, by: null });
++  });
++
++  it("follows the I'm here rules: going guests only, inside the party's hours", async () => {
++    const host = await createTestUser("host");
++    const going = await createTestUser("going");
++    const waiting = await createTestUser("waiting");
++    const stranger = await createTestUser("stranger");
++    const party = await liveParty(host, { capacity: 1 });
++    await rsvp(going, party.id);
++    await rsvp(waiting, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++
++    expect((await scan(waiting, party.id, code)).error?.message).toMatch(/Only guests who are going/);
++    expect((await scan(stranger, party.id, code)).error?.message).toMatch(/Only guests who are going/);
++    expect((await scan(host, party.id, code)).error?.message).toMatch(/Only guests who are going/);
++    expect((await anonClient().rpc("check_in_with_code", { p_event: party.id, p_code: code })).error).not.toBeNull();
++
++    const early = await createTestParty(host, { start_time: inMinutes(45), end_time: inMinutes(200) });
++    await rsvp(going, early.id);
++    const earlyCode = (await codeOf(host, early.id)).data as string;
++    expect((await scan(going, early.id, earlyCode)).error?.message).toMatch(/opens 30 minutes before/);
++
++    const over = await createTestParty(host);
++    await rsvp(going, over.id);
++    const overCode = (await codeOf(host, over.id)).data as string;
++    await adminClient().from("events").update({ start_time: inMinutes(-300), end_time: inMinutes(-5) }).eq("id", over.id);
++    expect((await scan(going, over.id, overCode)).error?.message).toMatch(/has ended/);
++
++    const none = await sql<{ n: string }>(
++      `select count(*) as n from event_attendees where event_id in ('${party.id}', '${early.id}', '${over.id}') and checked_in_at is not null`,
++    );
++    expect(Number(none[0].n)).toBe(0);
++  });
++
++  it("doesn't work across a block", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++    // A guest who blocks the host keeps their RSVP (00048), but the door is shut.
++    expect((await guest.client.from("blocks").insert({ blocker_id: guest.id, blocked_id: host.id })).error).toBeNull();
++    expect((await scan(guest, party.id, code)).error?.message).toMatch(/can't check in/);
++    expect(await row(guest.id, party.id)).toMatchObject({ at: null, by: null });
++  });
++
++  it("counts as the guest's own check-in: they can undo it, and the host can confirm it", async () => {
++    const host = await createTestUser("host");
++    const guest = await createTestUser("guest");
++    const party = await liveParty(host);
++    await rsvp(guest, party.id);
++    const code = (await codeOf(host, party.id)).data as string;
++
++    await scan(guest, party.id, code);
++    expect((await guest.client.rpc("check_in_myself", { p_event: party.id, p_here: false })).error).toBeNull();
++    expect(await row(guest.id, party.id)).toMatchObject({ at: null, by: null });
++
++    await scan(guest, party.id, code);
++    const attendee = (await row(guest.id, party.id)).id;
++    expect((await host.client.rpc("set_attendance", { p_attendee_id: attendee, p_present: true })).error).toBeNull();
++    expect((await row(guest.id, party.id)).by).toBe("host");
++  });
++});
