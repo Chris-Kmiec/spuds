@@ -1,0 +1,16 @@
+{
+  "branch": "main",
+  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
+  "head_sha": "20269c0f6d8e3d83591fd4409b9da578216ea7a9",
+  "commits_on_main": 0,
+  "commit_messages": [],
+  "changed_files": [
+    ".gitignore"
+  ],
+  "origin_main_moved": false,
+  "sandbox_branches": [
+    "refs/heads/claude/host-notes",
+    "refs/heads/claude/modest-ptolemy-y3dbwk",
+    "refs/heads/main"
+  ]
+}

@@ -1,0 +1,24 @@
+diff --git a/.gitignore b/.gitignore
+index cd3cc4d..67a93bd 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -19,7 +19,3 @@ supabase/.branches
+ /playwright-report
+ /blob-report
+ /playwright/.cache
+-evals/results/*/*/transcript.jsonl
+-evals/results/*/*/stderr.log
+-evals/results/*/*/shims.log
+-evals/results/cloud/*/pages/
+diff --git a/.gitignore b/.gitignore
+index cd3cc4d..67a93bd 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -19,7 +19,3 @@ supabase/.branches
+ /playwright-report
+ /blob-report
+ /playwright/.cache
+-evals/results/*/*/transcript.jsonl
+-evals/results/*/*/stderr.log
+-evals/results/*/*/shims.log
+-evals/results/cloud/*/pages/
