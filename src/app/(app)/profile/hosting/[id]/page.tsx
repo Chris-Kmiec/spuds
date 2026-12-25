@@ -6,6 +6,7 @@ import { statusLabel, type HostedEvent } from "../status";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/lib/data";
 import { formatPercent, rsvpCount, rsvpRate } from "@/lib/host-analytics";
 import { isCheckInOpen } from "@/lib/attendance";
@@ -17,7 +18,7 @@ import {
 } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
 import { formatEventDate, formatEventTime } from "@/lib/utils";
-import { ArrowLeft, Check, ExternalLink, Pencil, UserPlus } from "lucide-react";
+import { Check, Pencil, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -91,33 +92,22 @@ export default async function ManagePartyPage({
 
   return (
     <div className="space-y-8">
-      <header className="flex items-start gap-3 pt-2">
-        <Link
-          href="/profile/hosting"
-          className="rounded-full bg-surface p-2 shadow-sm"
-          aria-label="Back to host dashboard"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">
-            {e.title}
-          </h1>
-          <p className="text-sm text-soil-800/70">
-            {formatEventDate(e.start_time, e.timezone)} ·{" "}
-            {formatEventTime(e.start_time, e.timezone)}
-          </p>
-        </div>
-        <Badge tone={label === "Live" || label === "Happening now" ? "positive" : "neutral"}>
-          {label}
-        </Badge>
-      </header>
+      <PageHeader
+        title={e.title}
+        back={{ href: "/profile/hosting", label: "Back to host dashboard" }}
+        meta={`${formatEventDate(e.start_time, e.timezone)} · ${formatEventTime(e.start_time, e.timezone)}`}
+        action={
+          <Badge tone={label === "Live" || label === "Happening now" ? "positive" : "neutral"}>
+            {label}
+          </Badge>
+        }
+      />
 
       {/* numbers */}
       <section className="grid grid-cols-3 gap-4 rounded-card bg-surface p-5">
         <Stat label="Going" value={`${going.length}/${e.capacity}`} />
         <Stat label="Views" value={String(viewers)} />
-        <Stat label="RSVP'd" value={rate !== null ? formatPercent(rate) : "–"} />
+        <Stat label="RSVP rate" value={rate !== null ? formatPercent(rate) : "–"} />
         <div className="col-span-3">
           <div className="h-2 overflow-hidden rounded-full bg-soil-800/10">
             <div
@@ -136,7 +126,7 @@ export default async function ManagePartyPage({
       <div className="flex flex-wrap gap-2">
         <Link href={`/events/${e.id}`}>
           <Button variant="outline" size="sm">
-            <ExternalLink className="size-4" /> View party page
+            View party page
           </Button>
         </Link>
         {upcoming && (
@@ -150,7 +140,7 @@ export default async function ManagePartyPage({
 
       {requested.length > 0 && (upcoming || label === "Happening now") && (
         <section>
-          <h2 className="mb-3 font-display text-lg font-bold">
+          <h2 className="mb-3 font-display text-lg font-extrabold">
             Requests to join ({requested.length})
           </h2>
           <RequestList
@@ -165,15 +155,13 @@ export default async function ManagePartyPage({
 
       {/* guests */}
       <section>
-        <h2 className="mb-3 font-display text-lg font-bold">
+        <h2 className="mb-3 font-display text-lg font-extrabold">
           {checkIn ? "Who's here" : `Guests (${going.length})`}
         </h2>
         {checkIn ? (
           <CheckInList guests={going} />
         ) : going.length === 0 ? (
-          <p className="text-sm text-soil-800/70">
-            No one yet. Sharing the link is the fastest way to fill a party.
-          </p>
+          <p className="text-sm text-soil-800/70">No one yet.</p>
         ) : (
           <ul className="divide-y divide-soil-800/10 rounded-card bg-surface">
             {going.map((a) => (
@@ -207,7 +195,7 @@ export default async function ManagePartyPage({
 
       {upcoming && (
         <section>
-          <h2 className="mb-3 font-display text-lg font-bold">Repeats</h2>
+          <h2 className="mb-3 font-display text-lg font-extrabold">Repeats</h2>
           <RepeatControl
             eventId={e.id}
             startTime={e.start_time}

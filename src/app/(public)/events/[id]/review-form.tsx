@@ -1,6 +1,7 @@
 "use client";
 
 import { submitReview } from "./actions";
+import { Mascot } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -48,10 +49,8 @@ export function ReviewForm({
     return (
       <section id="review" className={section}>
         <Card className="p-6 text-center" role="status">
-          <div className="text-3xl">💚</div>
-          <p className="mt-2 font-display font-extrabold">
-            Thanks — your review helps the community grow.
-          </p>
+          <Mascot mood="cheer" className="mx-auto size-16" />
+          <p className="mt-3 font-display text-lg font-extrabold">Thanks for your review</p>
         </Card>
       </section>
     );
@@ -60,14 +59,9 @@ export function ReviewForm({
   return (
     <section id="review" className={section}>
     <Card className="space-y-4 p-5">
-      <div>
-        <h2 className="font-display text-lg font-extrabold">
-          How was {hostName}&apos;s party?
-        </h2>
-        <p className="text-sm text-soil-800/70">
-          Reviews build trust for the whole community.
-        </p>
-      </div>
+      <h2 className="font-display text-lg font-extrabold">
+        How was {hostName}&apos;s party?
+      </h2>
 
       <div className="flex gap-1" role="radiogroup" aria-label="Your rating">
         {[1, 2, 3, 4, 5].map((n) => (

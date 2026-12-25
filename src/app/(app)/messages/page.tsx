@@ -1,10 +1,12 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Message, Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
-import { Gamepad2, MessageCircle } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Messages" };
@@ -102,24 +104,15 @@ export default async function MessagesPage() {
 
   return (
     <div className="space-y-4">
-      <header className="pt-2">
-        <h1 className="font-display text-3xl font-extrabold">Messages</h1>
-        <p className="text-soil-800/70">
-          Party chats open automatically when you RSVP.
-        </p>
-      </header>
+      <PageHeader title="Messages" />
 
       {sorted.length === 0 && (
-        <Card className="p-8 text-center text-soil-800/70">
-          <MessageCircle className="mx-auto size-8 text-spud-300" />
-          <p className="mt-2 font-semibold">No conversations yet.</p>
-          <p className="mt-1 text-sm">
-            <Link href="/discover" className="font-semibold text-spud-500">
-              Join a party
-            </Link>{" "}
-            and its chat will show up here.
-          </p>
-        </Card>
+        <EmptyState title="No conversations yet">
+          <Link href="/discover" className="font-semibold text-spud-500">
+            Join a party
+          </Link>{" "}
+          and its chat opens here.
+        </EmptyState>
       )}
 
       <div className="space-y-2">
@@ -135,7 +128,7 @@ export default async function MessagesPage() {
 
           return (
             <Link key={c.id} href={`/messages/${c.id}`} className="block">
-              <Card className="flex items-center gap-3 p-4 transition-transform hover:-translate-y-0.5">
+              <Card className="flex items-center gap-3 p-4 transition-colors hover:bg-cream-50">
                 {c.type === "dm" && otherPeople[0] ? (
                   <Avatar
                     src={otherPeople[0].avatar_url}

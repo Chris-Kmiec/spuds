@@ -115,7 +115,7 @@ function Piece({ block }: { block: Block }) {
 export function LegalPage({ doc, draft }: { doc: LegalDoc; draft: boolean }) {
   const page = loadLegal(doc);
   return (
-    <article className="space-y-3 text-[15px] leading-relaxed text-soil-800/80">
+    <article className="space-y-3 text-base leading-relaxed">
       {draft && (
         <p role="note" className="rounded-2xl border-2 border-soil-800/15 bg-cream-100 px-4 py-3 text-sm font-semibold text-soil-800">
           Draft. This page is being reviewed by a lawyer and isn&apos;t in

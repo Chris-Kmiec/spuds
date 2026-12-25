@@ -69,9 +69,6 @@ export default async function LandingPage() {
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-6 sm:pt-12 lg:grid-cols-[1fr_auto] lg:px-8 lg:pb-24">
         <div>
           <Mascot className="mb-5 size-20 lg:hidden" />
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-soil-800/70">
-            Game nights near you
-          </p>
           <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
             Find people to <span className="text-spud-400">play with</span>.
           </h1>

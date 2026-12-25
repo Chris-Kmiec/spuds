@@ -244,7 +244,7 @@ test("a review can be left with the keyboard alone", async ({ as }) => {
   await expect(four).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Submit review" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/Thanks — your review helps/)).toBeVisible();
+  await expect(page.getByText("Thanks for your review")).toBeVisible();
   const { data } = await adminClient().from("reviews").select("rating").eq("event_id", past.id);
   expect(data).toEqual([{ rating: 4 }]);
 });

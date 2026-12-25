@@ -85,22 +85,6 @@ export function EventWizard({
   const sports = eventType === "sports_party";
   const steps = ["Basics", copy.stepLabel, "Logistics", "Details", "Preview"];
 
-  // Action-oriented subtext: tells the host what to do in this step.
-  const contentSubtitle = watching
-    ? "Add the shows, movies, or matches you're screening."
-    : sports
-      ? "Add the games, matches, or fights you're putting on."
-      : boardGame
-      ? "Add the board games you'll bring to the table."
-      : "Add the games and platforms you'll play on.";
-  const stepSubtitles = [
-    "Start with the basics — a name, the vibe, and a cover.",
-    contentSubtitle,
-    "Set the date, location, price, and capacity.",
-    "Add your setup notes and any house rules.",
-    "Give it a final look, then publish.",
-  ];
-
   // The host is almost always in the city they're hosting in, so their zone
   // is the party's zone. Times entered are wall-clock time *there*.
   const timezone =
@@ -182,7 +166,6 @@ export function EventWizard({
     <div className="space-y-6">
       <header className="pt-2">
         <h1 className="font-display text-3xl font-extrabold">Host a party</h1>
-        <p className="text-soil-800/70">{stepSubtitles[step]}</p>
       </header>
 
       {/* step indicator */}
@@ -200,8 +183,9 @@ export function EventWizard({
           />
         ))}
       </div>
-      <p className="text-sm font-medium text-soil-800/70">
-        Step {step + 1} of {steps.length} · {steps[step]}
+      <p className="text-sm text-soil-800/70">
+        <span className="font-semibold text-soil-800">{steps[step]}</span>{" "}
+        <span aria-hidden>·</span> Step {step + 1} of {steps.length}
       </p>
 
       {step === 0 && (
@@ -374,8 +358,7 @@ export function EventWizard({
             near={near}
           />
           <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="text-sm font-semibold">Capacity</span>
+            <Field label="Capacity">
               <Input
                 type="number"
                 min={2}
@@ -383,9 +366,8 @@ export function EventWizard({
                 value={capacity}
                 onChange={(e) => setCapacity(Number(e.target.value) || 2)}
               />
-            </label>
-            <label className="space-y-1">
-              <span className="text-sm font-semibold">Price ($, 0 = free)</span>
+            </Field>
+            <Field label="Price" hint="In dollars. 0 means free.">
               <Input
                 type="number"
                 min={0}
@@ -393,7 +375,7 @@ export function EventWizard({
                 value={price}
                 onChange={(e) => setPrice(Number(e.target.value) || 0)}
               />
-            </label>
+            </Field>
           </div>
           <VisibilityPicker value={visibility} onChange={setVisibility} />
           <JoinModePicker value={joinMode} onChange={setJoinMode} />
@@ -510,8 +492,8 @@ export function EventWizard({
               </p>
             )}
             <p className="rounded-xl bg-cream-100 px-3 py-2 text-xs text-soil-800/70">
-              Publishing opens your group chat automatically. You can cancel the
-              party any time from your host dashboard.
+              Publishing opens the party chat. You can cancel any time from
+              your host dashboard.
             </p>
           </div>
         </Card>

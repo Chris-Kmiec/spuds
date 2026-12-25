@@ -122,10 +122,10 @@ test("a guest reviews the host after the party; it shows on the host's next part
   await form.getByRole("button", { name: "Great setup" }).click();
   await form.getByPlaceholder("What should other players know?").fill("Welcoming from the first minute.");
   await form.getByRole("button", { name: "Submit review" }).click();
-  await expect(page.getByText(/Thanks — your review helps/)).toBeVisible();
+  await expect(page.getByText("Thanks for your review")).toBeVisible();
   // The thank-you stays put (it used to flash and vanish with the refresh).
   await page.waitForTimeout(1500);
-  await expect(page.getByText(/Thanks — your review helps/)).toBeVisible();
+  await expect(page.getByText("Thanks for your review")).toBeVisible();
   await expect(page.getByRole("heading", { name: /How was/ })).toHaveCount(0);
 
   const { data: reviews } = await adminClient()

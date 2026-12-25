@@ -39,7 +39,7 @@ If everything is colored, color stops communicating. Default to neutral.
 
 | Step | Classes | Use |
 | --- | --- | --- |
-| Screen title | `font-display text-3xl font-extrabold` | One per screen |
+| Screen title | `font-display text-3xl font-extrabold`; `text-2xl` on a screen with a back link | One per screen, through `PageHeader` |
 | Section/card title | `font-display text-lg font-extrabold` | Section headers, card titles |
 | Body | `text-sm` / `text-base` | Everything |
 | Caption | `text-xs text-soil-800/70` | Metadata, timestamps |
@@ -60,6 +60,17 @@ Display font (Plus Jakarta Sans, 800 max) is reserved for the two title steps; I
 - Anything that toggles says so to screen readers: `Chip` sets `aria-pressed`; rating stars are a radio group. An icon-only button needs an `aria-label`, and if it also shows text the label starts with that text.
 - Dialogs and sheets use `useDialogFocus` (`src/lib/use-dialog-focus.ts`): focus moves in on open, Tab stays inside, Escape closes, focus returns to the opener.
 - Form fields get a visible label above (`Field`); placeholders are examples, not questions.
+- Screens start with `PageHeader`: the title, an optional `BackLink` (the one
+  round back button, `overlay` on a cover photo), one optional `meta` line the
+  task needs (a date, a party name) and an optional action at the right.
+  Never a slogan or a subtitle under the title: if the screen needs
+  explaining, the screen is wrong.
+- Empty states are `EmptyState`: Spud, one short title, at most one sentence,
+  and a button only when the person can do something about it.
+- Labels are sentence case. No uppercase eyebrow labels, no decorative
+  separators (`·`, `|`) between unrelated facts; put them on their own lines.
+- Information appears once per screen. If the price is in the header line,
+  it is not repeated in the facts list.
 - Status words are human ("Live", "Done", "Cancelled"), never raw database values.
 
 ## Guardrail

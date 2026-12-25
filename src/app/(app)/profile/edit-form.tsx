@@ -4,7 +4,7 @@ import { updateProfile } from "./actions";
 import { DeleteAccount } from "./delete-account";
 import { logout } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { Input, Textarea } from "@/components/ui/input";
 import type { Profile } from "@/lib/types";
@@ -43,9 +43,9 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
   }
 
   return (
-    <Card className="space-y-3 bg-cream-50 p-4 text-left">
-      <div className="space-y-1">
-        <span className="text-sm font-semibold">Profile photo</span>
+    <div className="space-y-4 border-t border-soil-800/10 pt-5 text-left">
+      <div className="space-y-1.5">
+        <span className="block text-sm font-semibold">Profile photo</span>
         <ImageUpload
           bucket="avatars"
           value={avatarUrl}
@@ -54,30 +54,28 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
           label="Upload a photo"
         />
       </div>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Display name</span>
+      <Field label="Display name">
         <Input
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           maxLength={50}
         />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Bio</span>
+      </Field>
+      <Field label="Bio" optional>
         <Textarea
           value={bio}
           onChange={(e) => setBio(e.target.value)}
           maxLength={300}
         />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Location</span>
+      </Field>
+      <Field label="Location" optional>
         <Input
           value={location}
           onChange={(e) => setLocation(e.target.value)}
+          placeholder="Corktown, Detroit"
           maxLength={80}
         />
-      </label>
+      </Field>
       {error && <p className="text-sm font-medium text-red-500">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button
@@ -112,6 +110,6 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
         </Button>
       </div>
       <DeleteAccount username={profile.username} />
-    </Card>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Message, Profile } from "@/lib/types";
 import { formatEventDate, formatEventTime } from "@/lib/utils";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/ui/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -60,25 +60,24 @@ export default async function ConversationPage({
   return (
     <div className="chat-shell flex flex-col">
       <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b border-soil-800/5 bg-cream-50/95 px-4 py-3 backdrop-blur">
-        <Link
-          href="/messages"
-          className="rounded-full bg-surface p-2 shadow-sm"
-          aria-label="Back to messages"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <div className="min-w-0">
-          <h1 className="truncate font-display font-extrabold">{title}</h1>
+        <BackLink href="/messages" label="Back to messages" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-lg font-extrabold">{title}</h1>
           {event && (
-            <Link
-              href={`/events/${event.id}`}
-              className="text-xs font-semibold text-spud-500"
-            >
+            <p className="text-xs text-soil-800/70">
               {formatEventDate(event.start_time, event.timezone)} ·{" "}
-              {formatEventTime(event.start_time, event.timezone)} · View party →
-            </Link>
+              {formatEventTime(event.start_time, event.timezone)}
+            </p>
           )}
         </div>
+        {event && (
+          <Link
+            href={`/events/${event.id}`}
+            className="shrink-0 text-sm font-semibold text-spud-500 hover:underline"
+          >
+            Party
+          </Link>
+        )}
       </header>
 
       <ChatRoom

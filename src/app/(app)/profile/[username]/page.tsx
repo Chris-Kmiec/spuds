@@ -2,8 +2,7 @@ import { PublicProfileActions } from "./profile-actions";
 import { ProfileView } from "@/components/profile-view";
 import { getBlockedIds, getCurrentProfile, getProfileViewData } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/back-link";
 import { notFound, redirect } from "next/navigation";
 
 export default async function PublicProfilePage({
@@ -40,12 +39,7 @@ export default async function PublicProfilePage({
 
   return (
     <div className="space-y-4 pt-2">
-      <Link
-        href="/discover"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-soil-800/70"
-      >
-        <ArrowLeft className="size-4" /> Back
-      </Link>
+      <BackLink href="/discover" label="Back to Discover" />
       <ProfileView
         data={data}
         actions={

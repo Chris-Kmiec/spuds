@@ -17,6 +17,7 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { calendarLocation } from "@/lib/calendar";
 import { siteOrigin } from "@/lib/site";
 import { Avatar } from "@/components/ui/avatar";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReportPartyLink } from "@/components/safety";
@@ -35,7 +36,6 @@ import {
   timeZoneLabel,
 } from "@/lib/utils";
 import {
-  ArrowLeft,
   CalendarDays,
   ChevronRight,
   Dices,
@@ -376,9 +376,7 @@ export default async function EventDetailPage({
         <p className="font-semibold">
           {going.length} going · {spotsLine}
         </p>
-        <p className="text-sm text-soil-800/70">
-          {formatPrice(event.price)} · {event.capacity} spots in total
-        </p>
+        <p className="text-sm text-soil-800/70">{event.capacity} spots in total</p>
         {approval && (
           <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-soil-800/70">
             <UserCheck className="size-3.5" />
@@ -407,9 +405,7 @@ export default async function EventDetailPage({
             />
           ))}
         </div>
-        <span className="ml-3 text-sm text-soil-800/70">
-          {going.length} going
-        </span>
+        <span className="sr-only">{going.length} going</span>
       </div>
     );
 
@@ -434,13 +430,7 @@ export default async function EventDetailPage({
             <Logo markClassName="size-7" />
           </Link>
         ) : (
-          <Link
-            href="/discover"
-            className="absolute left-4 top-4 rounded-full bg-surface/90 p-2 shadow backdrop-blur"
-            aria-label="Back to discover"
-          >
-            <ArrowLeft className="size-5" />
-          </Link>
+          <BackLink href="/discover" label="Back to Discover" overlay className="absolute left-4 top-4" />
         )}
         <div className="absolute right-4 top-4 flex gap-2">
           {isHost && !isPast && (
@@ -495,7 +485,7 @@ export default async function EventDetailPage({
                 </>
               )}
             </p>
-            <h1 className="mt-1 font-display text-[28px] font-extrabold leading-tight tracking-tight lg:text-4xl">
+            <h1 className="mt-1 font-display text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">
               {event.title}
             </h1>
           </header>
@@ -596,9 +586,7 @@ export default async function EventDetailPage({
 
           {event.description && (
             <Section title="About this party">
-              <p className="whitespace-pre-line leading-relaxed text-soil-800/80">
-                {event.description}
-              </p>
+              <p className="whitespace-pre-line leading-relaxed">{event.description}</p>
             </Section>
           )}
 
@@ -641,9 +629,7 @@ export default async function EventDetailPage({
               </p>
             )}
             {going.length === 0 ? (
-              <p className="text-soil-800/70">
-                Be the first to join. Someone has to start the party.
-              </p>
+              <p className="text-soil-800/70">Nobody&apos;s going yet. Be the first.</p>
             ) : isGuest ? (
               <div className="flex items-center">
                 <div className="flex -space-x-2">
@@ -890,9 +876,7 @@ function Section({
   return (
     <section className="mt-8 border-t border-soil-800/10 pt-8">
       {title && (
-        <h2 className="mb-4 font-display text-xl font-bold tracking-tight">
-          {title}
-        </h2>
+        <h2 className="mb-4 font-display text-lg font-extrabold">{title}</h2>
       )}
       {children}
     </section>

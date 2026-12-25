@@ -604,6 +604,48 @@ changes how the hourly job behaves. Apply it to production following
   Discord sign-ups and races. This reverses a small deliberate behaviour;
   easy to undo in `src/app/(auth)/actions.ts` if Chris prefers the old way.
 
+## Interface audit (2026-12-25, branch `claude/happy-gauss-didg8k`, not shipped)
+
+A pass over every screen against `DESIGN.md` and a "say less, show less"
+brief. No data, policy or route changed; 38 files, net 220 lines fewer.
+
+- **Three shared pieces** in `src/components/ui/`: `PageHeader` (title,
+  back link, one meta line, action), `BackLink` (the round back button,
+  `overlay` for covers) and `EmptyState` (Spud, title, one sentence,
+  optional button). Eleven screens built their own header before; seven
+  built their own empty state.
+- **Copy cut**: slogans under titles (host dashboard, Clans, Messages,
+  Notifications, login, sign-up, start a clan, wizard step subtitles),
+  the Discover greeting, the review form's "builds trust" line, the RSVP
+  bar's "chat is open" line, the dashboard's roadmap line ("Still to
+  come: Views, RSVP rate…"), the landing eyebrow. The review thank-you is
+  now Spud plus "Thanks for your review" (two browser tests updated).
+- **Shown once**: the party page no longer repeats the price in the
+  facts list or "N going" beside the faces on desktop. Guest-count
+  buttons in the RSVP bar are `Chip`s. Hosting cards use `Badge` instead
+  of pink pills; the rating has no `★` character.
+- **Forms**: the profile editor, edit-party form and wizard logistics
+  step use `Field`; "Price ($, 0 = free)" is "Price" with a hint. The
+  profile editor is no longer a card inside a card.
+- **Labels**: no uppercase eyebrows (profile identity rows, Discover
+  filter groups, the "or" divider, onboarding step counter). Clan roles
+  read "Leader", not `owner`. "You lead this clan" is text, not a
+  disabled button.
+- **Contrast**: the last `/60` and `/80` text is gone (area picker, legal
+  pages, bios, descriptions).
+- **Guardrail**: six files left the emoji whitelist in
+  `scripts/check-design.mjs`.
+
+Verified: `tsc`, `lint:design`, unit (139), database (203) and the local
+browser suite (196 passed, 8 skipped as before) on a fresh local stack;
+before/after screenshots of 23 screens at 390, 768, 1024, 1280 and 1440.
+
+Still open from the audit (each needs Chris): the app shell's `max-w-xl`
+leaves Messages, Clans, Hosting and Profile narrow at 1440; the landing
+page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
+stay by decision; `size-3.5` icons remain in a few places against the
+two-sizes rule.
+
 ## Open items / next steps
 
 **Needs the user (dashboard access):**

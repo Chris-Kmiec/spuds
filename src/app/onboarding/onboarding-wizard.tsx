@@ -17,7 +17,7 @@ import { MapPin } from "lucide-react";
 import { useState, useTransition } from "react";
 
 const steps = [
-  { key: "games", title: "What do you play?", hint: "Pick at least one — this powers your feed." },
+  { key: "games", title: "What do you play?", hint: "Pick at least one." },
   { key: "platforms", title: "Your platforms", hint: "Where do you play?" },
   { key: "style", title: "Your play style", hint: "How do you like your game nights?" },
   { key: "when", title: "When & why", hint: "When can you play, and what are you here for?" },
@@ -126,7 +126,7 @@ export function OnboardingWizard({
       </div>
 
       <div className="flex-1 py-8">
-        <p className="text-xs font-semibold uppercase tracking-wide text-soil-800/70">
+        <p className="text-xs text-soil-800/70">
           Step {step + 1} of {steps.length}
         </p>
         <h1 className="mt-2 font-display text-3xl font-extrabold">
@@ -246,11 +246,10 @@ export function OnboardingWizard({
                   ? "Locating…"
                   : coords
                     ? "Location captured"
-                    : "Use my precise location"}
+                    : "Use my location"}
               </Button>
               <p className="text-xs text-soil-800/70">
-                Your exact location is never shown to other players — only
-                rough distances to parties.
+                Other players never see your exact location, only rough distances to parties.
               </p>
             </div>
           )}
@@ -285,7 +284,7 @@ export function OnboardingWizard({
             disabled={!canContinue || pending}
             onClick={finish}
           >
-            {pending ? "Setting up your feed…" : "Show me parties"}
+            {pending ? "Saving…" : "Show me parties"}
           </Button>
         )}
       </div>

@@ -82,7 +82,6 @@ export function DiscoverExplorer({
   areaLabel = null,
   token,
   filtering,
-  greeting,
   initialSnap = "half",
   topBar,
   footnote,
@@ -97,7 +96,6 @@ export function DiscoverExplorer({
   areaLabel?: string | null;
   token: string | null;
   filtering: boolean;
-  greeting: string | null;
   initialSnap?: Snap;
   topBar: React.ReactNode;
   footnote?: React.ReactNode;
@@ -374,8 +372,7 @@ export function DiscoverExplorer({
             No parties around here yet
           </h2>
           <p className="mx-auto mt-1 max-w-xs text-sm text-soil-800/70">
-            Be the first to host one. A couch, a console and a few snacks is
-            plenty.
+            Be the first to host one.
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Link href="/create">
@@ -398,8 +395,8 @@ export function DiscoverExplorer({
       ) : count === 0 ? (
         <Card className="p-8 text-center text-soil-800/70">
           <Mascot className="mx-auto size-16" />
-          <p className="mt-2 font-semibold">
-            {bounds ? "No parties in this area yet." : "No parties match — yet."}
+          <p className="mt-2 font-display text-lg font-extrabold text-soil-800">
+            {bounds ? "No parties in this area yet" : "No parties match"}
           </p>
           <p className="mt-1 text-sm">
             {bounds ? "Zoom out to see more, or " : "Try different filters, or "}
@@ -511,9 +508,6 @@ export function DiscoverExplorer({
           <div className="px-4 pb-3 pt-4 lg:px-6">
             <div className="mb-2">{areaPicker}</div>
             <h1 className="font-display text-lg font-extrabold">{title}</h1>
-            {greeting && (
-              <p className="text-xs text-soil-800/70">{greeting}</p>
-            )}
           </div>
           <div className="@container flex-1 overflow-y-auto overscroll-contain">
             {list}

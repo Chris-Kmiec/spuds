@@ -24,15 +24,12 @@ function LoginForm() {
         <Logo markClassName="size-10" />
       </Link>
       <h1 className="mt-6 text-2xl font-extrabold">Welcome back</h1>
-      <p className="mt-1 text-sm text-soil-800/70">
-        Your player two has been waiting.
-      </p>
 
       <div className="mt-6">
         <DiscordButton label="Continue with Discord" next={next} />
       </div>
 
-      <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
+      <div className="my-5 flex items-center gap-3 text-xs text-soil-800/70">
         <span className="h-px flex-1 bg-soil-800/10" />
         or
         <span className="h-px flex-1 bg-soil-800/10" />

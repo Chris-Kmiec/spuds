@@ -150,7 +150,6 @@ export default async function DiscoverPage({
     lat: profile?.latitude ?? 42.3314, // Detroit fallback (launch city)
     lng: profile?.longitude ?? -83.0458,
   };
-  const firstName = profile?.display_name?.split(" ")[0] ?? profile?.username;
 
   return (
     <DiscoverExplorer
@@ -162,11 +161,6 @@ export default async function DiscoverPage({
       areaLabel={profile?.location ?? null}
       token={process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? null}
       filtering={filtering}
-      greeting={
-        firstName
-          ? `Hey ${firstName}! What are we playing this week?`
-          : null
-      }
       // Old map links (?view=map) open with the map showing.
       initialSnap={params.view === "map" ? "peek" : "half"}
       topBar={

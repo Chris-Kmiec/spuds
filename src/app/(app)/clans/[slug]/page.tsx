@@ -1,6 +1,7 @@
 import { JoinButton } from "./join-button";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { Avatar } from "@/components/ui/avatar";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
@@ -8,10 +9,13 @@ import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
 import { getDemoMode } from "@/lib/demo-mode";
 import { createClient } from "@/lib/supabase/server";
 import type { Community, EventRow, Profile } from "@/lib/types";
-import { ArrowLeft, MapPin, Users } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+/** Human words for clan roles; the database keeps "owner"/"admin". */
+const ROLE_LABELS: Record<string, string> = { owner: "Leader", admin: "Admin" };
 
 export default async function CommunityDetailPage({
   params,
@@ -92,13 +96,7 @@ export default async function CommunityDetailPage({
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent" />
-        <Link
-          href="/clans"
-          className="absolute left-4 top-4 rounded-full bg-surface/90 p-2 shadow backdrop-blur"
-          aria-label="Back"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
+        <BackLink href="/clans" label="Back to clans" overlay className="absolute left-4 top-4" />
         <h1 className="absolute bottom-4 left-4 right-4 font-display text-2xl font-extrabold text-white drop-shadow">
           {community.name}
         </h1>
@@ -117,7 +115,7 @@ export default async function CommunityDetailPage({
             )}
           </div>
           {community.description && (
-            <p className="text-soil-800/80">{community.description}</p>
+            <p>{community.description}</p>
           )}
           {community.games.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -145,7 +143,7 @@ export default async function CommunityDetailPage({
                 <>
                   {" "}
                   <Link href="/create" className="font-semibold text-spud-500">
-                    Host one for the group →
+                    Host one for the clan
                   </Link>
                 </>
               )}
@@ -177,11 +175,13 @@ export default async function CommunityDetailPage({
                   src={m.profile.avatar_url}
                   name={m.profile.display_name ?? m.profile.username}
                 />
-                <span className="w-full truncate text-[11px] font-semibold text-soil-800/70">
+                <span className="w-full truncate text-xs font-semibold text-soil-800/70">
                   {(m.profile.display_name ?? m.profile.username).split(" ")[0]}
                 </span>
                 {m.role !== "member" && (
-                  <Badge className="px-1.5 py-0.5 text-[9px]">{m.role}</Badge>
+                  <span className="text-xs text-soil-800/70">
+                    {ROLE_LABELS[m.role] ?? m.role}
+                  </span>
                 )}
               </Link>
             ))}
