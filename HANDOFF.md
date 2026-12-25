@@ -13,6 +13,11 @@ can pick up cold. Last updated: 2026-12-24.
 - **Repo:** https://github.com/Chris-Kmiec/spuds (`main`)
 - **Deploy:** automatic — every push to `main` deploys to production via
   Vercel's GitHub integration (confirmed 2026-10-06). No CLI login needed.
+  The one exception: a push that only changes notes (the same rule as CI's
+  "What changed" job) is skipped by `scripts/vercel-ignore.mjs`, Vercel's
+  Ignored Build Step. Vercel shows that deployment as cancelled; the site
+  keeps serving the last build.
+  Branch previews follow the same rule.
 - **Previews:** every pushed branch also gets a Vercel preview deploy. The
   exact URL is on the commit's GitHub deployment status
   (`gh api repos/Chris-Kmiec/spuds/deployments?ref=<branch>`). Previews can't
