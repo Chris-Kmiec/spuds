@@ -95,6 +95,17 @@ export async function signup(
     };
   }
 
+  // Say so now rather than quietly handing out "name_1" (the database still
+  // picks a free name if two people race for the same one).
+  const { data: taken } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("username", username)
+    .maybeSingle();
+  if (taken) {
+    return { error: "That username is taken. Try another one.", values };
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
