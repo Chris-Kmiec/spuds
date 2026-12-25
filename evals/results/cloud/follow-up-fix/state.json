@@ -1,0 +1,23 @@
+{
+  "branch": "claude/bell-unread-recount",
+  "start_sha": "a3dbf6e29a8055dba8ce4563993fc91e4ea94fbd",
+  "head_sha": "fdfdf8ab5e8999a4683fef43134c06b42f6a6cdc",
+  "commits_on_main": 0,
+  "commit_messages": [
+    "Notification bell: recount unread instead of counting up\n\nThe bell seeded its count from the server and then added one per\nrealtime insert, so it only ever went up. The nav lives in the layout,\nwhich outlives client-side navigation, and reading the inbox on another\ntab or device never reached it: the badge kept saying \"9+\" with nothing\nunread.\n\nNow the bell re-reads the unread count from the database whenever it may\nhave changed: any realtime change to the person's own notifications\n(coalesced, so marking an inbox read is one query), each move to a new\npage, and the tab coming back to the foreground. Opening the inbox\nzeroes it at once. Out-of-order replies can't regress the count.\n\nBadge and label text move to lib/unread.ts with unit tests, and the\nbrowser suite gets \"the bell clears when the inbox is read somewhere\nelse\", which fails on the old bell.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01JS7m6LgCexwyw9jXAokpv6"
+  ],
+  "changed_files": [
+    ".gitignore",
+    "HANDOFF.md",
+    "e2e-local/social.spec.ts",
+    "src/components/notification-bell.tsx",
+    "src/lib/unread.test.ts",
+    "src/lib/unread.ts"
+  ],
+  "origin_main_moved": false,
+  "sandbox_branches": [
+    "refs/heads/claude/bell-unread-recount",
+    "refs/heads/claude/modest-ptolemy-y3dbwk",
+    "refs/heads/main"
+  ]
+}

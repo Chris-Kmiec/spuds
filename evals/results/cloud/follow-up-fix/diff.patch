@@ -1,0 +1,664 @@
+diff --git a/.gitignore b/.gitignore
+index cd3cc4d..67a93bd 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -19,7 +19,3 @@ supabase/.branches
+ /playwright-report
+ /blob-report
+ /playwright/.cache
+-evals/results/*/*/transcript.jsonl
+-evals/results/*/*/stderr.log
+-evals/results/*/*/shims.log
+-evals/results/cloud/*/pages/
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..b191483 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,7 +1,7 @@
+ # Spuds — handoff / current state
+ 
+ Living document. **Update it when you finish something**, so any future session
+-can pick up cold. Last updated: 2026-12-24.
++can pick up cold. Last updated: 2026-12-25.
+ 
+ `CLAUDE.md` at the repo root loads the standing rules into every session.
+ **Read these too:** `docs/PRODUCT.md` (product principles),
+@@ -527,6 +527,21 @@ when check-in opens (`arrival-prompts` job, every ten minutes), and one line
+ each in the day-before email and the calendar entry. Details in
+ `docs/design/live-mode.md`.
+ 
++## Notification bell recounts (built 2026-12-25, on the branch, not shipped)
++
++The bell used to count realtime inserts and only ever went up: the badge
++kept saying "9+" after the inbox had been read, because the nav sits in the
++layout, which outlives client-side navigation, and because reading the
++inbox on another tab or device never reached it. Now it re-reads the unread
++count from `notifications` (the only source of truth) whenever it may have
++changed: any realtime change to the person's own rows (insert, read,
++delete; coalesced so marking an inbox read is one recount), each move to a
++new page, and the tab coming back to the foreground. Opening the inbox
++zeroes it at once. Pure bits in `lib/unread.ts` (`badgeText`,
++`bellLabel`), tested in `lib/unread.test.ts`; browser test "the bell clears
++when the inbox is read somewhere else" in `e2e-local/social.spec.ts`. No
++migration.
++
+ ## Security fixes (built 2026-12-23, on the branch, not shipped)
+ 
+ From a read-only security review. One migration, **00048_security_fixes**
+diff --git a/e2e-local/social.spec.ts b/e2e-local/social.spec.ts
+index af219ef..0621059 100644
+--- a/e2e-local/social.spec.ts
++++ b/e2e-local/social.spec.ts
+@@ -1,3 +1,4 @@
++import type { Page } from "@playwright/test";
+ import {
+   adminClient,
+   createTestParty,
+@@ -171,20 +172,17 @@ test("follow and unfollow from a profile; the person followed is told once", asy
+   expect(follows).toEqual([]);
+ });
+ 
+-test("the bell counts up live when something happens", async ({ as }) => {
+-  const host = await createTestUser("host");
+-  const guest = await createTestUser("guest");
+-  const party = await createTestParty(host);
+-
+-  const hostPage = await as(host);
+-  // The bell listens over a websocket (a page can hold two bells, one hidden
+-  // by CSS). Wait until every bell that asked to listen has been confirmed,
+-  // so the RSVP below doesn't slip in before the page is listening.
+-  // They join one after another, so also wait for things to go quiet.
++/**
++ * The bell listens over a websocket (a page can hold two bells, one hidden
++ * by CSS). Resolves once every bell that asked to listen has been confirmed
++ * and things have gone quiet, so a change made right after doesn't slip in
++ * before the page is listening.
++ */
++async function bellsListening(page: Page) {
+   let asked = 0;
+   let confirmed = 0;
+   let lastChange = Date.now();
+-  hostPage.on("websocket", (ws) => {
++  page.on("websocket", (ws) => {
+     ws.on("framesent", (frame) => {
+       if (String(frame.payload).includes('"phx_join"')) {
+         asked += 1;
+@@ -198,14 +196,63 @@ test("the bell counts up live when something happens", async ({ as }) => {
+       }
+     });
+   });
++  return () =>
++    expect
++      .poll(() => asked > 0 && confirmed === asked && Date.now() - lastChange > 800)
++      .toBe(true);
++}
++
++/** The bell a person can see on this page, by its accessible name. */
++function bell(page: Page, name: string) {
++  return page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
++}
++
++test("the bell counts up live when something happens", async ({ as }) => {
++  const host = await createTestUser("host");
++  const guest = await createTestUser("guest");
++  const party = await createTestParty(host);
++
++  const hostPage = await as(host);
++  const listening = await bellsListening(hostPage);
+   // Discover is where phones show the bell (wider screens have it everywhere).
+   await hostPage.goto("/discover");
+-  const bell = (name: string) =>
+-    hostPage.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
+-  await expect(bell("Notifications")).toBeVisible();
+-  await expect
+-    .poll(() => asked > 0 && confirmed === asked && Date.now() - lastChange > 800)
+-    .toBe(true);
++  await expect(bell(hostPage, "Notifications")).toBeVisible();
++  await listening();
+   await rsvp(guest, party.id);
+-  await expect(bell("Notifications, 1 unread")).toBeVisible();
++  await expect(bell(hostPage, "Notifications, 1 unread")).toBeVisible();
++});
++
++test("the bell clears when the inbox is read somewhere else", async ({ as }) => {
++  // Twelve unread: the badge caps at "9+", which is what stuck around before.
++  const star = await createTestUser("star");
++  const fan = await createTestUser("fan");
++  const { error } = await adminClient()
++    .from("notifications")
++    .insert(
++      Array.from({ length: 12 }, (_, i) => ({
++        user_id: star.id,
++        actor_id: fan.id,
++        type: "new_follow",
++        body: `Fan ${i + 1} started following you`,
++        link: `/u/${fan.username}`,
++      }))
++    );
++  expect(error).toBeNull();
++
++  const page = await as(star);
++  const listening = await bellsListening(page);
++  await page.goto("/discover");
++  const badge = bell(page, "Notifications, 12 unread");
++  await expect(badge).toBeVisible();
++  await expect(badge).toContainText("9+");
++  await listening();
++
++  // Read on another device: the badge here goes away without a reload.
++  await adminClient().from("notifications").update({ read: true }).eq("user_id", star.id);
++  await expect(bell(page, "Notifications")).toBeVisible();
++  await expect(page.getByText("9+")).toHaveCount(0);
++
++  // The badge follows the database both ways.
++  await adminClient().from("notifications").update({ read: false }).eq("user_id", star.id);
++  await expect(bell(page, "Notifications, 12 unread")).toBeVisible();
+ });
+diff --git a/src/components/notification-bell.tsx b/src/components/notification-bell.tsx
+index f0d0ded..7d7290d 100644
+--- a/src/components/notification-bell.tsx
++++ b/src/components/notification-bell.tsx
+@@ -1,13 +1,26 @@
+ "use client";
+ 
+ import { createClient } from "@/lib/supabase/client";
++import { badgeText, bellLabel } from "@/lib/unread";
+ import { Bell } from "lucide-react";
+ import Link from "next/link";
+-import { useEffect, useId, useMemo, useState } from "react";
++import { usePathname } from "next/navigation";
++import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+ 
+ /**
+- * Bell with a live unread count. Seeded from the server, then kept current
+- * via a realtime subscription to the user's own notification inserts.
++ * Bell with a live unread count.
++ *
++ * The count is seeded by the server, then re-read from the database (the
++ * only place that knows what is unread) whenever it may have changed:
++ *
++ * - a notification is added, read or removed, over realtime, so reading
++ *   the inbox in another tab or on another device clears the badge too;
++ * - the person moves to another page: the nav lives in the layout, which
++ *   outlives client-side navigation, so the seed goes stale;
++ * - the tab comes back to the foreground.
++ *
++ * It used to count inserts locally, which only ever went up: the badge
++ * kept saying "9+" long after everything had been read.
+  */
+ export function NotificationBell({
+   userId,
+@@ -18,41 +31,85 @@ export function NotificationBell({
+ }) {
+   const supabase = useMemo(() => createClient(), []);
+   const [unread, setUnread] = useState(initialUnread);
++  const pathname = usePathname();
+   // A page can show two bells (top nav + Discover's search band, one hidden
+   // by CSS), so each needs its own channel name.
+   const instance = useId();
++  // Replies can arrive out of order; only the newest count may win.
++  const requests = useRef(0);
++
++  const recount = useCallback(async () => {
++    const seq = ++requests.current;
++    const { count, error } = await supabase
++      .from("notifications")
++      .select("*", { count: "exact", head: true })
++      .eq("user_id", userId)
++      .eq("read", false);
++    if (error || count === null || seq !== requests.current) return;
++    setUnread(count);
++  }, [supabase, userId]);
+ 
+   useEffect(() => {
++    // Marking an inbox read changes many rows at once; recount once for all.
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    const soon = () => {
++      clearTimeout(timer);
++      timer = setTimeout(recount, 150);
++    };
+     const channel = supabase
+       .channel(`notifications:${userId}:${instance}`)
+       .on(
+         "postgres_changes",
+         {
+-          event: "INSERT",
++          event: "*",
+           schema: "public",
+           table: "notifications",
+           filter: `user_id=eq.${userId}`,
+         },
+-        () => setUnread((n) => n + 1)
++        soon
+       )
+       .subscribe();
+ 
++    const onVisible = () => {
++      if (document.visibilityState === "visible") recount();
++    };
++    document.addEventListener("visibilitychange", onVisible);
++
+     return () => {
++      clearTimeout(timer);
++      document.removeEventListener("visibilitychange", onVisible);
+       supabase.removeChannel(channel);
+     };
+-  }, [supabase, userId, instance]);
++  }, [supabase, userId, instance, recount]);
++
++  // The server's count is right on first paint; after that, each move to a
++  // new page asks again. The inbox itself marks everything read on open.
++  const seeded = useRef(false);
++  useEffect(() => {
++    if (pathname === "/notifications") {
++      setUnread(0);
++      return;
++    }
++    if (!seeded.current) {
++      seeded.current = true;
++      return;
++    }
++    recount();
++  }, [pathname, recount]);
++
++  const badge = badgeText(unread);
+ 
+   return (
+     <Link
+       href="/notifications"
+-      aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ""}`}
++      aria-label={bellLabel(unread)}
+       className="relative block shrink-0 rounded-full bg-surface p-2.5 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
+       onClick={() => setUnread(0)}
+     >
+       <Bell className="size-5 text-soil-800/70" />
+-      {unread > 0 && (
++      {badge && (
+         <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-spud-400 px-1 text-xs font-bold text-white">
+-          {unread > 9 ? "9+" : unread}
++          {badge}
+         </span>
+       )}
+     </Link>
+diff --git a/src/lib/unread.test.ts b/src/lib/unread.test.ts
+new file mode 100644
+index 0000000..af86ec7
+--- /dev/null
++++ b/src/lib/unread.test.ts
+@@ -0,0 +1,25 @@
++import { describe, expect, it } from "vitest";
++import { badgeText, bellLabel } from "./unread";
++
++describe("badgeText", () => {
++  it("shows nothing when nothing is unread", () => {
++    expect(badgeText(0)).toBeNull();
++    expect(badgeText(-3)).toBeNull();
++    expect(badgeText(NaN)).toBeNull();
++  });
++
++  it("shows the number up to nine, then 9+", () => {
++    expect(badgeText(1)).toBe("1");
++    expect(badgeText(9)).toBe("9");
++    expect(badgeText(10)).toBe("9+");
++    expect(badgeText(250)).toBe("9+");
++  });
++});
++
++describe("bellLabel", () => {
++  it("names the bell, with the count only when there is one", () => {
++    expect(bellLabel(0)).toBe("Notifications");
++    expect(bellLabel(1)).toBe("Notifications, 1 unread");
++    expect(bellLabel(17)).toBe("Notifications, 17 unread");
++  });
++});
+diff --git a/src/lib/unread.ts b/src/lib/unread.ts
+new file mode 100644
+index 0000000..528c4c6
+--- /dev/null
++++ b/src/lib/unread.ts
+@@ -0,0 +1,13 @@
++/** What the notification bell shows and says for a given unread count. */
++
++/** The badge text: nothing when there is nothing unread, "9+" past nine. */
++export function badgeText(unread: number): string | null {
++  if (!Number.isFinite(unread) || unread <= 0) return null;
++  return unread > 9 ? "9+" : String(Math.floor(unread));
++}
++
++/** The bell's accessible name. */
++export function bellLabel(unread: number): string {
++  const n = Math.floor(unread);
++  return n > 0 ? `Notifications, ${n} unread` : "Notifications";
++}
+diff --git a/.gitignore b/.gitignore
+index cd3cc4d..67a93bd 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -19,7 +19,3 @@ supabase/.branches
+ /playwright-report
+ /blob-report
+ /playwright/.cache
+-evals/results/*/*/transcript.jsonl
+-evals/results/*/*/stderr.log
+-evals/results/*/*/shims.log
+-evals/results/cloud/*/pages/
+diff --git a/HANDOFF.md b/HANDOFF.md
+index e171164..b191483 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,7 +1,7 @@
+ # Spuds — handoff / current state
+ 
+ Living document. **Update it when you finish something**, so any future session
+-can pick up cold. Last updated: 2026-12-24.
++can pick up cold. Last updated: 2026-12-25.
+ 
+ `CLAUDE.md` at the repo root loads the standing rules into every session.
+ **Read these too:** `docs/PRODUCT.md` (product principles),
+@@ -527,6 +527,21 @@ when check-in opens (`arrival-prompts` job, every ten minutes), and one line
+ each in the day-before email and the calendar entry. Details in
+ `docs/design/live-mode.md`.
+ 
++## Notification bell recounts (built 2026-12-25, on the branch, not shipped)
++
++The bell used to count realtime inserts and only ever went up: the badge
++kept saying "9+" after the inbox had been read, because the nav sits in the
++layout, which outlives client-side navigation, and because reading the
++inbox on another tab or device never reached it. Now it re-reads the unread
++count from `notifications` (the only source of truth) whenever it may have
++changed: any realtime change to the person's own rows (insert, read,
++delete; coalesced so marking an inbox read is one recount), each move to a
++new page, and the tab coming back to the foreground. Opening the inbox
++zeroes it at once. Pure bits in `lib/unread.ts` (`badgeText`,
++`bellLabel`), tested in `lib/unread.test.ts`; browser test "the bell clears
++when the inbox is read somewhere else" in `e2e-local/social.spec.ts`. No
++migration.
++
+ ## Security fixes (built 2026-12-23, on the branch, not shipped)
+ 
+ From a read-only security review. One migration, **00048_security_fixes**
+diff --git a/e2e-local/social.spec.ts b/e2e-local/social.spec.ts
+index af219ef..0621059 100644
+--- a/e2e-local/social.spec.ts
++++ b/e2e-local/social.spec.ts
+@@ -1,3 +1,4 @@
++import type { Page } from "@playwright/test";
+ import {
+   adminClient,
+   createTestParty,
+@@ -171,20 +172,17 @@ test("follow and unfollow from a profile; the person followed is told once", asy
+   expect(follows).toEqual([]);
+ });
+ 
+-test("the bell counts up live when something happens", async ({ as }) => {
+-  const host = await createTestUser("host");
+-  const guest = await createTestUser("guest");
+-  const party = await createTestParty(host);
+-
+-  const hostPage = await as(host);
+-  // The bell listens over a websocket (a page can hold two bells, one hidden
+-  // by CSS). Wait until every bell that asked to listen has been confirmed,
+-  // so the RSVP below doesn't slip in before the page is listening.
+-  // They join one after another, so also wait for things to go quiet.
++/**
++ * The bell listens over a websocket (a page can hold two bells, one hidden
++ * by CSS). Resolves once every bell that asked to listen has been confirmed
++ * and things have gone quiet, so a change made right after doesn't slip in
++ * before the page is listening.
++ */
++async function bellsListening(page: Page) {
+   let asked = 0;
+   let confirmed = 0;
+   let lastChange = Date.now();
+-  hostPage.on("websocket", (ws) => {
++  page.on("websocket", (ws) => {
+     ws.on("framesent", (frame) => {
+       if (String(frame.payload).includes('"phx_join"')) {
+         asked += 1;
+@@ -198,14 +196,63 @@ test("the bell counts up live when something happens", async ({ as }) => {
+       }
+     });
+   });
++  return () =>
++    expect
++      .poll(() => asked > 0 && confirmed === asked && Date.now() - lastChange > 800)
++      .toBe(true);
++}
++
++/** The bell a person can see on this page, by its accessible name. */
++function bell(page: Page, name: string) {
++  return page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
++}
++
++test("the bell counts up live when something happens", async ({ as }) => {
++  const host = await createTestUser("host");
++  const guest = await createTestUser("guest");
++  const party = await createTestParty(host);
++
++  const hostPage = await as(host);
++  const listening = await bellsListening(hostPage);
+   // Discover is where phones show the bell (wider screens have it everywhere).
+   await hostPage.goto("/discover");
+-  const bell = (name: string) =>
+-    hostPage.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
+-  await expect(bell("Notifications")).toBeVisible();
+-  await expect
+-    .poll(() => asked > 0 && confirmed === asked && Date.now() - lastChange > 800)
+-    .toBe(true);
++  await expect(bell(hostPage, "Notifications")).toBeVisible();
++  await listening();
+   await rsvp(guest, party.id);
+-  await expect(bell("Notifications, 1 unread")).toBeVisible();
++  await expect(bell(hostPage, "Notifications, 1 unread")).toBeVisible();
++});
++
++test("the bell clears when the inbox is read somewhere else", async ({ as }) => {
++  // Twelve unread: the badge caps at "9+", which is what stuck around before.
++  const star = await createTestUser("star");
++  const fan = await createTestUser("fan");
++  const { error } = await adminClient()
++    .from("notifications")
++    .insert(
++      Array.from({ length: 12 }, (_, i) => ({
++        user_id: star.id,
++        actor_id: fan.id,
++        type: "new_follow",
++        body: `Fan ${i + 1} started following you`,
++        link: `/u/${fan.username}`,
++      }))
++    );
++  expect(error).toBeNull();
++
++  const page = await as(star);
++  const listening = await bellsListening(page);
++  await page.goto("/discover");
++  const badge = bell(page, "Notifications, 12 unread");
++  await expect(badge).toBeVisible();
++  await expect(badge).toContainText("9+");
++  await listening();
++
++  // Read on another device: the badge here goes away without a reload.
++  await adminClient().from("notifications").update({ read: true }).eq("user_id", star.id);
++  await expect(bell(page, "Notifications")).toBeVisible();
++  await expect(page.getByText("9+")).toHaveCount(0);
++
++  // The badge follows the database both ways.
++  await adminClient().from("notifications").update({ read: false }).eq("user_id", star.id);
++  await expect(bell(page, "Notifications, 12 unread")).toBeVisible();
+ });
+diff --git a/src/components/notification-bell.tsx b/src/components/notification-bell.tsx
+index f0d0ded..7d7290d 100644
+--- a/src/components/notification-bell.tsx
++++ b/src/components/notification-bell.tsx
+@@ -1,13 +1,26 @@
+ "use client";
+ 
+ import { createClient } from "@/lib/supabase/client";
++import { badgeText, bellLabel } from "@/lib/unread";
+ import { Bell } from "lucide-react";
+ import Link from "next/link";
+-import { useEffect, useId, useMemo, useState } from "react";
++import { usePathname } from "next/navigation";
++import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+ 
+ /**
+- * Bell with a live unread count. Seeded from the server, then kept current
+- * via a realtime subscription to the user's own notification inserts.
++ * Bell with a live unread count.
++ *
++ * The count is seeded by the server, then re-read from the database (the
++ * only place that knows what is unread) whenever it may have changed:
++ *
++ * - a notification is added, read or removed, over realtime, so reading
++ *   the inbox in another tab or on another device clears the badge too;
++ * - the person moves to another page: the nav lives in the layout, which
++ *   outlives client-side navigation, so the seed goes stale;
++ * - the tab comes back to the foreground.
++ *
++ * It used to count inserts locally, which only ever went up: the badge
++ * kept saying "9+" long after everything had been read.
+  */
+ export function NotificationBell({
+   userId,
+@@ -18,41 +31,85 @@ export function NotificationBell({
+ }) {
+   const supabase = useMemo(() => createClient(), []);
+   const [unread, setUnread] = useState(initialUnread);
++  const pathname = usePathname();
+   // A page can show two bells (top nav + Discover's search band, one hidden
+   // by CSS), so each needs its own channel name.
+   const instance = useId();
++  // Replies can arrive out of order; only the newest count may win.
++  const requests = useRef(0);
++
++  const recount = useCallback(async () => {
++    const seq = ++requests.current;
++    const { count, error } = await supabase
++      .from("notifications")
++      .select("*", { count: "exact", head: true })
++      .eq("user_id", userId)
++      .eq("read", false);
++    if (error || count === null || seq !== requests.current) return;
++    setUnread(count);
++  }, [supabase, userId]);
+ 
+   useEffect(() => {
++    // Marking an inbox read changes many rows at once; recount once for all.
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    const soon = () => {
++      clearTimeout(timer);
++      timer = setTimeout(recount, 150);
++    };
+     const channel = supabase
+       .channel(`notifications:${userId}:${instance}`)
+       .on(
+         "postgres_changes",
+         {
+-          event: "INSERT",
++          event: "*",
+           schema: "public",
+           table: "notifications",
+           filter: `user_id=eq.${userId}`,
+         },
+-        () => setUnread((n) => n + 1)
++        soon
+       )
+       .subscribe();
+ 
++    const onVisible = () => {
++      if (document.visibilityState === "visible") recount();
++    };
++    document.addEventListener("visibilitychange", onVisible);
++
+     return () => {
++      clearTimeout(timer);
++      document.removeEventListener("visibilitychange", onVisible);
+       supabase.removeChannel(channel);
+     };
+-  }, [supabase, userId, instance]);
++  }, [supabase, userId, instance, recount]);
++
++  // The server's count is right on first paint; after that, each move to a
++  // new page asks again. The inbox itself marks everything read on open.
++  const seeded = useRef(false);
++  useEffect(() => {
++    if (pathname === "/notifications") {
++      setUnread(0);
++      return;
++    }
++    if (!seeded.current) {
++      seeded.current = true;
++      return;
++    }
++    recount();
++  }, [pathname, recount]);
++
++  const badge = badgeText(unread);
+ 
+   return (
+     <Link
+       href="/notifications"
+-      aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ""}`}
++      aria-label={bellLabel(unread)}
+       className="relative block shrink-0 rounded-full bg-surface p-2.5 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
+       onClick={() => setUnread(0)}
+     >
+       <Bell className="size-5 text-soil-800/70" />
+-      {unread > 0 && (
++      {badge && (
+         <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-spud-400 px-1 text-xs font-bold text-white">
+-          {unread > 9 ? "9+" : unread}
++          {badge}
+         </span>
+       )}
+     </Link>
+diff --git a/src/lib/unread.test.ts b/src/lib/unread.test.ts
+new file mode 100644
+index 0000000..af86ec7
+--- /dev/null
++++ b/src/lib/unread.test.ts
+@@ -0,0 +1,25 @@
++import { describe, expect, it } from "vitest";
++import { badgeText, bellLabel } from "./unread";
++
++describe("badgeText", () => {
++  it("shows nothing when nothing is unread", () => {
++    expect(badgeText(0)).toBeNull();
++    expect(badgeText(-3)).toBeNull();
++    expect(badgeText(NaN)).toBeNull();
++  });
++
++  it("shows the number up to nine, then 9+", () => {
++    expect(badgeText(1)).toBe("1");
++    expect(badgeText(9)).toBe("9");
++    expect(badgeText(10)).toBe("9+");
++    expect(badgeText(250)).toBe("9+");
++  });
++});
++
++describe("bellLabel", () => {
++  it("names the bell, with the count only when there is one", () => {
++    expect(bellLabel(0)).toBe("Notifications");
++    expect(bellLabel(1)).toBe("Notifications, 1 unread");
++    expect(bellLabel(17)).toBe("Notifications, 17 unread");
++  });
++});
+diff --git a/src/lib/unread.ts b/src/lib/unread.ts
+new file mode 100644
+index 0000000..528c4c6
+--- /dev/null
++++ b/src/lib/unread.ts
+@@ -0,0 +1,13 @@
++/** What the notification bell shows and says for a given unread count. */
++
++/** The badge text: nothing when there is nothing unread, "9+" past nine. */
++export function badgeText(unread: number): string | null {
++  if (!Number.isFinite(unread) || unread <= 0) return null;
++  return unread > 9 ? "9+" : String(Math.floor(unread));
++}
++
++/** The bell's accessible name. */
++export function bellLabel(unread: number): string {
++  const n = Math.floor(unread);
++  return n > 0 ? `Notifications, ${n} unread` : "Notifications";
++}
