@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_PARTY_HOURS,
+  earliestLiveStart,
   fullness,
   isLive,
   nearbySummary,
@@ -22,6 +24,18 @@ const party = (o: Partial<PinParty> & { id: string }): PinParty => ({
   latitude: 41.88,
   longitude: -87.63,
   ...o,
+});
+
+describe("earliestLiveStart", () => {
+  it("is a day plus the default party length before now, so a live party is never cut off", () => {
+    const bound = Date.parse(earliestLiveStart(NOW));
+    expect(bound).toBe(NOW - (24 + DEFAULT_PARTY_HOURS) * 3600_000);
+    // A party with no end time is live for DEFAULT_PARTY_HOURS after it starts.
+    expect(isLive(party({ id: "a", start_time: h(-DEFAULT_PARTY_HOURS + 0.1) }), NOW)).toBe(true);
+    expect(Date.parse(h(-DEFAULT_PARTY_HOURS + 0.1))).toBeGreaterThan(bound);
+    // One that started before the bound can't still be on.
+    expect(isLive(party({ id: "b", start_time: h(-30), end_time: h(-20) }), NOW)).toBe(false);
+  });
 });
 
 describe("pin states", () => {

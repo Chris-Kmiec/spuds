@@ -5,7 +5,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
 import { getDemoMode } from "@/lib/demo-mode";
-import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
+import { DEFAULT_PARTY_HOURS, earliestLiveStart } from "@/lib/map-pins";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, GamingProfile, Profile, ClanSummary, PartySeries } from "@/lib/types";
 import { searchTerm } from "@/lib/utils";
@@ -52,6 +52,7 @@ export default async function DiscoverPage({
   const supabase = await createClient();
   const { profile } = await getCurrentProfile();
   const demoMode = await getDemoMode();
+  const now = Date.now();
 
   let query = supabase
     .from("events")
@@ -64,8 +65,12 @@ export default async function DiscoverPage({
     // Parties stay on Discover until they end, so live ones show on the
     // map. No end time: assume they run DEFAULT_PARTY_HOURS.
     .or(
-      `end_time.gt.${new Date().toISOString()},and(end_time.is.null,start_time.gt.${new Date(Date.now() - DEFAULT_PARTY_HOURS * 3600_000).toISOString()})`
+      `end_time.gt.${new Date(now).toISOString()},and(end_time.is.null,start_time.gt.${new Date(now - DEFAULT_PARTY_HOURS * 3600_000).toISOString()})`
     )
+    // Nothing that started over a day ago can still be on; saying so lets
+    // the database start at today in the start_time index rather than
+    // reading every past party.
+    .gte("start_time", earliestLiveStart(now))
     .order("start_time", { ascending: true })
     .limit(60);
 

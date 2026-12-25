@@ -104,7 +104,11 @@ describe("functions anyone may call", () => {
     expect((await w.host.client.rpc("blocked_user_ids")).data).toEqual([w.blocked.id]);
     expect((await w.blocked.client.rpc("blocked_user_ids")).data).toEqual([w.host.id]);
     expect((await w.stranger.client.rpc("blocked_user_ids")).data).toEqual([]);
-    expect((await anonClient().rpc("blocked_user_ids")).error).not.toBeNull();
+    // Logged out it's callable (the guest-list policy runs as the visitor,
+    // migration 00050) but there is no caller to answer about.
+    const anon = await anonClient().rpc("blocked_user_ids");
+    expect(anon.error).toBeNull();
+    expect(anon.data).toEqual([]);
   });
 
   it("is_conversation_participant answers only about the caller", async () => {

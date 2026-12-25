@@ -6,7 +6,7 @@ import { LAUNCH_AREA } from "@/lib/constants";
 import { getCurrentProfile } from "@/lib/data";
 import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
 import { getDemoMode } from "@/lib/demo-mode";
-import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
+import { DEFAULT_PARTY_HOURS, earliestLiveStart } from "@/lib/map-pins";
 import { createClient } from "@/lib/supabase/server";
 import type { ClanSummary, EventRow, PartySeries, Profile } from "@/lib/types";
 import { distanceMiles } from "@/lib/utils";
@@ -52,6 +52,8 @@ export default async function PublicPartiesPage() {
     .or(
       `end_time.gt.${new Date(now).toISOString()},and(end_time.is.null,start_time.gt.${new Date(now - DEFAULT_PARTY_HOURS * 3_600_000).toISOString()})`,
     )
+    // Nothing that started over a day ago can still be on (see Discover).
+    .gte("start_time", earliestLiveStart(now))
     // A box around the launch area first, so a busy city elsewhere can't
     // crowd these out of the query; the exact distance is checked below.
     .gte("latitude", LAUNCH_AREA.latitude - latSpan)

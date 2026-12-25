@@ -21,6 +21,7 @@ const CALLABLE_BY_ANYONE = [
   "public.can_add_participant", // used inside a policy; answers about the caller only
   "public.can_review", // used inside a policy; answers about the caller only
   "public.can_see_party", // used inside policies; answers about the caller only
+  "public.blocked_user_ids", // the caller's own blocks, both directions; used inside a policy, empty when logged out
   "public.showed_up_counts", // the public "showed up to N parties" badge; finished parties only
   "private.is_allowed_image_url", // used by CHECK constraints, which run as the writer; pure, and the API doesn't expose private
 ];
@@ -28,7 +29,6 @@ const CALLABLE_WHEN_SIGNED_IN = [
   "public.accept_terms", // the caller's own record, stamped by the database
   "public.admin_totals", // admins only (checked inside)
   "public.admin_weekly_numbers", // admins only (checked inside)
-  "public.blocked_user_ids", // the caller's own blocks, both directions
   "public.check_in_myself", // the caller's own RSVP, inside the party's hours
   "public.delete_my_account", // the caller's own account, username retyped
   "public.host_party_views", // the caller's own parties
