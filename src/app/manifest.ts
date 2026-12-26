@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 /** Lets "Add to Home Screen" install Spuds as a full-screen app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Spuds — Find your player two",
+    name: "Spuds — Find people to play with",
     short_name: "Spuds",
-    description: "Local gaming parties, clans, and your next player two.",
+    description: "Game nights near you: find one, join it, host your own.",
     start_url: "/discover",
     scope: "/",
     display: "standalone",

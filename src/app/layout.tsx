@@ -15,7 +15,7 @@ export const metadata: Metadata = {
         ? `https://${process.env.VERCEL_URL}`
         : "http://localhost:3000"
   ),
-  title: { default: "Spuds — Find your player two", template: "%s · Spuds" },
+  title: { default: "Spuds — Find people to play with", template: "%s · Spuds" },
   description:
     "Spuds helps gamers build real-world friendships through shared gaming experiences. Discover gaming parties near you, join clans, and host your own.",
   // Home-screen installs open full-screen, like a native app.
