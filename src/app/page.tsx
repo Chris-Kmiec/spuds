@@ -150,7 +150,7 @@ export default async function LandingPage() {
       <section className="mx-auto max-w-6xl px-5 pb-20 pt-4 text-center lg:px-8">
         <Mascot mood="cheer" className="mx-auto size-24" />
         <h2 className="mt-6 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
-          Your player two is closer than you think.
+          Find people to play with.
         </h2>
         <Link href="/signup?next=/discover" className="mt-8 inline-block">
           <Button size="lg">Find a game night</Button>
