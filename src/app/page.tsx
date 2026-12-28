@@ -62,9 +62,6 @@ export default function LandingPage() {
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-6 sm:pt-12 lg:grid-cols-[1fr_auto] lg:px-8 lg:pb-24">
         <div>
           <Mascot className="mb-5 size-20 lg:hidden" />
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-soil-800/70">
-            Game nights near you
-          </p>
           <h1 className="font-display text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
             Find people to <span className="text-spud-400">play with</span>.
           </h1>
@@ -146,7 +143,7 @@ export default function LandingPage() {
       <section className="mx-auto max-w-6xl px-5 pb-20 pt-4 text-center lg:px-8">
         <Mascot mood="cheer" className="mx-auto size-24" />
         <h2 className="mt-6 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
-          Your player two is closer than you think.
+          Find people to play with.
         </h2>
         <Link href="/signup?next=/discover" className="mt-8 inline-block">
           <Button size="lg">Find a game night</Button>

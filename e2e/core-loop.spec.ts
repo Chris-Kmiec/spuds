@@ -239,8 +239,8 @@ test.describe("core loop", () => {
   test("host dashboard shows numbers and plain status words", async ({ page }) => {
     await page.goto("/profile/hosting");
     await expect(page.getByRole("heading", { name: "Host dashboard" })).toBeVisible();
-    // Stats either show a value or are named as "still to come".
-    await expect(page.locator("main")).toContainText(/RSVP rate|Your numbers show up/);
+    // Stats either show a value or say that numbers come once guests RSVP.
+    await expect(page.locator("main")).toContainText(/Repeat guests|Rating|Your numbers show up/);
     // Raw database statuses never reach the screen.
     await expect(page.locator("main")).not.toContainText("published");
   });

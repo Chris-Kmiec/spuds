@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { EVENT_TYPES } from "@/lib/constants";
@@ -152,7 +153,7 @@ function Dropdown({
                   onChange(o.value);
                   setOpen(false);
                 }}
-                className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold text-soil-800/80 hover:bg-soil-800/5"
+                className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-soil-800/5"
               >
                 {o.label}
                 {selected && <Check className="size-4 text-spud-500" />}
@@ -256,13 +257,9 @@ export function DiscoverSearchCompact({
             >
               Clear
             </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-xl bg-spud-400 px-5 py-2 text-sm font-semibold text-white"
-            >
+            <Button type="button" size="sm" onClick={() => setOpen(false)}>
               Done
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -283,9 +280,7 @@ function FilterGroup({
 }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
-        {title}
-      </p>
+      <p className="mb-2 text-xs font-semibold text-soil-800/70">{title}</p>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <Chip
