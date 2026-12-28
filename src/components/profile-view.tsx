@@ -49,9 +49,7 @@ export function ProfileView({
           </p>
         )}
         {profile.bio && (
-          <p className="mx-auto mt-3 max-w-sm text-soil-800/80">
-            {profile.bio}
-          </p>
+          <p className="mx-auto mt-3 max-w-sm">{profile.bio}</p>
         )}
 
         <div className="mt-4 flex justify-center gap-6 text-center">
@@ -130,7 +128,7 @@ export function ProfileView({
                   {r.reviewer?.display_name ?? r.reviewer?.username}
                 </span>
                 <span className="flex items-center gap-0.5">
-                  <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                  <Star className="size-4 fill-amber-400 text-amber-400" />
                   {r.rating}
                 </span>
               </div>
@@ -170,9 +168,7 @@ function IdentityRow({
 }) {
   return (
     <div>
-      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
-        {label}
-      </p>
+      <p className="mb-1.5 text-xs font-semibold text-soil-800/70">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {items.map((i) => (
           <Badge key={i}>{i}</Badge>

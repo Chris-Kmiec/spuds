@@ -4,12 +4,12 @@ import { InstallPrompt } from "@/components/install-prompt";
 import { calendarLocation } from "@/lib/calendar";
 import { ResetInviteLink } from "./reset-invite-link";
 import { SharePanel } from "./share-panel";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { invitePitch, partyInvitePath } from "@/lib/utils";
-import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -100,20 +100,14 @@ export default async function SharePartyPage({
       ? "This party is invite-only. Only people who open your link can see it, and they'll need a Spuds account."
       : `This party is invite-only, so only ${partyHostName} can invite people. Your spot is saved.`
     : isHost
-      ? "Parties fill up when hosts share them. Send the invite to everyone you'd want there."
-      : "Parties are better with your people. Send this to whoever you'd want there.";
+      ? "Send the invite to everyone you'd want there."
+      : "Send this to whoever you'd want there.";
 
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-3 pt-2">
-        <Link
-          href={`/events/${id}`}
-          className="rounded-full bg-surface p-2 shadow-sm"
-          aria-label="Back to party"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <span className="text-sm font-semibold text-soil-800/70">
+        <BackLink href={`/events/${id}`} label="Back to party" />
+        <span className="truncate text-sm font-semibold text-soil-800/70">
           {party.title}
         </span>
       </header>
