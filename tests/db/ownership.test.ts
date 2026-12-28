@@ -144,4 +144,14 @@ describe("follows", () => {
     expect((await a.client.from("follows").insert({ follower_id: a.id, following_id: a.id })).error).not.toBeNull();
     expect((await anonClient().from("follows").insert({ follower_id: a.id, following_id: b.id })).error).not.toBeNull();
   });
+
+  it("following someone twice is refused by the primary key, which the app treats as already following", async () => {
+    const a = await createTestUser("a");
+    const b = await createTestUser("b");
+    expect((await a.client.from("follows").insert({ follower_id: a.id, following_id: b.id })).error).toBeNull();
+    const { error } = await a.client.from("follows").insert({ follower_id: a.id, following_id: b.id });
+    expect(error?.code).toBe("23505");
+    const { count } = await adminClient().from("follows").select("*", { count: "exact", head: true }).eq("follower_id", a.id).eq("following_id", b.id);
+    expect(count).toBe(1);
+  });
 });

@@ -74,7 +74,7 @@ export function CrewList({
               onClick={() =>
                 run(
                   m.id,
-                  () => toggleFollow(m.id, m.username),
+                  () => toggleFollow(m.id, m.username, !isFollowing),
                   () =>
                     setFollowing((s) => {
                       const next = new Set(s);

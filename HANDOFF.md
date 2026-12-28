@@ -103,6 +103,16 @@ can pick up cold. Last updated: 2026-12-25.
   35, then 18. Keep a refresh only on an error path, to resync the screen
   after a failure. An action followed by `router.push` needs no refresh
   either: the action clears the router cache, so the push fetches fresh.
+- **A server action shouldn't read what it's about to decide** (2026-12-28).
+  `toggleFollow` takes the state the client wants (`follow: boolean`) and
+  writes it, treating "already following" (23505) as success, instead of
+  reading the row first; a stale tab can no longer flip a follow the wrong
+  way. `rsvp` always asks for "going" and reads the status back: the
+  triggers in migrations 00026 and 00031 already pick "requested" or
+  "waitlist", and the app's own count used to include the guest, so
+  re-saving at a full party demoted them. The event read there stays: it
+  is the only thing stopping a host from RSVPing to their own party.
+  `startDm` runs its block-list and conversation reads together.
 
 ## Tests
 

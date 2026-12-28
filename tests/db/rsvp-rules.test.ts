@@ -1,7 +1,8 @@
 /**
- * What an RSVP is allowed to do. The app decides "going", "waitlist" or
- * "requested" in its own code; these check the database reaches the same
- * answer when someone skips the app and calls the API directly.
+ * What an RSVP is allowed to do. The app always asks for "going" and the
+ * database decides "going", "waitlist" or "requested"; these check it
+ * reaches the right answer, including when someone skips the app and
+ * calls the API directly.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { adminClient, createTestParty, createTestUser, rsvp } from "../support/supabase";
@@ -60,14 +61,17 @@ describe("capacity on an open party", () => {
     expect(await goingCount(party.id)).toBe(1);
   });
 
-  it("re-saving an RSVP (guests, message) keeps a spot already held", async () => {
+  it("re-saving an RSVP (guests, message) keeps a spot already held, even when the party is full", async () => {
     const host = await createTestUser("host");
     const guest = await createTestUser("guest");
     const party = await createTestParty(host, { capacity: 1 });
     await rsvp(guest, party.id);
+    expect(await goingCount(party.id)).toBe(1); // the guest fills the party
+    // The same upsert the app's rsvp action sends.
     const { data, error } = await guest.client.from("event_attendees").upsert({ event_id: party.id, user_id: guest.id, status: "going", guests: 2, message: "bringing two" }, { onConflict: "event_id,user_id" }).select("status, guests").single();
     expect(error).toBeNull();
     expect(data).toEqual({ status: "going", guests: 2 });
+    expect(await goingCount(party.id)).toBe(1);
   });
 
   it("the waitlist still moves up when a spot frees, oldest first", async () => {
