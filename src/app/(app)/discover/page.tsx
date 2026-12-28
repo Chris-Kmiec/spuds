@@ -13,7 +13,11 @@ import { Suspense } from "react";
 
 export const metadata = { title: "Discover" };
 
-type RawEvent = EventRow & {
+/** The event columns a Discover card, pin and sheet read. */
+const CARD_COLUMNS =
+  "id, host_id, community_id, title, image_url, event_type, games, platforms, start_time, end_time, timezone, location_name, area, latitude, longitude, capacity, join_mode, visibility, demo, price, skill_level, featured, status, created_at, series_id";
+
+type RawEvent = Omit<EventRow, "description" | "rules" | "equipment"> & {
   host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
   attendees: { status: string }[];
   clan: ClanSummary | null;
@@ -55,8 +59,11 @@ export default async function DiscoverPage({
 
   let query = supabase
     .from("events")
+    // Only what a card and a pin need. Description, rules and equipment
+    // belong to the party page; sent here they travelled to every phone
+    // inside the page for sixty parties at a time.
     .select(
-      "*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)"
+      `${CARD_COLUMNS}, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)`
     )
     .eq("status", "published")
     // Invite-only parties never appear here, even for people invited to them.
@@ -84,6 +91,8 @@ export default async function DiscoverPage({
     { data: eventsData },
     { data: gamingProfile },
     { count: unreadCount },
+    // Hide parties hosted by people the viewer blocked or was blocked by.
+    blocked,
   ] = await Promise.all([
     query,
     profile
@@ -100,10 +109,9 @@ export default async function DiscoverPage({
           .eq("user_id", profile.id)
           .eq("read", false)
       : Promise.resolve({ count: 0 }),
+    getBlockedIds(),
   ]);
 
-  // Hide parties hosted by people the viewer blocked or was blocked by.
-  const blocked = await getBlockedIds();
   const events = ((eventsData ?? []) as unknown as RawEvent[]).filter(
     (e) => !blocked.has(e.host_id)
   );
