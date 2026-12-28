@@ -99,9 +99,9 @@ export default async function PublicPartiesPage() {
           {parties.length === 0
             ? "Nothing is posted right now."
             : parties.length === 1
-              ? "1 party coming up. Tap it to see the details."
-              : `${parties.length} parties coming up. Tap one to see the details.`}{" "}
-          The exact address is shared once you&apos;re going.
+              ? "1 party coming up."
+              : `${parties.length} parties coming up.`}{" "}
+          The address is shared once you&apos;re going.
         </p>
       </div>
 
@@ -110,8 +110,7 @@ export default async function PublicPartiesPage() {
           <Mascot className="size-20" />
           <p className="mt-4 font-display text-xl font-extrabold">Be the first to host one</p>
           <p className="mt-1 max-w-sm text-sm text-soil-800/70">
-            A couch, a console or a box of board games is all it takes. Post a
-            party and we&apos;ll help you fill it.
+            A couch, a console or a box of board games is all it takes.
           </p>
           <Link href={userId ? "/create" : "/signup?next=/create"} className="mt-5">
             <Button size="lg">Host a party</Button>

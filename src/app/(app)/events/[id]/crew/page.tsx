@@ -1,13 +1,14 @@
-import { Mascot } from "@/components/brand";
 import { CrewList } from "./crew-list";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { partyCrew, type CrewAttendee } from "@/lib/crew";
 import { getCurrentProfile } from "@/lib/data";
 import { loadPresence, withPresence } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
-import { ArrowLeft, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -53,42 +54,29 @@ export default async function PartyCrewPage({
   const ended = new Date(party.end_time ?? party.start_time) < new Date();
 
   const header = (
-    <header className="flex items-center gap-3 pt-2">
-      <Link
-        href={`/events/${id}`}
-        className="rounded-full bg-surface p-2 shadow-sm"
-        aria-label="Back to the party"
-      >
-        <ArrowLeft className="size-5" />
-      </Link>
-      <div className="min-w-0">
-        <h1 className="font-display text-2xl font-extrabold">
-          Who did you play with?
-        </h1>
-        <p className="truncate text-sm text-soil-800/70">
-          {party.title} · {formatEventDate(party.start_time, party.timezone)}
-        </p>
-      </div>
-    </header>
+    <PageHeader
+      title="Who did you play with?"
+      back={{ href: `/events/${id}`, label: "Back to the party" }}
+      meta={`${party.title} · ${formatEventDate(party.start_time, party.timezone)}`}
+    />
   );
 
   if (!crew.isMember || !started || party.status === "cancelled") {
     return (
       <div className="space-y-6">
         {header}
-        <Card className="p-8 text-center text-soil-800/70">
-          <Mascot className="mx-auto size-16" />
-          <p className="mt-2 font-semibold">
-            {!started
+        <EmptyState
+          title={
+            !started
               ? "This opens once the party starts."
-              : "This is for people who were at the party."}
-          </p>
-          <p className="mt-1 text-sm">
+              : "This is for people who were at the party."
+          }
+          action={
             <Link href={`/events/${id}`} className="font-semibold text-spud-500">
               Back to the party
             </Link>
-          </p>
-        </Card>
+          }
+        />
       </div>
     );
   }
@@ -130,18 +118,13 @@ export default async function PartyCrewPage({
       {header}
 
       {members.length === 0 ? (
-        <Card className="p-8 text-center text-soil-800/70">
-          <div className="text-3xl">🎮</div>
-          <p className="mt-2 font-semibold">Just you this time.</p>
-          <p className="mt-1 text-sm">Nobody else was there.</p>
-        </Card>
+        <EmptyState title="Just you this time">Nobody else was there.</EmptyState>
       ) : (
         <>
           <p className="text-sm text-soil-800/70">
             {crew.basis === "checked_in"
               ? "Everyone who was checked in."
-              : "Everyone who was confirmed for this party."}{" "}
-            Follow them to see where they&apos;re playing next.
+              : "Everyone who was confirmed for this party."}
           </p>
           <CrewList
             members={members}
@@ -153,16 +136,11 @@ export default async function PartyCrewPage({
 
       {canReview && (
         <Link href={`/events/${id}#review`} className="block">
-          <Card className="flex items-center gap-3 p-4 hover:ring-2 hover:ring-spud-400">
+          <Card className="flex items-center gap-3 p-4 transition-colors hover:bg-cream-50">
             <div className="rounded-xl bg-soil-800/5 p-2.5">
               <Star className="size-5 text-soil-800/70" />
             </div>
-            <div>
-              <p className="font-semibold">How was the party?</p>
-              <p className="text-xs text-soil-800/70">
-                A quick review helps the host and the next guests.
-              </p>
-            </div>
+            <p className="font-semibold">Review the party</p>
           </Card>
         </Link>
       )}

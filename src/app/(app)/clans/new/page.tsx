@@ -3,13 +3,13 @@
 import { createCommunity } from "../actions";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { Field } from "@/components/ui/field";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { Input, Textarea } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import { DEFAULT_EVENT_IMAGES, POPULAR_GAMES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useState, useTransition } from "react";
 
 export default function NewCommunityPage() {
@@ -24,41 +24,31 @@ export default function NewCommunityPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center gap-3 pt-2">
-        <Link
-          href="/clans"
-          className="rounded-full bg-surface p-2 shadow-sm"
-          aria-label="Back"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <div>
-          <h1 className="font-display text-2xl font-extrabold">
-            Start a clan
-          </h1>
-          <p className="text-sm text-soil-800/70">
-            For recurring crews: clubs, scenes, and squads.
-          </p>
-        </div>
-      </header>
+      <PageHeader title="Start a clan" back={{ href: "/clans", label: "Back to clans" }} />
 
-      <Input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="Clan name — e.g. “Motor City Smash”"
-        maxLength={60}
-      />
-      <Textarea
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        placeholder="What's this clan about? Who should join?"
-        maxLength={1000}
-      />
-      <Input
-        value={location}
-        onChange={(e) => setLocation(e.target.value)}
-        placeholder="Home base — neighborhood or city"
-      />
+      <Field label="Clan name">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Motor City Smash"
+          maxLength={60}
+        />
+      </Field>
+      <Field label="Description" optional>
+        <Textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Who it's for and what you play"
+          maxLength={1000}
+        />
+      </Field>
+      <Field label="Where you meet" optional>
+        <Input
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          placeholder="Corktown, Detroit"
+        />
+      </Field>
 
       <div>
         <p className="mb-2 text-sm font-semibold">Games you play together</p>
@@ -82,7 +72,7 @@ export default function NewCommunityPage() {
       </div>
 
       <div>
-        <p className="mb-2 text-sm font-semibold">Banner image</p>
+        <p className="mb-2 text-sm font-semibold">Banner</p>
         <ImageUpload
           bucket="community-images"
           value={usingUpload ? imageUrl : null}
@@ -92,7 +82,7 @@ export default function NewCommunityPage() {
           }}
           label="Upload a banner"
         />
-        <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
+        <p className="mb-2 mt-4 text-xs font-semibold text-soil-800/70">
           Or pick one
         </p>
         <div className="grid grid-cols-3 gap-2">

@@ -1,6 +1,8 @@
 import { MarkAllRead } from "./mark-read";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { Notification } from "@/lib/types";
@@ -49,19 +51,12 @@ export default async function NotificationsPage() {
       {/* Clear the unread badge now that the inbox is open. */}
       <MarkAllRead hasUnread={hasUnread} />
 
-      <header className="pt-2">
-        <h1 className="font-display text-3xl font-extrabold">Notifications</h1>
-        <p className="text-soil-800/70">What you&apos;ve missed.</p>
-      </header>
+      <PageHeader title="Notifications" />
 
       {notifications.length === 0 ? (
-        <Card className="p-8 text-center text-soil-800/70">
-          <Bell className="mx-auto size-8 text-spud-300" />
-          <p className="mt-2 font-semibold">Nothing yet.</p>
-          <p className="mt-1 text-sm">
-            RSVPs, reviews, and new followers will show up here.
-          </p>
-        </Card>
+        <EmptyState title="Nothing yet">
+          RSVPs, reviews and new followers show up here.
+        </EmptyState>
       ) : (
         <div className="space-y-2">
           {notifications.map((n) => {
@@ -71,8 +66,8 @@ export default async function NotificationsPage() {
               <Link key={n.id} href={n.link} className="block">
                 <Card
                   className={cn(
-                    "flex items-center gap-3 p-4 transition-transform hover:-translate-y-0.5",
-                    !n.read && "bg-spud-50"
+                    "flex items-center gap-3 p-4 transition-colors hover:bg-cream-50",
+                    !n.read && "bg-spud-50 hover:bg-spud-50"
                   )}
                 >
                   {n.actor ? (
@@ -87,16 +82,16 @@ export default async function NotificationsPage() {
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-soil-800/90">{n.body}</p>
+                    <p className="text-sm">
+                      {!n.read && <span className="sr-only">Unread: </span>}
+                      {n.body}
+                    </p>
                     <p className="mt-0.5 text-xs text-soil-800/70">
                       {formatDistanceToNow(new Date(n.created_at), {
                         addSuffix: true,
                       })}
                     </p>
                   </div>
-                  {!n.read && (
-                    <span className="size-2.5 shrink-0 rounded-full bg-spud-400" />
-                  )}
                 </Card>
               </Link>
             );
