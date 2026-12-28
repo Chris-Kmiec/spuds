@@ -640,6 +640,9 @@ brief. No data, policy or route changed; 38 files, net 220 lines fewer.
   share card all say "Find people to play with", the landing headline.
   "Find your player two" is gone from the app; the README still opens
   with it.
+- **Login and sign-up fields have visible labels** (`Field`), with
+  placeholders as examples and a hint for the username and password
+  rules. Browser tests find those fields by label now, not placeholder.
 
 Verified: `tsc`, `lint:design`, unit (139), database (203) and the local
 browser suite (196 passed, 8 skipped as before) on a fresh local stack;

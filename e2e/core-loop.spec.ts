@@ -11,8 +11,8 @@ const SMASH = "e0000000-0000-0000-0000-000000000001";
 
 async function login(page: Page) {
   await page.goto("/login");
-  await page.getByPlaceholder("Email").fill(DEMO.email);
-  await page.getByPlaceholder("Password").fill(DEMO.password);
+  await page.getByLabel(/^Email/).fill(DEMO.email);
+  await page.getByLabel(/^Password/).fill(DEMO.password);
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL("**/discover", { timeout: 20_000 });
 }
@@ -36,7 +36,7 @@ test.describe("signed out", () => {
     }
     await page.getByRole("link", { name: "Find a game night" }).first().click();
     await expect(page.getByRole("button", { name: /Discord/ })).toBeVisible();
-    await expect(page.getByPlaceholder("Email")).toBeVisible();
+    await expect(page.getByLabel(/^Email/)).toBeVisible();
   });
 
   test("private pages redirect to login", async ({ page }) => {

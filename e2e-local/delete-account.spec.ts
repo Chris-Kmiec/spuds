@@ -72,8 +72,8 @@ test("a host deletes their account: confirmation, photos, guests told, signed ou
   // Signed out, and the old login no longer works.
   await page.goto("/discover");
   await expect(page).toHaveURL(/\/login/);
-  await page.getByPlaceholder("Email").fill(host.email);
-  await page.getByPlaceholder("Password").fill(host.password);
+  await page.getByLabel(/^Email/).fill(host.email);
+  await page.getByLabel(/^Password/).fill(host.password);
   await page.getByRole("button", { name: /Log in/ }).click();
   await expect(page.getByText(/Invalid login credentials/)).toBeVisible();
 });

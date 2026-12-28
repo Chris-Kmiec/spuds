@@ -83,8 +83,8 @@ test("host makes an invite-only party; it is hidden, and the invite link lets a 
 
   // They log in and come straight back to the party.
   await out.getByRole("link", { name: "I already have an account" }).click();
-  await out.getByPlaceholder("Email").fill(guest.email);
-  await out.getByPlaceholder("Password").fill(guest.password);
+  await out.getByLabel(/^Email/).fill(guest.email);
+  await out.getByLabel(/^Password/).fill(guest.password);
   await out.getByRole("button", { name: /Log in/ }).click();
   await expect(out.getByRole("heading", { name: title })).toBeVisible();
   await expect(shown(out, "Invite-only")).toBeVisible();
