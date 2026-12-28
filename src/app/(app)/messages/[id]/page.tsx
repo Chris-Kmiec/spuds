@@ -30,7 +30,9 @@ export default async function ConversationPage({
       .from("messages")
       .select("*")
       .eq("conversation_id", id)
-      .order("created_at", { ascending: true })
+      // Newest 200, then flipped so the room reads oldest to newest. Sorting
+      // ascending with a limit would drop the newest messages of a long chat.
+      .order("created_at", { ascending: false })
       .limit(200),
     supabase
       .from("conversation_participants")
@@ -82,7 +84,7 @@ export default async function ConversationPage({
 
       <ChatRoom
         conversationId={id}
-        initialMessages={(messages ?? []) as Message[]}
+        initialMessages={((messages ?? []) as Message[]).reverse()}
         participants={participants}
         me={userId!}
         hiddenIds={[...(await getBlockedIds())]}
