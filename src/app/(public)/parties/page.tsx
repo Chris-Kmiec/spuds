@@ -3,7 +3,7 @@ import { EventCard, type EventCardData } from "@/components/event-card";
 import { LegalLinks } from "@/components/legal-page";
 import { Button } from "@/components/ui/button";
 import { LAUNCH_AREA } from "@/lib/constants";
-import { getCurrentProfile } from "@/lib/data";
+import { getUserId } from "@/lib/data";
 import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
 import { getDemoMode } from "@/lib/demo-mode";
 import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
@@ -34,8 +34,7 @@ type Row = EventRow & {
  */
 export default async function PublicPartiesPage() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
-  const demoMode = await getDemoMode();
+  const [userId, demoMode] = await Promise.all([getUserId(), getDemoMode()]);
   const now = Date.now();
 
   // One degree of latitude is about 69 miles; longitude shrinks with latitude.

@@ -3,7 +3,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { getCurrentProfile } from "@/lib/data";
+import { getUserId } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { Notification } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ const typeIcon = {
 } as const;
 
 export default async function NotificationsPage() {
-  const { userId } = await getCurrentProfile();
+  const userId = await getUserId();
   if (!userId) redirect("/login");
 
   const supabase = await createClient();

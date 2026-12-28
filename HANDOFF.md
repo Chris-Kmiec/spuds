@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-25.
+can pick up cold. Last updated: 2026-12-28.
 
 `CLAUDE.md` at the repo root loads the standing rules into every session.
 **Read these too:** `docs/PRODUCT.md` (product principles),
@@ -645,6 +645,34 @@ leaves Messages, Clans, Hosting and Profile narrow at 1440; the landing
 page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
 stay by decision; `size-3.5` icons remain in a few places against the
 two-sizes rule.
+
+## Fewer round trips per page (2026-12-28, branch `claude/perf-layout-chain`)
+
+Each `await` on a Supabase call is a round trip from Vercel to Supabase.
+`getCurrentProfile()` is two of them (the user, then the profile row), and
+most of what a page loads next needs only the user's id, so the id-only
+reads used to wait for a profile row they never used.
+
+- **`getUserId()`** (`lib/data.ts`): the signed-in user's id, one round,
+  cached per request. `getCurrentProfile()` and `getBlockedIds()` now go
+  through it, so a page can start `getCurrentProfile()`, `getBlockedIds()`
+  and its own id-only queries in one `Promise.all` and they share the one
+  `auth.getUser()` call. Reach for `getUserId()` when a page needs only
+  the id; `getCurrentProfile()` when it needs the row (onboarding state,
+  username, home coordinates).
+- **The `(app)` layout** reads the id, then the profile, the live party and
+  the unread count together, and still redirects to `/onboarding` before
+  anything renders. An un-onboarded user's page queries run once for
+  nothing, which is fine.
+- **`AppNav` takes `userId` and `unread` as props**; both layouts load the
+  count with `getUnreadCount()` alongside their other reads. It no longer
+  queries on its own.
+- Discover, Messages, Notifications, Clans, Host dashboard, the share page
+  and the public parties list start their reads together the same way.
+  Measured with 100 ms per hop: about 200 ms less to first byte on every
+  one of them; request counts per page unchanged (the public list drops
+  two reads it never used). The floor is now the middleware's `getUser`,
+  the layout's `getUser`, then one round of everything else.
 
 ## Open items / next steps
 

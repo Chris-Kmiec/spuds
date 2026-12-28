@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { getCurrentProfile } from "@/lib/data";
+import { getUserId } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { Community } from "@/lib/types";
 import { Plus, Users } from "lucide-react";
@@ -15,7 +15,7 @@ type CommunityWithCount = Community & { members: { count: number }[] };
 
 export default async function CommunitiesPage() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  const userId = await getUserId();
 
   const [{ data: communitiesData }, { data: myMemberships }] =
     await Promise.all([

@@ -2,7 +2,7 @@ import { DiscoverExplorer } from "./discover-explorer";
 import { DiscoverSearchCompact } from "@/components/discover-search";
 import { type EventCardData } from "@/components/event-card";
 import { NotificationBell } from "@/components/notification-bell";
-import { getBlockedIds, getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile, getUnreadCount, getUserId } from "@/lib/data";
 import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
 import { getDemoMode } from "@/lib/demo-mode";
 import { DEFAULT_PARTY_HOURS } from "@/lib/map-pins";
@@ -54,8 +54,10 @@ export default async function DiscoverPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { profile } = await getCurrentProfile();
-  const demoMode = await getDemoMode();
+  // The queries below need only the viewer's id and the demo switch; the
+  // profile row (home coordinates, area) is for rendering, so it loads
+  // alongside them rather than ahead of them.
+  const [userId, demoMode] = await Promise.all([getUserId(), getDemoMode()]);
 
   let query = supabase
     .from("events")
@@ -85,30 +87,26 @@ export default async function DiscoverPage({
   }
   if (params.type) query = query.eq("event_type", params.type);
   // The founder's switch: demo parties can be kept off Discover and the map.
-  if (hidesDemoParties(demoMode, profile?.id)) query = query.eq("demo", false);
+  if (hidesDemoParties(demoMode, userId)) query = query.eq("demo", false);
 
   const [
     { data: eventsData },
+    { profile },
     { data: gamingProfile },
-    { count: unreadCount },
+    unreadCount,
     // Hide parties hosted by people the viewer blocked or was blocked by.
     blocked,
   ] = await Promise.all([
     query,
-    profile
+    getCurrentProfile(),
+    userId
       ? supabase
           .from("gaming_profiles")
           .select("*")
-          .eq("user_id", profile.id)
+          .eq("user_id", userId)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    profile
-      ? supabase
-          .from("notifications")
-          .select("*", { count: "exact", head: true })
-          .eq("user_id", profile.id)
-          .eq("read", false)
-      : Promise.resolve({ count: 0 }),
+    userId ? getUnreadCount(userId) : Promise.resolve(0),
     getBlockedIds(),
   ]);
 
@@ -178,7 +176,7 @@ export default async function DiscoverPage({
               profile && (
                 <NotificationBell
                   userId={profile.id}
-                  initialUnread={unreadCount ?? 0}
+                  initialUnread={unreadCount}
                 />
               )
             }
