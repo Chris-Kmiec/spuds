@@ -7,6 +7,9 @@ import { BackLink } from "@/components/ui/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+/** What the chat shows about each person; the rest of their profile stays out of the page. */
+type Participant = Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
+
 export default async function ConversationPage({
   params,
 }: {
@@ -14,7 +17,10 @@ export default async function ConversationPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  // The viewer and their block list don't depend on the conversation, so
+  // they start now and are collected below.
+  const viewerPromise = getCurrentProfile();
+  const blockedPromise = getBlockedIds();
 
   // RLS already restricts to participants; a null here means no access or bad id.
   const { data: conversation } = await supabase
@@ -34,12 +40,14 @@ export default async function ConversationPage({
       .limit(200),
     supabase
       .from("conversation_participants")
-      .select("profile:profiles(*)")
+      .select("profile:profiles(id, username, display_name, avatar_url)")
       .eq("conversation_id", id),
   ]);
+  // Already in flight since the top of the page; this only collects them.
+  const [{ userId }, blocked] = await Promise.all([viewerPromise, blockedPromise]);
 
   const participants = ((participantRows ?? []) as unknown as {
-    profile: Profile;
+    profile: Participant;
   }[])
     .map((r) => r.profile)
     .filter(Boolean);
@@ -85,7 +93,7 @@ export default async function ConversationPage({
         initialMessages={(messages ?? []) as Message[]}
         participants={participants}
         me={userId!}
-        hiddenIds={[...(await getBlockedIds())]}
+        hiddenIds={[...blocked]}
       />
     </div>
   );

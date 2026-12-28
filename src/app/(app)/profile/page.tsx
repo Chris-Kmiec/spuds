@@ -3,7 +3,8 @@ import { LegalLinks } from "@/components/legal-page";
 import { ProfileSettings } from "./edit-form";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { ProfileView } from "@/components/profile-view";
-import { getCurrentProfile, getProfileViewData } from "@/lib/data";
+import { getCurrentProfile, getProfileViewDataFor } from "@/lib/data";
+import { publicProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Profile, ClanSummary, PartySeries } from "@/lib/types";
 import { ChartNoAxesColumn, ChevronRight, LayoutDashboard } from "lucide-react";
@@ -16,19 +17,22 @@ export default async function MyProfilePage() {
   const { profile } = await getCurrentProfile();
   if (!profile) redirect("/login");
 
-  const data = await getProfileViewData(profile.username);
-  if (!data) redirect("/login");
-
-  // Upcoming events I'm going to
+  // One round for everything below: the profile row is already in hand
+  // (without the home coordinates, which stay private), and the admin
+  // check and upcoming parties don't depend on each other.
   const supabase = await createClient();
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  const { data: upcomingData } = await supabase
-    .from("event_attendees")
-    .select(
-      "event:events(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active))"
-    )
-    .eq("user_id", profile.id)
-    .eq("status", "going");
+  const [data, { data: isAdmin }, { data: upcomingData }] = await Promise.all([
+    getProfileViewDataFor(publicProfile(profile)),
+    supabase.rpc("is_admin"),
+    // Upcoming parties I'm going to
+    supabase
+      .from("event_attendees")
+      .select(
+        "event:events(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active))"
+      )
+      .eq("user_id", profile.id)
+      .eq("status", "going"),
+  ]);
 
   const upcoming = ((upcomingData ?? []) as unknown as {
     event: EventRow & {

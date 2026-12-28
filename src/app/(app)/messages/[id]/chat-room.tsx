@@ -18,7 +18,7 @@ export function ChatRoom({
 }: {
   conversationId: string;
   initialMessages: Message[];
-  participants: Profile[];
+  participants: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">[];
   me: string;
   /** people the viewer blocked or was blocked by: their messages are hidden */
   hiddenIds?: string[];

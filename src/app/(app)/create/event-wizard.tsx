@@ -42,7 +42,8 @@ export function EventWizard({
   communities,
   near = null,
 }: {
-  communities: Community[];
+  /** The clans the host belongs to; the wizard shows only their names. */
+  communities: Pick<Community, "id" | "name">[];
   /** the host's saved rough location, to rank nearby places first */
   near?: { lat: number; lng: number } | null;
 }) {

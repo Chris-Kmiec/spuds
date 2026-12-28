@@ -12,20 +12,20 @@ export default async function EditEventPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { userId } = await getCurrentProfile();
-  if (!userId) redirect("/login");
-
   const supabase = await createClient();
-  const { data: event } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  // The viewer and the party don't depend on each other; the checks below
+  // still run, in the same order, before anything renders.
+  const [{ userId }, { data: event }] = await Promise.all([
+    getCurrentProfile(),
+    supabase.from("events").select("*").eq("id", id).maybeSingle(),
+  ]);
+  if (!userId) redirect("/login");
 
   if (!event) notFound();
   // Only the host can edit; everyone else goes back to the party.
   if (event.host_id !== userId) redirect(`/events/${id}`);
 
+  // The address is read only once the viewer is known to be the host.
   const location = await getPartyLocation(id);
   return (
     <EditEventForm
