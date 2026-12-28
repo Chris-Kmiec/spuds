@@ -102,7 +102,7 @@ export function ChatRoom({
       <div className="flex-1 space-y-3 overflow-y-auto py-4">
         {messages.length === 0 && (
           <p className="pt-12 text-center text-sm text-soil-800/70">
-            No messages yet. Break the ice — game recommendations always work.
+            No messages yet. Say hi.
           </p>
         )}
         {messages.map((m, i) => {

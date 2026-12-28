@@ -20,11 +20,7 @@ export function JoinButton({
   const [pending, startTransition] = useTransition();
 
   if (isOwner) {
-    return (
-      <Button variant="outline" disabled>
-        You lead this clan
-      </Button>
-    );
+    return <p className="text-sm text-soil-800/70">You lead this clan</p>;
   }
 
   return (

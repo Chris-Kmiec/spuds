@@ -25,9 +25,6 @@ function SignupForm() {
         <Logo markClassName="size-10" />
       </Link>
       <h1 className="mt-6 text-2xl font-extrabold">Join the party</h1>
-      <p className="mt-1 text-sm text-soil-800/70">
-        Find your people. IRL. One game at a time.
-      </p>
 
       <div className="mt-6">
         <DiscordButton label="Sign up with Discord" next={next} />
@@ -40,7 +37,7 @@ function SignupForm() {
         )}
       </div>
 
-      <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-soil-800/70">
+      <div className="my-5 flex items-center gap-3 text-xs text-soil-800/70">
         <span className="h-px flex-1 bg-soil-800/10" />
         or
         <span className="h-px flex-1 bg-soil-800/10" />
@@ -50,7 +47,7 @@ function SignupForm() {
         <input type="hidden" name="next" value={next ?? ""} />
         <Input
           name="username"
-          placeholder="Username (e.g. couch_carl)"
+          placeholder="Username"
           required
           minLength={3}
           maxLength={24}
@@ -66,7 +63,7 @@ function SignupForm() {
         <Input
           name="password"
           type="password"
-          placeholder="Password (8+ characters)"
+          placeholder="Password (8 or more characters)"
           required
           minLength={8}
         />

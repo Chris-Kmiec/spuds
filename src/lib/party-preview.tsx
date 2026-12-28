@@ -134,11 +134,11 @@ export async function renderPartyPreview(id: string) {
               marginTop: 24,
               fontFamily: "Jakarta",
               fontWeight: 800,
-              fontSize: 88,
+              fontSize: 72,
               color: INK,
             }}
           >
-            Find your player two.
+            Find people to play with.
           </div>
         </div>
       ),
