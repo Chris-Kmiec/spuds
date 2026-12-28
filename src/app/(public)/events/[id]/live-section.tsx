@@ -10,6 +10,7 @@ function HereRow({ person }: { person: LivePerson }) {
     <li className="flex min-h-16 items-center gap-3 motion-safe:animate-[spuds-sheet_.24s_ease-out]">
       <Link
         href={`/profile/${person.username}`}
+        prefetch={false}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2"
       >
         <Avatar src={person.avatarUrl} name={person.name} />
@@ -110,6 +111,7 @@ export function LiveSection({
               <li key={person.userId} className="flex min-h-11 items-center gap-3">
                 <Link
                   href={`/profile/${person.username}`}
+                  prefetch={false}
                   className="flex min-w-0 flex-1 items-center gap-3 py-1.5"
                 >
                   <Avatar src={person.avatarUrl} name={person.name} size="sm" />

@@ -54,6 +54,9 @@ export function EventCard({
   return (
     <Link
       href={`/events/${event.id}`}
+      // A list of cards would otherwise render every party page in view on
+      // the server before anyone taps one.
+      prefetch={false}
       className={cn("block h-full", layout === "rail" && "w-72 shrink-0")}
     >
       <Card className="flex h-full flex-col overflow-hidden transition-transform hover:-translate-y-0.5">

@@ -169,6 +169,7 @@ export default async function CommunityDetailPage({
               <Link
                 key={m.profile.id}
                 href={`/profile/${m.profile.username}`}
+                prefetch={false}
                 className="flex w-16 flex-col items-center gap-1 text-center"
               >
                 <Avatar

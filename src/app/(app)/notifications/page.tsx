@@ -63,7 +63,7 @@ export default async function NotificationsPage() {
             // Unknown types (a newer database than this code) get the bell.
             const Icon = typeIcon[n.type] ?? Bell;
             return (
-              <Link key={n.id} href={n.link} className="block">
+              <Link key={n.id} href={n.link} prefetch={false} className="block">
                 <Card
                   className={cn(
                     "flex items-center gap-3 p-4 transition-colors hover:bg-cream-50",

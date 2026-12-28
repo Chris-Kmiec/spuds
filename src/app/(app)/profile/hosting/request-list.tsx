@@ -43,6 +43,7 @@ export function RequestList({
             <li key={r.id} className="space-y-3 p-3 text-sm">
               <Link
                 href={`/profile/${r.profile.username}`}
+                prefetch={false}
                 className="flex items-center gap-3"
               >
                 <Avatar src={r.profile.avatar_url} name={name} size="sm" />

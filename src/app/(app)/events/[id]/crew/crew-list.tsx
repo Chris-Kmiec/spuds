@@ -46,12 +46,13 @@ export function CrewList({
         const isFollowing = following.has(m.id);
         return (
           <div key={m.id} className="flex items-center gap-3">
-            <Link href={`/profile/${m.username}`} className="shrink-0">
+            <Link href={`/profile/${m.username}`} prefetch={false} className="shrink-0">
               <Avatar src={m.avatar_url} name={name} size="md" />
             </Link>
             <div className="min-w-0 flex-1">
               <Link
                 href={`/profile/${m.username}`}
+                prefetch={false}
                 className="block truncate font-semibold hover:text-spud-500"
               >
                 {name}

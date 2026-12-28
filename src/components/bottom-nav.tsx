@@ -10,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
 import {
   DiscoverSearchBar,
@@ -29,6 +29,32 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
+/**
+ * A tab link that fetches its screen when a finger or pointer reaches it,
+ * not as soon as it scrolls into view. Every tab is always in view, so the
+ * default would render all five signed-in screens on every page load (each
+ * one a full run of the layout: session check, profile, unread count) for
+ * the one or none the person taps. On intent the fetch starts about a
+ * hundred milliseconds before the tap and the navigation reuses it.
+ */
+function TabLink({
+  href,
+  ...props
+}: Omit<React.ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) {
+  const router = useRouter();
+  const warm = () => router.prefetch(href);
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      onMouseEnter={warm}
+      onTouchStart={warm}
+      onFocus={warm}
+      {...props}
+    />
+  );
+}
+
 /** Phones: tabs along the bottom, in thumb reach. Hidden from md up. */
 export function BottomNav() {
   const pathname = usePathname();
@@ -39,7 +65,7 @@ export function BottomNav() {
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
-            <Link
+            <TabLink
               key={href}
               href={href}
               className={cn(
@@ -52,7 +78,7 @@ export function BottomNav() {
                 strokeWidth={active ? 2.4 : 2}
               />
               {label}
-            </Link>
+            </TabLink>
           );
         })}
       </div>
@@ -70,9 +96,9 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
   return (
     <nav className="fixed inset-x-0 top-0 z-40 hidden h-(--top-nav-h) border-b border-soil-800/5 bg-surface/90 backdrop-blur md:block">
       <div className="flex h-full items-center gap-6 px-4 lg:px-6">
-        <Link href="/discover" aria-label="Spuds home">
+        <TabLink href="/discover" aria-label="Spuds home">
           <Logo />
-        </Link>
+        </TabLink>
         {pathname === "/discover" && (
           <Suspense>
             {/* Tablets get the phone's single Filters button; the two
@@ -89,7 +115,7 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
           {tabs.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
-              <Link
+              <TabLink
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
@@ -105,7 +131,7 @@ export function TopNav({ bell }: { bell?: React.ReactNode }) {
                 <Icon className="size-5" strokeWidth={active ? 2.4 : 2} />
                 {/* Labels when there's room; icons alone below xl. */}
                 <span className="hidden xl:inline">{label}</span>
-              </Link>
+              </TabLink>
             );
           })}
         </div>
