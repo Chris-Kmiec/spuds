@@ -3,6 +3,8 @@
 import { editEvent } from "@/app/(app)/create/actions";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { Field } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
 import { LocationPicker } from "@/components/location-picker";
 import { CoverPicker } from "@/components/cover-picker";
 import { Input, Textarea } from "@/components/ui/input";
@@ -14,7 +16,6 @@ import {
   utcToZonedFields,
   zonedToUtcIso,
 } from "@/lib/utils";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { JoinModePicker, VisibilityPicker } from "@/components/join-mode-picker";
@@ -105,39 +106,26 @@ export function EditEventForm({
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center gap-3 pt-2">
-        <Link
-          href={`/events/${event.id}`}
-          className="rounded-full bg-surface p-2 shadow-sm"
-          aria-label="Back to party"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <div>
-          <h1 className="font-display text-2xl font-extrabold">Edit party</h1>
-          <p className="text-sm text-soil-800/70">
-            Changes are visible to guests right away.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="Edit party"
+        back={{ href: `/events/${event.id}`, label: "Back to party" }}
+      />
 
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Title</span>
+      <Field label="Title">
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={80}
         />
-      </label>
+      </Field>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">Description</span>
+      <Field label="Description">
         <Textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={2000}
         />
-      </label>
+      </Field>
 
       <CoverPicker
         imageUrl={imageUrl}
@@ -196,36 +184,28 @@ export function EditEventForm({
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="space-y-1">
-          <span className="text-sm font-semibold">Date</span>
+        <Field label="Date">
           <Input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
-        </label>
-        <label className="space-y-1">
-          <span className="text-sm font-semibold">
-            Start{" "}
-            <span className="font-normal text-soil-800/70">
-              ({timeZoneLabel(event.start_time, tz)})
-            </span>
-          </span>
+        </Field>
+        <Field label={`Start (${timeZoneLabel(event.start_time, tz)})`}>
           <Input
             type="time"
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
           />
-        </label>
+        </Field>
       </div>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">End (optional)</span>
+      <Field label="End" optional>
         <Input
           type="time"
           value={endTime}
           onChange={(e) => setEndTime(e.target.value)}
         />
-      </label>
+      </Field>
 
       <LocationPicker
         venue={locationName}
@@ -236,8 +216,7 @@ export function EditEventForm({
       />
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="space-y-1">
-          <span className="text-sm font-semibold">Capacity</span>
+        <Field label="Capacity">
           <Input
             type="number"
             min={2}
@@ -245,9 +224,8 @@ export function EditEventForm({
             value={capacity}
             onChange={(e) => setCapacity(Number(e.target.value) || 2)}
           />
-        </label>
-        <label className="space-y-1">
-          <span className="text-sm font-semibold">Price ($, 0 = free)</span>
+        </Field>
+        <Field label="Price" hint="In dollars. 0 means free.">
           <Input
             type="number"
             min={0}
@@ -255,7 +233,7 @@ export function EditEventForm({
             value={price}
             onChange={(e) => setPrice(Number(e.target.value) || 0)}
           />
-        </label>
+        </Field>
       </div>
 
       <VisibilityPicker value={visibility} onChange={setVisibility} />
