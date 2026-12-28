@@ -604,7 +604,7 @@ changes how the hourly job behaves. Apply it to production following
   Discord sign-ups and races. This reverses a small deliberate behaviour;
   easy to undo in `src/app/(auth)/actions.ts` if Chris prefers the old way.
 
-## Interface audit (shipped 2026-12-25, code at `ed05b7b`)
+## Interface audit (shipped 2026-12-25, code at `ed05b7b`; follow-ups to `5c7f336`)
 
 A pass over every screen against `DESIGN.md` and a "say less, show less"
 brief. No data, policy or route changed; 38 files, net 220 lines fewer.
@@ -635,6 +635,11 @@ brief. No data, policy or route changed; 38 files, net 220 lines fewer.
   pages, bios, descriptions).
 - **Guardrail**: six files left the emoji whitelist in
   `scripts/check-design.mjs`.
+- **One line for the product** (shipped after, main `7151855` and
+  `5c7f336`): the tab title, home-screen name, landing close and fallback
+  share card all say "Find people to play with", the landing headline.
+  "Find your player two" is gone from the app; the README still opens
+  with it.
 
 Verified: `tsc`, `lint:design`, unit (139), database (203) and the local
 browser suite (196 passed, 8 skipped as before) on a fresh local stack;
