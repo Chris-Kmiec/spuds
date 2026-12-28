@@ -9,11 +9,9 @@ import { ImageUpload } from "@/components/ui/image-upload";
 import { Input, Textarea } from "@/components/ui/input";
 import type { Profile } from "@/lib/types";
 import { LogOut, Pencil } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 export function ProfileSettings({ profile }: { profile: Profile }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState(profile.display_name ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -99,10 +97,7 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
                 avatar_url: avatarUrl,
               });
               if (result.error) setError(result.error);
-              else {
-                setEditing(false);
-                router.refresh();
-              }
+              else setEditing(false);
             });
           }}
         >

@@ -8,7 +8,6 @@ import { Chip } from "@/components/ui/chip";
 import { Textarea } from "@/components/ui/input";
 import { REVIEW_TAGS } from "@/lib/constants";
 import { Star } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 /**
@@ -16,8 +15,9 @@ import { useState, useTransition } from "react";
  *
  * It stays mounted once the review exists (`reviewed`), and shows nothing
  * on later visits. That is what keeps the thank-you on screen: submitting
- * refreshes the page, and if the page stopped rendering this component the
- * moment a review existed, the thank-you would vanish as it appeared.
+ * redraws the page (the action's response carries it), and if the page
+ * stopped rendering this component the moment a review existed, the
+ * thank-you would vanish as it appeared.
  */
 export function ReviewForm({
   eventId,
@@ -31,7 +31,6 @@ export function ReviewForm({
   /** The viewer has already reviewed this party. */
   reviewed: boolean;
 }) {
-  const router = useRouter();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [tags, setTags] = useState<string[]>([]);
@@ -123,10 +122,7 @@ export function ReviewForm({
               tags,
             });
             if (result.error) setError(result.error);
-            else {
-              setDone(true);
-              router.refresh();
-            }
+            else setDone(true);
           });
         }}
       >

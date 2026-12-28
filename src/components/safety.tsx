@@ -31,7 +31,6 @@ export function ReportSheet({
   /** show "Also block" (only when reporting a person you haven't blocked) */
   offerBlock: boolean;
 }) {
-  const router = useRouter();
   const path = usePathname();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
@@ -56,9 +55,10 @@ export function ReportSheet({
     startTransition(async () => {
       const res = await submitReport({ reportedUserId, eventId, reason, details });
       if (res.error) return setError(res.error);
+      // Nothing on any page shows a report, and blocking redraws the page
+      // through the action's own response, so no refresh is needed.
       if (alsoBlock && reportedUserId) await blockUser(reportedUserId, path);
       setDone(true);
-      router.refresh();
     });
   }
 
@@ -185,7 +185,6 @@ export function ProfileSafetyMenu({
   name: string;
   blockedByMe: boolean;
 }) {
-  const router = useRouter();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
@@ -211,7 +210,6 @@ export function ProfileSafetyMenu({
         : await unblockUser(targetId, path);
       if (res.error) return setError(res.error);
       setConfirmBlock(false);
-      router.refresh();
     });
   }
 

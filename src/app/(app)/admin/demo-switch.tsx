@@ -3,7 +3,6 @@
 import { setDemoParties } from "./actions";
 import { Chip } from "@/components/ui/chip";
 import type { DemoMode } from "@/lib/demo";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 const OPTIONS: { mode: DemoMode; label: string; help: string }[] = [
@@ -22,7 +21,6 @@ const OPTIONS: { mode: DemoMode; label: string; help: string }[] = [
 
 /** The founder's one switch for the demo parties. Takes effect at once. */
 export function DemoSwitch({ mode }: { mode: DemoMode }) {
-  const router = useRouter();
   const [current, setCurrent] = useState(mode);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -38,7 +36,7 @@ export function DemoSwitch({ mode }: { mode: DemoMode }) {
       if ("error" in result && result.error) {
         setCurrent(mode);
         setError(result.error);
-      } else router.refresh();
+      }
     });
   }
 
