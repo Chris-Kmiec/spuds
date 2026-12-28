@@ -57,12 +57,11 @@ export function RequestList({
                     {r.partiesAttended > 0
                       ? `Came to ${r.partiesAttended} ${r.partiesAttended === 1 ? "party" : "parties"}`
                       : "New to Spuds parties"}
-                    {" · "}View profile
                   </p>
                 </div>
               </Link>
               {r.message && (
-                <p className="rounded-xl bg-cream-100 px-3 py-2 text-soil-800/80">
+                <p className="rounded-xl bg-cream-100 px-3 py-2">
                   “{r.message}”
                 </p>
               )}

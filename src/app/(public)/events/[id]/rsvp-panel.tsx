@@ -2,9 +2,11 @@
 
 import { checkInMyself, rsvp } from "./actions";
 import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { Textarea } from "@/components/ui/input";
 import type { Attendee, EventRow } from "@/lib/types";
 import { MessageCircle, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -168,11 +170,11 @@ export function RsvpPanel({
                     ? `You're #${waitlistPosition} on the waitlist`
                     : "You're on the waitlist"}
               </p>
-              <p className="text-xs text-soil-800/70">
-                {myStatus === "going"
-                  ? "Your party chat is open for you."
-                  : "We'll bump you in automatically if a spot opens up."}
-              </p>
+              {myStatus === "waitlist" && (
+                <p className="text-xs text-soil-800/70">
+                  You move up automatically when a spot opens.
+                </p>
+              )}
             </div>
             {myStatus === "going" && canInvite && (
               <Button
@@ -189,7 +191,7 @@ export function RsvpPanel({
               Request sent
             </p>
             <p className="text-xs text-soil-800/70">
-              The host will review it. We&apos;ll let you know when you&apos;re in.
+              We&apos;ll let you know when the host answers.
             </p>
           </div>
         ) : myStatus === "declined" ? (
@@ -198,7 +200,9 @@ export function RsvpPanel({
               The host couldn&apos;t fit you in this time
             </p>
             <p className="text-xs text-soil-800/70">
-              There are plenty more parties on Discover.
+              <Link href="/discover" className="font-semibold text-spud-500">
+                Find another party
+              </Link>
             </p>
           </div>
         ) : !open ? (
@@ -217,19 +221,14 @@ export function RsvpPanel({
               </p>
               <div className="flex gap-2">
                 {[0, 1, 2, 3].map((n) => (
-                  <button
+                  <Chip
                     key={n}
-                    type="button"
-                    aria-pressed={guests === n}
+                    selected={guests === n}
                     onClick={() => setGuests(n)}
-                    className={`h-10 flex-1 rounded-full border-2 text-sm font-bold transition-colors ${
-                      guests === n
-                        ? "border-spud-400 bg-spud-400 text-white"
-                        : "border-soil-800/10 text-soil-800/70"
-                    }`}
+                    className="flex-1 px-2"
                   >
                     {n === 0 ? "Just me" : `+${n}`}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             </div>

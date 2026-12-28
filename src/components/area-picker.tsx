@@ -53,7 +53,7 @@ export function AreaPicker({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex max-w-full items-center gap-1.5 rounded-full py-1 pr-2 text-sm font-semibold text-soil-800/80"
+        className="flex max-w-full items-center gap-1.5 rounded-full py-1 pr-2 text-sm font-semibold"
       >
         <MapPin className="size-4 shrink-0 text-spud-500" />
         <span className="truncate">{label}</span>
@@ -176,7 +176,7 @@ function AreaPanel({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{s.name}</span>
                   {s.detail && (
-                    <span className="block truncate text-xs text-soil-800/60">{s.detail}</span>
+                    <span className="block truncate text-xs text-soil-800/70">{s.detail}</span>
                   )}
                 </span>
                 {picking === s.id && (
@@ -204,7 +204,7 @@ function AreaPanel({
         </button>
       )}
 
-      {message && <p className="text-xs text-soil-800/60">{message}</p>}
+      {message && <p className="text-xs text-soil-800/70">{message}</p>}
     </div>
   );
 }

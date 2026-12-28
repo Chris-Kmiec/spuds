@@ -1,9 +1,9 @@
 import { DemoSwitch } from "./demo-switch";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/lib/data";
 import { getDemoMode } from "@/lib/demo-mode";
 import { createClient } from "@/lib/supabase/server";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -68,15 +68,12 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-6 pt-2">
-      <header className="flex items-center gap-3">
-        <Link href="/profile" className="rounded-full bg-surface p-2 shadow-sm" aria-label="Back to profile">
-          <ArrowLeft className="size-5" />
-        </Link>
-        <div>
-          <h1 className="font-display text-3xl font-extrabold">Numbers</h1>
-          <p className="text-sm text-soil-800/70">Real people and real parties only. Weeks start Monday, Detroit time.</p>
-        </div>
-      </header>
+      <PageHeader
+        title="Numbers"
+        back={{ href: "/profile", label: "Back to profile" }}
+        meta="Real people and real parties only. Weeks start Monday, Detroit time."
+        className="pt-0"
+      />
 
       {totals && (
         <section aria-labelledby="totals-title">

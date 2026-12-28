@@ -76,7 +76,7 @@ export function LiveSection({
     >
       <LiveRefresh eventId={eventId} signature={presenceSignature} />
       {/* The heading takes focus after "I'm here", so a screen reader lands on the list. */}
-      <h2 id="whos-here" tabIndex={-1} className="font-display text-xl font-extrabold outline-none">
+      <h2 id="whos-here" tabIndex={-1} className="font-display text-lg font-extrabold outline-none">
         Who&apos;s here ({headcount(here)})
       </h2>
       <p className="mt-1 text-sm text-soil-800/70">
