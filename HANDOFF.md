@@ -646,7 +646,7 @@ page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
 stay by decision; `size-3.5` icons remain in a few places against the
 two-sizes rule.
 
-## Performance and cost pass (2026-12-25 to 28; six PRs open, none shipped yet)
+## Performance and cost pass (2026-12-25 to 28; shipping one PR at a time)
 
 A pass over everything that costs money or makes people wait: repeated
 database trips, over-fetching, missing caches, payloads, noisy jobs. Each
@@ -688,6 +688,20 @@ sequential round trips show up as time.
 | #10 | Party page loads in two rounds instead of nine | 249 → 175 ms at 25 ms/hop | no downside |
 | #11 | Live mode polls `party_presence` from the browser, reloads only on change (full reload every 5 min) | 34 → 4 requests per 65 s; server renders 2 → 0 | no downside |
 | #12 | Uploads cached a year; optimizer keeps copies 31 days; remote pattern pinned to our project | not measurable locally; settings verified in the build | no downside |
+| #16 | Chat opens on the newest 200 messages, not the oldest (bug found on the way) | local chat of 255 messages: newest shown | no downside |
+| #17 | After a tap, no second render: the action's own response already carries the re-rendered page, so the extra `router.refresh()` went | Follow 41 → 22 requests per tap, Join clan 28 → 15, "I'm here" 35 → 18 | no downside |
+| #18 | Clan, conversation, own and public profile, host's party, edit and crew pages load in fewer sequential rounds | clan 258 → 222 ms median at 25 ms/hop; own profile 275 → 235 | no downside |
+
+**The floor that is left.** With 100 ms per round trip every signed-in page
+now lands at about 560 ms, and that is the `(app)` layout chain, not the
+page: middleware session check, then the profile, then the live party and
+the unread count, about five rounds. Branch `claude/10wh-auth-roundtrips`
+(a681e0c, from an earlier session) cuts the two `GET /auth/v1/user` calls
+by verifying the session token locally with `getClaims()`. That is an auth
+change (a session revoked elsewhere keeps working for up to an hour), so it
+waits for Chris, and it conflicts with the PRs above: port it after they
+merge. PRs #13 and #14 (`host_stats` rewrite, attendee row-level security)
+are migrations from that session and also wait for Chris.
 
 **Ideas tried and dropped** (so nobody rebuilds them)
 
