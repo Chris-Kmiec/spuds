@@ -71,11 +71,28 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(redirect);
   }
 
+  // Signed-in people skip the front door. Deciding this here keeps the
+  // landing page itself free of any per-request work, so it is built once
+  // and served from the CDN to everyone else.
+  if (user && request.nextUrl.pathname === "/") {
+    const redirect = request.nextUrl.clone();
+    redirect.pathname = "/discover";
+    redirect.search = "";
+    const to = NextResponse.redirect(redirect);
+    // Keep any refreshed session cookies from above.
+    response.cookies.getAll().forEach((c) => to.cookies.set(c));
+    return to;
+  }
+
   return response;
 }
 
 export const config = {
+  // Skipped entirely: Next's own assets, images, and the files that need no
+  // session (search-engine files, the web app manifest, and the machine
+  // routes under /api, which authenticate with their own secrets). For a
+  // signed-in person each of those used to cost an Auth round trip.
   matcher: [
-    "/((?!_next/static|_next/image|_vercel|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|_vercel|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
