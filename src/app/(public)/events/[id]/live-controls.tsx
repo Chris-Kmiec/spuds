@@ -1,27 +1,56 @@
 "use client";
 
 import { checkInMyself } from "./actions";
+import { presenceSignature, type PresenceRow } from "@/lib/presence";
+import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 /**
- * Keeps "Who's here" current without anyone pulling to refresh: reloads the
- * page's data every 30 seconds while the tab is showing, and when someone
- * comes back to it.
+ * Keeps "Who's here" current without anyone pulling to refresh.
+ *
+ * Every 30 seconds while the tab is showing, and when someone comes back to
+ * it, the browser asks the database for the party's check-ins (one small
+ * call, answered only for the host and going guests) and reloads the page
+ * only if they changed. Reloading the page on every tick cost a full render
+ * (a dozen queries) per viewer per half minute, for a list that rarely
+ * moves. Every 5 minutes the page reloads anyway, so a new RSVP or a
+ * changed profile shows up too.
  */
-export function LiveRefresh() {
+export function LiveRefresh({ eventId, signature }: { eventId: string; signature: string }) {
   const router = useRouter();
+  // What the server last rendered; a poll that matches it changes nothing.
+  const lastRef = useRef(signature);
   useEffect(() => {
+    lastRef.current = signature;
+  }, [signature]);
+  useEffect(() => {
+    const supabase = createClient();
+    let stopped = false;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data, error } = await supabase.rpc("party_presence", { p_events: [eventId] });
+      if (stopped || error || !Array.isArray(data)) return;
+      const next = presenceSignature(eventId, data as PresenceRow[]);
+      if (next !== lastRef.current) {
+        lastRef.current = next;
+        router.refresh();
+      }
+    };
     const refresh = () => {
       if (document.visibilityState === "visible") router.refresh();
     };
-    const timer = window.setInterval(refresh, 30_000);
-    document.addEventListener("visibilitychange", refresh);
+    const poll = window.setInterval(() => void check(), 30_000);
+    const slow = window.setInterval(refresh, 5 * 60_000);
+    const onVisible = () => void check();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
+      stopped = true;
+      window.clearInterval(poll);
+      window.clearInterval(slow);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [router]);
+  }, [eventId, router]);
   return null;
 }
 
