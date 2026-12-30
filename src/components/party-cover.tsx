@@ -56,7 +56,7 @@ export function PartyCover({
     <div
       role="img"
       aria-label={party.title}
-      className={cn("@container absolute inset-0 overflow-hidden", className)}
+      className={cn("absolute inset-0 [container-type:size] overflow-hidden", className)}
       style={{ backgroundImage: `linear-gradient(135deg, ${p.from}, ${p.to})` }}
     >
       {/* a soft dot grid for texture */}
@@ -81,7 +81,9 @@ export function PartyCover({
           className="mb-[2cqw] block h-[0.8cqw] min-h-1 w-[10cqw] rounded-full"
           style={{ backgroundColor: p.accent }}
         />
-        <p className="line-clamp-2 max-w-[80%] font-display text-[clamp(15px,8cqw,64px)] font-extrabold leading-[1.05] tracking-tight text-white">
+        {/* The cqh limit keeps two lines clear of the tags at the top of a
+            wide, short card. */}
+        <p className="line-clamp-2 max-w-[80%] pb-[0.12em] font-display text-[clamp(15px,min(8cqw,19cqh),64px)] font-extrabold leading-[1.05] tracking-tight text-white">
           {headline}
         </p>
       </div>

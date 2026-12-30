@@ -1,7 +1,8 @@
-import { Logo, Mascot } from "@/components/brand";
+import { Logo } from "@/components/brand";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { LegalLinks } from "@/components/legal-page";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LAUNCH_AREA } from "@/lib/constants";
 import { getCurrentProfile } from "@/lib/data";
 import { hidesDemoParties, labelsDemoParties } from "@/lib/demo";
@@ -106,16 +107,16 @@ export default async function PublicPartiesPage() {
       </div>
 
       {parties.length === 0 ? (
-        <div className="flex flex-col items-center rounded-card bg-surface px-4 py-10 text-center">
-          <Mascot className="size-20" />
-          <p className="mt-4 font-display text-xl font-extrabold">Be the first to host one</p>
-          <p className="mt-1 max-w-sm text-sm text-soil-800/70">
-            A couch, a console or a box of board games is all it takes.
-          </p>
-          <Link href={userId ? "/create" : "/signup?next=/create"} className="mt-5">
-            <Button size="lg">Host a party</Button>
-          </Link>
-        </div>
+        <EmptyState
+          title="Be the first to host one"
+          action={
+            <Link href={userId ? "/create" : "/signup?next=/create"}>
+              <Button size="lg">Host a party</Button>
+            </Link>
+          }
+        >
+          A couch, a console or a box of board games is all it takes.
+        </EmptyState>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {parties.map((party) => (
