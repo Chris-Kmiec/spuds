@@ -28,7 +28,7 @@ import {
   formatEventDate,
   formatEventTime,
   formatPrice,
-  zonedToUtcIso,
+  partyTimes,
 } from "@/lib/utils";
 import { useState, useTransition } from "react";
 
@@ -92,9 +92,7 @@ export function EventWizard({
       ? (Intl.DateTimeFormat().resolvedOptions().timeZone ?? DEFAULT_TZ)
       : DEFAULT_TZ;
 
-  const startIso =
-    date && startTime ? zonedToUtcIso(date, startTime, timezone) : "";
-  const endIso = date && endTime ? zonedToUtcIso(date, endTime, timezone) : null;
+  const { startIso, endIso, endsNextDay } = partyTimes(date, startTime, endTime, timezone);
 
   const canContinue = [
     title.trim().length >= 3,
@@ -322,6 +320,11 @@ export function EventWizard({
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
             />
+            {endsNextDay && endIso && (
+              <span className="block text-xs text-soil-800/70">
+                Ends the next day, {formatEventDate(endIso, timezone)}.
+              </span>
+            )}
           </label>
           <div>
             <p className="mb-2 text-sm font-semibold">Repeats</p>

@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { ReportPartyLink } from "@/components/safety";
 import { getBlockedIds, getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { eventContentCopy, EVENT_TYPE_LABELS } from "@/lib/constants";
+import { partyEnd } from "@/lib/map-pins";
 import { describeRepeat } from "@/lib/repeat";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, Review } from "@/lib/types";
@@ -30,6 +31,7 @@ import {
   formatEventDate,
   formatEventTime,
   formatPrice,
+  initials,
   inviterUsername,
   inviteCodeParam,
   partyInvitePath,
@@ -273,6 +275,7 @@ export default async function EventDetailPage({
   const showInviter =
     inviter &&
     inviter.id !== viewer?.id &&
+    !blocked.has(inviter.id) &&
     !isHost &&
     myRsvp !== "going" &&
     myRsvp !== "waitlist";
@@ -287,7 +290,7 @@ export default async function EventDetailPage({
     );
   const isPast =
     event.status === "completed" ||
-    new Date(event.end_time ?? event.start_time) < new Date();
+    partyEnd(event) < Date.now();
 
   const iFollow = new Set(
     (followsRes.data ?? []).map((f: { following_id: string }) => f.following_id)
@@ -321,7 +324,7 @@ export default async function EventDetailPage({
   const crew = partyCrew({ host_id: event.host_id, attendees: going }, viewer?.id ?? null);
   const showCrew =
     crew.isMember &&
-    crew.others.length > 0 &&
+    crew.others.some((pid) => !blocked.has(pid)) &&
     event.status !== "cancelled" &&
     new Date(event.start_time) <= new Date();
   const area = event.area;
@@ -403,18 +406,23 @@ export default async function EventDetailPage({
 
   // Faces and names leave out anyone the viewer has blocked or been blocked
   // by; the counts still say how full the party is.
-  const hiddenPeople = viewer ? await getBlockedIds() : new Set<string>();
-  const faces = going.filter((a) => a.user_id === viewer?.id || !hiddenPeople.has(a.user_id));
+  const faces = going.filter((a) => a.user_id === viewer?.id || !blocked.has(a.user_id));
+  // Signed-out visitors see faces, never names. The name would still travel in
+  // the page's code, so they get the initials an empty avatar shows instead.
+  const faceName = (p: Profile) => {
+    const name = p.display_name ?? p.username;
+    return isGuest ? [...initials(name)].join(" ") : name;
+  };
 
   const goingFaces =
     going.length === 0 ? null : (
       <div className="flex items-center">
-        <div className="flex -space-x-2">
+        <div className="flex -space-x-2" aria-hidden={isGuest || undefined}>
           {faces.slice(0, 5).map((a) => (
             <Avatar
               key={a.id}
               src={a.profile.avatar_url}
-              name={a.profile.display_name ?? a.profile.username}
+              name={faceName(a.profile)}
               size="sm"
             />
           ))}
@@ -647,12 +655,12 @@ export default async function EventDetailPage({
               <p className="text-soil-800/70">Nobody&apos;s going yet. Be the first.</p>
             ) : isGuest ? (
               <div className="flex items-center">
-                <div className="flex -space-x-2">
+                <div className="flex -space-x-2" aria-hidden>
                   {faces.slice(0, GUEST_AVATAR_LIMIT).map((a) => (
                     <Avatar
                       key={a.id}
                       src={a.profile.avatar_url}
-                      name={a.profile.display_name ?? a.profile.username}
+                      name={faceName(a.profile)}
                     />
                   ))}
                 </div>

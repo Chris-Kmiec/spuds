@@ -8,7 +8,10 @@ import {
   initials,
   invitePitch,
   inviterUsername,
+  knownTz,
   partyInvitePath,
+  partyTimes,
+  roughCoordinate,
   safeNext,
   searchTerm,
   timeZoneLabel,
@@ -225,4 +228,57 @@ describe("searchTerm", () => {
     expect(searchTerm("   ")).toBe("");
     expect(searchTerm("a".repeat(500))).toHaveLength(60);
   });
+});
+
+describe("when a party starts and ends", () => {
+  const TZ = "America/Detroit";
+  const hours = (t: { startIso: string; endIso: string | null }) =>
+    (Date.parse(t.endIso!) - Date.parse(t.startIso)) / 3_600_000;
+
+  it("an end earlier than the start is the next day", () => {
+    const late = partyTimes("2027-01-15", "20:00", "01:00", TZ);
+    expect(late.endsNextDay).toBe(true);
+    expect(hours(late)).toBe(5);
+    expect(hours(partyTimes("2027-12-31", "21:00", "00:00", TZ))).toBe(3);
+  });
+
+  it("an end later the same day stays on that day", () => {
+    const t = partyTimes("2027-01-15", "19:00", "22:30", TZ);
+    expect(t.endsNextDay).toBe(false);
+    expect(hours(t)).toBe(3.5);
+  });
+
+  it("follows the clock change on the night it happens", () => {
+    // 2027-03-14 02:00 becomes 03:00 in Detroit, so the night is an hour short.
+    expect(hours(partyTimes("2027-03-13", "20:00", "04:00", TZ))).toBe(7);
+  });
+
+  it("the end is optional, and nothing is worked out without a date", () => {
+    expect(partyTimes("2027-01-15", "20:00", "", TZ).endIso).toBeNull();
+    expect(partyTimes("", "20:00", "01:00", TZ)).toEqual({ startIso: "", endIso: null, endsNextDay: false });
+  });
+
+  it("opening and saving the edit form leaves a late party alone", () => {
+    const saved = partyTimes("2027-01-15", "20:00", "01:00", TZ);
+    const start = utcToZonedFields(saved.startIso, TZ);
+    const end = utcToZonedFields(saved.endIso, TZ);
+    expect(partyTimes(start.date, start.time, end.time, TZ)).toEqual(saved);
+  });
+});
+
+describe("a timezone this machine doesn't know", () => {
+  it("falls back instead of throwing", () => {
+    expect(knownTz("Mars/Olympus")).toBe("America/Detroit");
+    expect(knownTz("")).toBe("America/Detroit");
+    expect(knownTz("Europe/London")).toBe("Europe/London");
+    const iso = "2027-01-15T01:00:00Z";
+    expect(formatEventDate(iso, "Mars/Olympus")).toBe(formatEventDate(iso, "America/Detroit"));
+    expect(formatEventTime(iso, "Mars/Olympus")).toBe("8:00 PM");
+    expect(timeZoneLabel(iso, "Mars/Olympus")).toBe("EST");
+  });
+});
+
+it("a member's location is kept to about a kilometre", () => {
+  expect(roughCoordinate(42.331429)).toBe(42.33);
+  expect(roughCoordinate(-83.045753)).toBe(-83.05);
 });

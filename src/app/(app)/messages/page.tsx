@@ -45,7 +45,7 @@ export default async function MessagesPage() {
       ? supabase
           .from("messages")
           .select(
-            "conversation_id, content, created_at, sender:profiles(username, display_name)",
+            "conversation_id, sender_id, content, created_at, sender:profiles(username, display_name)",
           )
           .in("conversation_id", convIds)
           .order("created_at", { ascending: false })
@@ -69,10 +69,12 @@ export default async function MessagesPage() {
       sender: { display_name: string | null; username: string };
     }
   >();
+  // The chat hides messages from people blocked (either way); so does its preview.
+  const blocked = await getBlockedIds();
   for (const m of (lastMessages ?? []) as unknown as (Message & {
     sender: Profile;
   })[]) {
-    if (!latest.has(m.conversation_id))
+    if (!blocked.has(m.sender_id) && !latest.has(m.conversation_id))
       latest.set(m.conversation_id, m as never);
   }
 
@@ -89,7 +91,6 @@ export default async function MessagesPage() {
   }
 
   // DMs with someone blocked (either way) drop out of the inbox.
-  const blocked = await getBlockedIds();
   const sorted = conversations
     .filter(
       (c) =>

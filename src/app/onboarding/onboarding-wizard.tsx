@@ -12,7 +12,7 @@ import {
   PLAY_STYLES,
   POPULAR_GAMES,
 } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { cn, roughCoordinate } from "@/lib/utils";
 import { MapPin } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -71,7 +71,10 @@ export function OnboardingWizard({
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setCoords({
+          lat: roughCoordinate(pos.coords.latitude),
+          lng: roughCoordinate(pos.coords.longitude),
+        });
         if (!location) setLocation("Near me");
         setLocating(false);
       },
@@ -91,8 +94,8 @@ export function OnboardingWizard({
         const hit = await geocodeAddress(typed);
         if (hit) {
           point = {
-            lat: Math.round(hit.latitude * 100) / 100,
-            lng: Math.round(hit.longitude * 100) / 100,
+            lat: roughCoordinate(hit.latitude),
+            lng: roughCoordinate(hit.longitude),
           };
         }
       }
