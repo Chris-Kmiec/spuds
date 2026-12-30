@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { Check, Share } from "lucide-react";
 import { useState } from "react";
 
@@ -11,11 +10,9 @@ import { useState } from "react";
 export function ShareButton({
   path,
   title,
-  className,
 }: {
   path: string;
   title: string;
-  className?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -43,10 +40,7 @@ export function ShareButton({
     <button
       type="button"
       onClick={share}
-      className={cn(
-        "flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur",
-        className
-      )}
+      className="flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-2 text-sm font-semibold shadow backdrop-blur"
     >
       {copied ? (
         <>

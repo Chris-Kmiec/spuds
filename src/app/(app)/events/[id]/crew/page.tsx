@@ -1,4 +1,4 @@
-import { CrewList } from "./crew-list";
+import { CrewList, type Member } from "./crew-list";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -7,15 +7,12 @@ import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { partyEnd } from "@/lib/map-pins";
 import { loadPresence, withPresence } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
-import type { Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
 import { Star } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 export const metadata = { title: "Who did you play with?" };
-
-type Member = Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
 
 /**
  * After-party connect: the people you were at a party with, one tap to

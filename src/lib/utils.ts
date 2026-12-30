@@ -5,6 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Adds a value to a list, or takes it out if it is already there (chips). */
+export function toggle(list: string[], value: string) {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
 export const DEFAULT_TZ = "America/Detroit";
 
 /**
@@ -52,15 +57,6 @@ export function timeZoneLabel(iso: string, tz: string = DEFAULT_TZ) {
     .formatToParts(new Date(iso))
     .find((p) => p.type === "timeZoneName");
   return part?.value ?? "";
-}
-
-/** The viewer's zone differs from the party's — worth showing the label. */
-export function viewerInDifferentZone(tz: string) {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone !== tz;
-  } catch {
-    return false;
-  }
 }
 
 /** Offset (ms) of a timezone at a given instant. */

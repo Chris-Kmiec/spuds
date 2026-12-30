@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -12,10 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Keys of the local stack, written by scripts/test-db-env.mjs.
 try {
-  for (const line of readFileSync(".env.test.local", "utf8").split("\n")) {
-    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
-    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
-  }
+  process.loadEnvFile(".env.test.local"); // never overrides what is already set
 } catch {
   // CI exports them instead.
 }

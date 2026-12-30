@@ -13,7 +13,6 @@ export default async function EditEventPage({
 }) {
   const { id } = await params;
   const { userId } = await getCurrentProfile();
-  if (!userId) redirect("/login");
 
   const supabase = await createClient();
   const { data: event } = await supabase

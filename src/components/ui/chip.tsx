@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "@/lib/utils";
 
 /** Selectable pill used in onboarding and filters. */

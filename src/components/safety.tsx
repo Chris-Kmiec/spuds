@@ -41,14 +41,7 @@ export function ReportSheet({
   /** null until a block was asked for, then whether it worked */
   const [blocked, setBlocked] = useState<boolean | null>(null);
   const [pending, startTransition] = useTransition();
-  const dialogRef = useDialogFocus<HTMLDivElement>(open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, onClose);
 
   if (!open) return null;
 

@@ -7,7 +7,7 @@ Core loop: **Discover → Attend → Connect → Return → Host → Grow Commun
 ## Stack
 
 - **Next.js 15** (App Router, Server Components, Server Actions) + React 19 + TypeScript
-- **Tailwind CSS v4** with the Spuds design system (Spuds Pink `#FF6B8A`, Sprout Green `#6BCB77`, Potato Cream `#FFF4DD`, Inter + Nunito)
+- **Tailwind CSS v4** with the Spuds design system (Spuds Pink `#FF6B8A`, Sprout Green `#1F7A3A`, Potato Cream `#FFF4DD`, Inter + Nunito)
 - **Supabase** — auth, Postgres with row-level security, and realtime (event chat)
 
 ## What's built

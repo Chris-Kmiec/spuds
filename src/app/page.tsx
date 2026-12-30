@@ -7,10 +7,8 @@ import { KeyRound, MessageCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 /**
- * The front door, for anyone anywhere. Like Discord's: a hero, then each
- * value prop gets a big section of its own with a product visual,
- * alternating sides, then one last call to action. Hero copy comes from the
- * product brief (spuds_product_description), tilted toward gaming.
+ * The front door, for anyone anywhere. Hero copy comes from the product
+ * brief, tilted toward gaming.
  */
 // The landing page is always in the dark theme (see .theme-dark in globals.css),
 // so the browser bar matches it whatever the device setting.

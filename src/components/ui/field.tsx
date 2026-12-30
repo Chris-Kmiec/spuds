@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 /**
@@ -9,17 +8,15 @@ export function Field({
   label,
   hint,
   optional,
-  className,
   children,
 }: {
   label: string;
   hint?: ReactNode;
   optional?: boolean;
-  className?: string;
   children: ReactNode;
 }) {
   return (
-    <label className={cn("block space-y-1.5", className)}>
+    <label className="block space-y-1.5">
       <span className="block text-sm font-semibold">
         {label}
         {optional && (

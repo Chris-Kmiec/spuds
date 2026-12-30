@@ -10,7 +10,6 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
-/** Placeholder for a party card in a list. */
 export function PartyCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-card bg-surface">

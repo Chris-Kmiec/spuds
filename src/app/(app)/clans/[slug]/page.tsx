@@ -57,12 +57,10 @@ export default async function CommunityDetailPage({
       .order("start_time", { ascending: true }),
   ]);
 
-  const members = (
-    (memberRows ?? []) as unknown as {
-      role: string;
-      profile: Profile;
-    }[]
-  ).filter((m) => m.profile);
+  const members = (memberRows ?? []) as unknown as {
+    role: string;
+    profile: Profile;
+  }[];
 
   const blocked = await getBlockedIds();
   const events = (

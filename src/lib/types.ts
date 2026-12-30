@@ -82,11 +82,6 @@ export type PartyLocation = {
   longitude: number | null;
 };
 
-export type EventWithHost = EventRow & {
-  host: Profile;
-  attendees: { count: number }[];
-};
-
 export type Attendee = {
   id: string;
   event_id: string;
@@ -115,7 +110,6 @@ export type Community = {
   slug: string;
   description: string | null;
   image_url: string | null;
-  privacy: "public" | "private";
   games: string[];
   location: string | null;
   created_at: string;

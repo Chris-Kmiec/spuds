@@ -8,7 +8,7 @@ import { ImageUpload } from "@/components/ui/image-upload";
 import { Input, Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { DEFAULT_EVENT_IMAGES, POPULAR_GAMES } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { cn, toggle } from "@/lib/utils";
 import Image from "next/image";
 import { useState, useTransition } from "react";
 
@@ -57,13 +57,7 @@ export default function NewCommunityPage() {
             <Chip
               key={g}
               selected={games.includes(g)}
-              onClick={() =>
-                setGames(
-                  games.includes(g)
-                    ? games.filter((x) => x !== g)
-                    : [...games, g]
-                )
-              }
+              onClick={() => setGames(toggle(games, g))}
             >
               {g}
             </Chip>

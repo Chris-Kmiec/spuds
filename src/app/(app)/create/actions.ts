@@ -31,7 +31,6 @@ export type NewEventInput = {
   longitude: number | null;
   capacity: number;
   price: number;
-  skill_level: string;
   join_mode: "open" | "approval";
   visibility?: "public" | "invite";
   equipment: string;
@@ -73,7 +72,6 @@ export async function createEvent(input: NewEventInput) {
       address: input.address.trim() || null,
       capacity: Math.max(2, Math.min(200, input.capacity)),
       price: Math.max(0, input.price),
-      skill_level: input.skill_level,
       join_mode: input.join_mode === "approval" ? "approval" : "open",
       visibility: input.visibility === "invite" ? "invite" : "public",
       equipment: input.equipment.trim() || null,
@@ -100,25 +98,11 @@ export async function createEvent(input: NewEventInput) {
   redirect(`/events/${data.id}/share?new=1`);
 }
 
-export type EditEventInput = {
-  title: string;
-  description: string;
-  image_url: string;
-  games: string[];
-  platforms: string[];
-  start_time: string; // ISO
-  end_time: string | null;
-  location_name: string;
-  address: string;
-  latitude: number | null;
-  longitude: number | null;
-  capacity: number;
-  price: number;
-  join_mode: "open" | "approval";
-  visibility?: "public" | "invite";
-  equipment: string;
-  rules: string;
-};
+/** What can still change once a party is posted. */
+export type EditEventInput = Omit<
+  NewEventInput,
+  "event_type" | "timezone" | "community_id" | "repeat"
+>;
 
 export async function editEvent(eventId: string, input: EditEventInput) {
   const supabase = await createClient();
@@ -208,9 +192,6 @@ export async function setAttendance(attendeeId: string, present: boolean) {
     p_present: present,
   });
   if (error) {
-    // Migration 00017 not applied yet.
-    if (error.code === "PGRST202")
-      return { error: "Check-in isn't switched on yet." };
     return { error: userMessage(error) };
   }
   revalidatePath("/profile/hosting", "layout");
@@ -228,8 +209,6 @@ export async function setPartyRepeat(
     p_frequency: frequency,
   });
   if (error) {
-    if (error.code === "PGRST202")
-      return { error: "Repeating parties aren't switched on yet." };
     return { error: userMessage(error) };
   }
   revalidatePath("/profile/hosting", "layout");

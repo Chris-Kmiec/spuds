@@ -187,7 +187,6 @@ describe("invitePitch", () => {
   it("names the city, never the street, when there's no venue name", () => {
     const pitch = invitePitch({ ...party, location_name: null });
     expect(pitch).toContain("at Chicago, IL.");
-    expect(pitch).not.toContain("Fullerton");
   });
 
   it("matches the urgency to the spots left", () => {

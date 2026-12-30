@@ -19,7 +19,6 @@ export default async function MyProfilePage() {
   const data = await getProfileViewData(profile.username);
   if (!data) redirect("/login");
 
-  // Upcoming events I'm going to
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("is_admin");
   const { data: upcomingData } = await supabase

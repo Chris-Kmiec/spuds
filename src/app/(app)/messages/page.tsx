@@ -15,10 +15,7 @@ type ConvRow = {
   conversation: {
     id: string;
     type: "event" | "dm";
-    event: Pick<
-      EventRow,
-      "id" | "title" | "image_url" | "start_time" | "timezone"
-    > | null;
+    event: Pick<EventRow, "title" | "start_time" | "timezone"> | null;
   };
 };
 
@@ -29,13 +26,12 @@ export default async function MessagesPage() {
   const { data: rows } = await supabase
     .from("conversation_participants")
     .select(
-      "conversation:conversations(id, type, event:events(id, title, image_url, start_time, timezone))",
+      "conversation:conversations(id, type, event:events(title, start_time, timezone))",
     )
     .eq("user_id", userId!);
 
   const conversations = ((rows ?? []) as unknown as ConvRow[])
-    .map((r) => r.conversation)
-    .filter(Boolean);
+    .map((r) => r.conversation);
 
   const convIds = conversations.map((c) => c.id);
 

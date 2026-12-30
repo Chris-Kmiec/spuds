@@ -3,10 +3,9 @@
  * once each, in plain words.
  */
 import { describe, expect, it } from "vitest";
-import { createTestParty, createTestUser, rsvp } from "../support/supabase";
+import { createTestParty, createTestUser, inHours, rsvp } from "../support/supabase";
 import { sql } from "../support/world";
 
-const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 const nudges = (hostId: string) =>
   sql<{ event_id: string; body: string; link: string }>(
     `select event_id, body, link from notifications where user_id = '${hostId}' and type = 'share_again' order by created_at`,

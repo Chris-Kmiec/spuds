@@ -12,7 +12,7 @@ import {
   PLAY_STYLES,
   POPULAR_GAMES,
 } from "@/lib/constants";
-import { cn, roughCoordinate } from "@/lib/utils";
+import { cn, roughCoordinate, toggle } from "@/lib/utils";
 import { MapPin } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -24,17 +24,9 @@ const steps = [
   { key: "location", title: "Where are you?", hint: "We use this to find parties near you." },
 ] as const;
 
-function toggle(list: string[], value: string) {
-  return list.includes(value)
-    ? list.filter((v) => v !== value)
-    : [...list, value];
-}
-
 export function OnboardingWizard({
-  username,
   next,
 }: {
-  username: string;
   next: string;
 }) {
   const [step, setStep] = useState(0);

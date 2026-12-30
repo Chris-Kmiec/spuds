@@ -42,9 +42,11 @@ test.describe("signed out", () => {
   test("private pages redirect to login", async ({ page }) => {
     await page.goto("/create");
     await expect(page).toHaveURL(/\/login/);
-    // The after-party crew page is for people who were there.
-    await page.goto(`/events/${SMASH}/crew`);
-    await expect(page).toHaveURL(/\/login/);
+    // Editing, and the after-party crew page for people who were there.
+    for (const path of ["edit", "crew"]) {
+      await page.goto(`/events/${SMASH}/${path}`);
+      await expect(page).toHaveURL(/\/login/);
+    }
   });
 
   test("a shared party link works without an account", async ({ page }) => {
@@ -111,11 +113,6 @@ test.describe("signed out", () => {
     expect(image.status()).toBe(200);
     expect(image.headers()["content-type"]).toBe("image/png");
     expect((await image.body()).length).toBeGreaterThan(10_000);
-  });
-
-  test("editing a party still needs an account", async ({ page }) => {
-    await page.goto(`/events/${SMASH}/edit`);
-    await expect(page).toHaveURL(/\/login/);
   });
 
   test("unsubscribe works without a session", async ({ page }) => {

@@ -7,6 +7,7 @@ import {
   initials,
   timeZoneLabel,
 } from "@/lib/utils";
+import type { EventRow, Profile } from "@/lib/types";
 import { createClient } from "@supabase/supabase-js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -43,18 +44,11 @@ function Wordmark({ size }: { size: number }) {
   );
 }
 
-type PreviewParty = {
-  id: string;
-  title: string;
-  games: string[] | null;
-  event_type: string;
-  start_time: string;
-  timezone: string;
-  location_name: string | null;
-  area: string | null;
-  capacity: number;
-  image_url: string | null;
-  host: { display_name: string | null; username: string; avatar_url: string | null };
+type PreviewParty = Pick<
+  EventRow,
+  "id" | "title" | "games" | "event_type" | "start_time" | "timezone" | "location_name" | "area" | "capacity" | "image_url"
+> & {
+  host: Pick<Profile, "display_name" | "username" | "avatar_url">;
   attendees: { status: string }[];
 };
 
@@ -95,20 +89,18 @@ async function loadPreviewParty(id: string) {
     )
     .eq("id", id)
     .maybeSingle();
-  return (data as unknown as PreviewParty | null) ?? null;
+  return data as unknown as PreviewParty | null;
 }
 
 export async function renderPartyPreview(id: string) {
-  const [party, jakarta800, jakarta700, inter400, inter600] = await Promise.all([
+  const [party, jakarta800, inter400, inter600] = await Promise.all([
     loadPreviewParty(id),
     font("plus-jakarta-sans-latin-800-normal.woff"),
-    font("plus-jakarta-sans-latin-700-normal.woff"),
     font("inter-latin-400-normal.woff"),
     font("inter-latin-600-normal.woff"),
   ]);
   const fonts = [
     { name: "Jakarta", data: jakarta800, weight: 800 as const },
-    { name: "Jakarta", data: jakarta700, weight: 700 as const },
     { name: "Inter", data: inter400, weight: 400 as const },
     { name: "Inter", data: inter600, weight: 600 as const },
   ];
@@ -160,10 +152,7 @@ export async function renderPartyPreview(id: string) {
   const titleSize = title.length <= 28 ? 72 : title.length <= 48 ? 60 : 50;
   const palette = coverPalette(party.event_type, party.title);
   const headline = coverHeadline(party.games, party.title);
-  const coverIconSrc = `data:image/svg+xml;utf8,${encodeURIComponent(
-    partyIconSvg(party.event_type, { size: 420, stroke: palette.accent, strokeWidth: 1.5 })
-  )}`;
-  const iconSrc = (px: number, color: string, stroke = 2) =>
+  const iconSrc = (px: number, color: string, stroke: number) =>
     `data:image/svg+xml;utf8,${encodeURIComponent(
       partyIconSvg(party.event_type, { size: px, stroke: color, strokeWidth: stroke })
     )}`;
@@ -180,7 +169,6 @@ export async function renderPartyPreview(id: string) {
           color: INK,
         }}
       >
-        {/* details */}
         <div
           style={{
             display: "flex",
@@ -299,7 +287,7 @@ export async function renderPartyPreview(id: string) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={coverIconSrc}
+              src={iconSrc(420, palette.accent, 1.5)}
               width={420}
               height={420}
               alt=""
