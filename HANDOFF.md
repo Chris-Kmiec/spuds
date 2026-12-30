@@ -659,11 +659,41 @@ Verified: `tsc`, `lint:design`, unit (139), database (203) and the local
 browser suite (196 passed, 8 skipped as before) on a fresh local stack;
 before/after screenshots of 23 screens at 390, 768, 1024, 1280 and 1440.
 
-Still open from the audit (each needs Chris): the app shell's `max-w-xl`
-leaves Messages, Clans, Hosting and Profile narrow at 1440; the landing
+Still open from the audit (each needs Chris): the landing
 page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
 stay by decision; `size-3.5` icons remain in a few places against the
 two-sizes rule.
+
+## Wide-screen layouts (built 2026-12-30, on the branch, not shipped)
+
+Chris left the choice between three mocked-up options to the `designer`
+agent, which picked per screen. The rule is in `DESIGN.md`, "Layout". From
+1024px; below that nothing changed (compared pixel by pixel at 390 and 1023).
+
+- **Messages**: chats on the left, the open chat on the right. The list
+  moved to `messages/layout.tsx`, so it stays put between chats. A layout
+  isn't loaded again on navigation: `ChatPanes` and `ChatRoom` call
+  `router.refresh()` on return, on window focus and on each new message to
+  keep the previews current.
+- **Clans**: two cards per row. **Host dashboard**: parties, with the numbers
+  beside them. **Profile**: identity on the left, games and reviews on the
+  right. With nothing for the second column, each stays at 576px.
+- `profile/hosting` keeps its list page in `(index)/`, and a hosted party has
+  its own loading screen.
+- Tests: `e2e-local/wide-screens.spec.ts`. In tests, look for messages inside
+  `.chat-pane`: the list beside it repeats the latest one.
+
+Found on the way, not fixed:
+- A chat loads its **oldest** 200 messages, so a longer one opens without the
+  newest (`messages/[id]/page.tsx`).
+- Inbox previews come from the latest 100 messages across all chats, so a
+  quiet chat can say "Say hi" when it has messages (`chat-list.tsx`).
+- The Host dashboard lists the furthest upcoming party first.
+- Right after the server starts, a page occasionally logs React error 418
+  (server and browser HTML differ) and redraws itself. About one in 150 loads
+  on a cold start, the same on main `03491d1`. Cause not found.
+
+Next candidates for a side column: a clan's page and a hosted party's page.
 
 ## Open items / next steps
 

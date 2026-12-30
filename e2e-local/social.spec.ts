@@ -7,6 +7,10 @@ import {
   rsvp,
   test,
 } from "./support/app";
+import type { Page } from "@playwright/test";
+
+/** The open chat. The list beside it repeats the latest message. */
+const chat = (page: Page) => page.locator(".chat-pane");
 
 test("party chat: host and guest talk live; outsiders can't get in", async ({ as }) => {
   const host = await createTestUser("host", { displayName: "Hana Host" });
@@ -14,7 +18,7 @@ test("party chat: host and guest talk live; outsiders can't get in", async ({ as
   const stranger = await createTestUser("stranger");
   const party = await createTestParty(host);
   await rsvp(guest, party.id);
-  const { data: chat } = await adminClient()
+  const { data: conv } = await adminClient()
     .from("conversations")
     .select("id")
     .eq("event_id", party.id)
@@ -24,26 +28,26 @@ test("party chat: host and guest talk live; outsiders can't get in", async ({ as
   const guestPage = await as(guest);
   await guestPage.goto(`/events/${party.id}`);
   await guestPage.getByRole("link", { name: /Open party chat/ }).click();
-  await guestPage.waitForURL(new RegExp(`/messages/${chat!.id}`));
+  await guestPage.waitForURL(new RegExp(`/messages/${conv!.id}`));
   await expect(guestPage.getByRole("heading", { name: party.title })).toBeVisible();
   await expect(guestPage.getByText(/No messages yet/)).toBeVisible();
 
   const hostPage = await as(host);
-  await hostPage.goto(`/messages/${chat!.id}`);
+  await hostPage.goto(`/messages/${conv!.id}`);
   await expect(hostPage.getByText(/No messages yet/)).toBeVisible();
 
   // Guest sends with the button; it appears for the host without a reload.
   await guestPage.getByPlaceholder("Message…").fill("Should I bring a controller?");
   await guestPage.getByRole("button", { name: "Send" }).click();
-  await expect(guestPage.getByText("Should I bring a controller?")).toBeVisible();
+  await expect(chat(guestPage).getByText("Should I bring a controller?")).toBeVisible();
   await expect(guestPage.getByPlaceholder("Message…")).toHaveValue("");
-  await expect(hostPage.getByText("Should I bring a controller?")).toBeVisible();
-  await expect(hostPage.locator("p", { hasText: "Gus Guest" })).toBeVisible();
+  await expect(chat(hostPage).getByText("Should I bring a controller?")).toBeVisible();
+  await expect(chat(hostPage).locator("p", { hasText: "Gus Guest" })).toBeVisible();
 
   // Host replies with Enter; the guest sees it live.
   await hostPage.getByPlaceholder("Message…").fill("We have spares!");
   await hostPage.getByPlaceholder("Message…").press("Enter");
-  await expect(guestPage.getByText("We have spares!")).toBeVisible();
+  await expect(chat(guestPage).getByText("We have spares!")).toBeVisible();
 
   // The chat is in both inboxes.
   await guestPage.goto("/messages");
@@ -51,17 +55,17 @@ test("party chat: host and guest talk live; outsiders can't get in", async ({ as
 
   // Someone who isn't going can't open it or read it.
   const strangerPage = await as(stranger);
-  await strangerPage.goto(`/messages/${chat!.id}`);
+  await strangerPage.goto(`/messages/${conv!.id}`);
   await expect(strangerPage.getByText("Should I bring a controller?")).toHaveCount(0);
   await expect(strangerPage.getByPlaceholder("Message…")).toHaveCount(0);
   const { data: leaked } = await stranger.client
     .from("messages")
     .select("content")
-    .eq("conversation_id", chat!.id);
+    .eq("conversation_id", conv!.id);
   expect(leaked).toEqual([]);
   const { error: postError } = await stranger.client
     .from("messages")
-    .insert({ conversation_id: chat!.id, sender_id: stranger.id, content: "let me in" });
+    .insert({ conversation_id: conv!.id, sender_id: stranger.id, content: "let me in" });
   expect(postError).not.toBeNull();
 });
 
@@ -70,16 +74,16 @@ test("someone who cancels their RSVP loses the party chat", async () => {
   const guest = await createTestUser("guest");
   const party = await createTestParty(host);
   await rsvp(guest, party.id);
-  const { data: chat } = await adminClient()
+  const { data: conv } = await adminClient()
     .from("conversations")
     .select("id")
     .eq("event_id", party.id)
     .single();
   await host.client
     .from("messages")
-    .insert({ conversation_id: chat!.id, sender_id: host.id, content: "door code is 1234" });
+    .insert({ conversation_id: conv!.id, sender_id: host.id, content: "door code is 1234" });
   const read = () =>
-    guest.client.from("messages").select("content").eq("conversation_id", chat!.id);
+    guest.client.from("messages").select("content").eq("conversation_id", conv!.id);
   expect((await read()).data).toHaveLength(1);
 
   await guest.client
@@ -102,17 +106,17 @@ test("direct messages: start from a profile, reuse the same conversation", async
   await expect(anaPage.getByRole("heading", { name: "Ben Receiver" })).toBeVisible();
   await anaPage.getByPlaceholder("Message…").fill("Good games last night!");
   await anaPage.getByPlaceholder("Message…").press("Enter");
-  await expect(anaPage.getByText("Good games last night!")).toBeVisible();
+  await expect(chat(anaPage).getByText("Good games last night!")).toBeVisible();
 
   // Ben finds it in his inbox and replies.
   const benPage = await as(ben);
   await benPage.goto("/messages");
   await benPage.getByText("Ana Sender").first().click();
   await benPage.waitForURL(url);
-  await expect(benPage.getByText("Good games last night!")).toBeVisible();
+  await expect(chat(benPage).getByText("Good games last night!")).toBeVisible();
   await benPage.getByPlaceholder("Message…").fill("Rematch Friday?");
   await benPage.getByRole("button", { name: "Send" }).click();
-  await expect(anaPage.getByText("Rematch Friday?")).toBeVisible();
+  await expect(chat(anaPage).getByText("Rematch Friday?")).toBeVisible();
 
   // Messaging again from the profile lands in the same conversation, either way round.
   await benPage.goto(`/profile/${ana.username}`);

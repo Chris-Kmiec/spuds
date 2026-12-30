@@ -1,3 +1,4 @@
+import { ChatTitle } from "../chat-title";
 import { ChatRoom } from "./chat-room";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
@@ -58,29 +59,36 @@ export default async function ConversationPage({
           .join(", ") || "Direct message";
 
   return (
-    <div className="chat-shell flex flex-col">
-      <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b border-soil-800/5 bg-cream-50/95 px-4 py-3 backdrop-blur">
-        <BackLink href="/messages" label="Back to messages" />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-lg font-extrabold">{title}</h1>
+    <div data-page="split" className="chat-shell flex flex-col">
+      <header className="sticky top-0 z-20 -mx-4 border-b border-soil-800/5 bg-cream-50/95 px-4 py-3 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-3">
+          <BackLink
+            href="/messages"
+            label="Back to messages"
+            className="lg:hidden"
+          />
+          <div className="min-w-0 flex-1">
+            <ChatTitle>{title}</ChatTitle>
+            {event && (
+              <p className="text-xs text-soil-800/70">
+                {formatEventDate(event.start_time, event.timezone)} ·{" "}
+                {formatEventTime(event.start_time, event.timezone)}
+              </p>
+            )}
+          </div>
           {event && (
-            <p className="text-xs text-soil-800/70">
-              {formatEventDate(event.start_time, event.timezone)} ·{" "}
-              {formatEventTime(event.start_time, event.timezone)}
-            </p>
+            <Link
+              href={`/events/${event.id}`}
+              className="shrink-0 text-sm font-semibold text-spud-500 hover:underline"
+            >
+              Party
+            </Link>
           )}
         </div>
-        {event && (
-          <Link
-            href={`/events/${event.id}`}
-            className="shrink-0 text-sm font-semibold text-spud-500 hover:underline"
-          >
-            Party
-          </Link>
-        )}
       </header>
 
       <ChatRoom
+        key={id}
         conversationId={id}
         initialMessages={(messages ?? []) as Message[]}
         participants={participants}

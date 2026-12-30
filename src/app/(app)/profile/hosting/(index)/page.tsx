@@ -5,10 +5,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/lib/data";
 import { ATTENDEE_COLUMNS, loadPresence, withPresence } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
-import { statusLabel, type HostedEvent } from "./status";
+import { statusLabel, type HostedEvent } from "../status";
 import { formatPercent, hostAnalytics } from "@/lib/host-analytics";
 import { attendanceStats, isCheckInOpen } from "@/lib/attendance";
-import { formatEventDate, formatEventTime } from "@/lib/utils";
+import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
@@ -65,46 +65,65 @@ export default async function HostDashboardPage() {
   const avgRating = Number(stats?.avg_rating ?? 0);
   const reviewCount = Number(stats?.review_count ?? 0);
 
+  const hasParties = upcoming.length > 0 || past.length > 0;
+
   return (
-    <div className="space-y-6">
+    <div data-page={hasParties ? "wide" : undefined} className="space-y-6">
       <PageHeader title="Host dashboard" back={{ href: "/profile", label: "Back to profile" }} />
 
-      {/* stats: only the ones that have something to say yet */}
-      <Stats
-        items={[
-          {
-            label: "Views",
-            value: totals.viewers > 0 ? String(totals.viewers) : null,
-            hint: "People who opened your parties",
-          },
-          {
-            label: "RSVP rate",
-            value: totals.rsvpRate !== null ? formatPercent(totals.rsvpRate) : null,
-            hint: `${totals.rsvps} RSVPs across ${events.length} ${events.length === 1 ? "party" : "parties"}`,
-          },
-          {
-            label: "Attendance",
-            value: attendance.rate !== null ? formatPercent(attendance.rate) : null,
-            hint: `${attendance.showedUp} of ${attendance.expected} guests showed up`,
-          },
-          {
-            label: "Repeat guests",
-            value:
-              totals.guests > 0 && totals.repeatRate !== null
-                ? formatPercent(totals.repeatRate)
-                : null,
-            hint: `${totals.repeatGuests} of ${totals.guests} came back`,
-          },
-          {
-            label: "Rating",
-            value: reviewCount > 0 ? avgRating.toFixed(1) : null,
-            hint: `${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}`,
-          },
-        ]}
-      />
+      {/* Wide windows: parties first, numbers beside them. */}
+      <div
+        className={cn(
+          "space-y-6",
+          hasParties &&
+            "lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8 lg:space-y-0"
+        )}
+      >
+        {/* stats: only the ones that have something to say yet */}
+        <Stats
+          className={cn(
+            hasParties &&
+              "lg:sticky lg:top-[calc(var(--top-nav-h)+1.5rem)] lg:col-start-2 lg:row-start-1"
+          )}
+          items={[
+            {
+              label: "Views",
+              value: totals.viewers > 0 ? String(totals.viewers) : null,
+              hint: "People who opened your parties",
+            },
+            {
+              label: "RSVP rate",
+              value: totals.rsvpRate !== null ? formatPercent(totals.rsvpRate) : null,
+              hint: `${totals.rsvps} RSVPs across ${events.length} ${events.length === 1 ? "party" : "parties"}`,
+            },
+            {
+              label: "Attendance",
+              value: attendance.rate !== null ? formatPercent(attendance.rate) : null,
+              hint: `${attendance.showedUp} of ${attendance.expected} guests showed up`,
+            },
+            {
+              label: "Repeat guests",
+              value:
+                totals.guests > 0 && totals.repeatRate !== null
+                  ? formatPercent(totals.repeatRate)
+                  : null,
+              hint: `${totals.repeatGuests} of ${totals.guests} came back`,
+            },
+            {
+              label: "Rating",
+              value: reviewCount > 0 ? avgRating.toFixed(1) : null,
+              hint: `${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}`,
+            },
+          ]}
+        />
 
-      <Section title="Upcoming" events={upcoming} />
-      <Section title="Past" events={past} />
+        {hasParties && (
+          <div className="space-y-6 lg:col-start-1 lg:row-start-1">
+            <Section title="Upcoming" events={upcoming} />
+            <Section title="Past" events={past} />
+          </div>
+        )}
+      </div>
 
       {events.length === 0 && (
         <EmptyState
@@ -128,12 +147,12 @@ type Stat = {
 
 /** A compact row of the numbers that exist, so a new host doesn't stare at
  *  a grid of zeros. */
-function Stats({ items }: { items: Stat[] }) {
+function Stats({ items, className }: { items: Stat[]; className?: string }) {
   const ready = items.filter((i) => i.value !== null);
   return (
-    <section className="space-y-2">
+    <section className={cn("space-y-2", className)}>
       {ready.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card bg-surface p-5 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card bg-surface p-5 sm:grid-cols-3 lg:grid-cols-2">
           {ready.map((i) => (
             <div key={i.label}>
               <p className="text-xs font-medium text-soil-800/70">{i.label}</p>
