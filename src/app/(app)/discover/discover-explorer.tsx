@@ -1,13 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Mascot } from "@/components/brand";
 import { PartyCover } from "@/components/party-cover";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
 import {
   partiesInView,
@@ -325,6 +325,8 @@ export function DiscoverExplorer({
 
   const count = visible.length;
   const where = bounds ? "in this area" : filtering ? "found" : "coming up";
+  // Nothing anywhere: zooming out or changing filters can't help.
+  const nothingOn = parties.length === 0 && !filtering;
   const title = `${count} ${count === 1 ? "party" : "parties"} ${where}`;
 
   const card = (e: EventCardData, layout: "list" | "rail" = "list") =>
@@ -363,53 +365,59 @@ export function DiscoverExplorer({
 
       {count === 0 && bounds && !filtering && parties.length > 0 ? (
         // The map shows an area with nothing on: invite them to start it.
-        <Card className="p-6 text-center">
-          <Mascot className="mx-auto size-16" />
-          <h2 className="mt-3 font-display text-lg font-extrabold">
-            No parties around here yet
-          </h2>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-soil-800/70">
-            Be the first to host one.
-          </p>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Link href="/create">
-              <Button className="w-full sm:w-auto">
-                <Plus className="size-4" /> Host a party
+        <EmptyState
+          title="No parties around here yet"
+          action={
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <Link href="/create">
+                <Button className="w-full sm:w-auto">
+                  <Plus className="size-4" /> Host a party
+                </Button>
+              </Link>
+              <Button
+                variant="ghost"
+                onClick={(e) => {
+                  // back to the top of the list, which the button sits below
+                  e.currentTarget.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
+                  setShowAll((n) => n + 1);
+                }}
+              >
+                Show all parties
               </Button>
-            </Link>
-            <Button
-              variant="ghost"
-              onClick={(e) => {
-                // back to the top of the list, which the button sits below
-                e.currentTarget.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
-                setShowAll((n) => n + 1);
-              }}
-            >
-              Show all parties
-            </Button>
-          </div>
-        </Card>
+            </div>
+          }
+        >
+          Be the first to host one.
+        </EmptyState>
       ) : count === 0 ? (
-        <Card className="p-8 text-center text-soil-800/70">
-          <Mascot className="mx-auto size-16" />
-          <p className="mt-2 font-display text-lg font-extrabold text-soil-800">
-            {bounds ? "No parties in this area yet" : "No parties match"}
-          </p>
-          <p className="mt-1 text-sm">
-            {bounds ? "Zoom out to see more, or " : "Try different filters, or "}
-            <Link href="/create" className="font-semibold text-spud-500">
-              host one yourself
-            </Link>
-            .
-          </p>
-          {filtering && (
-            <p className="mt-2 text-xs">
-              Searching for a city? Use{" "}
-              <span className="font-semibold">Change</span> next to the
-              location at the top.
-            </p>
-          )}
-        </Card>
+        <EmptyState
+          title={
+            nothingOn
+              ? "No parties coming up"
+              : bounds
+                ? "No parties in this area yet"
+                : "No parties match"
+          }
+          action={
+            filtering && (
+              <p className="text-xs text-soil-800/70">
+                Searching for a city? Use{" "}
+                <span className="font-semibold">Change</span> next to the
+                location at the top.
+              </p>
+            )
+          }
+        >
+          {nothingOn
+            ? "Be the first to "
+            : bounds
+              ? "Zoom out to see more, or "
+              : "Try different filters, or "}
+          <Link href="/create" className="font-semibold text-spud-500">
+            {nothingOn ? "host one" : "host one yourself"}
+          </Link>
+          .
+        </EmptyState>
       ) : (
         <section className="space-y-4">
           {forYou.length > 0 && !filtering && (

@@ -645,6 +645,17 @@ brief. No data, policy or route changed; 38 files, net 220 lines fewer.
 - **Login and sign-up fields have visible labels** (`Field`), with
   placeholders as examples and a hint for the username and password
   rules. Browser tests find those fields by label now, not placeholder.
+- **Loading screens match their pages** (on `claude/happy-gauss-didg8k`,
+  not shipped): Discover is the map and list, Profile the centred card;
+  clans, a clan, the clan form, the host dashboard, chats and the party
+  page have their own shapes. `profile`, `clans` and `messages` keep their
+  list page in `(index)/` and `(app)/loading.tsx` is gone, so a tap shows
+  one placeholder, not two (`e2e-local/loading.spec.ts`). URLs are
+  unchanged.
+- **Same branch:** Discover and the parties page use `EmptyState`; with
+  nothing on anywhere, Discover no longer says to try different filters;
+  a generated cover's title no longer runs under the tags on wide cards;
+  `cn()` knows `rounded-card`, which used to lose to `rounded-xl`.
 
 Verified: `tsc`, `lint:design`, unit (139), database (203) and the local
 browser suite (196 passed, 8 skipped as before) on a fresh local stack;

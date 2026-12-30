@@ -1,5 +1,11 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// `rounded-card` is our own token: without this, merging it with
+// `rounded-xl` keeps both classes and the wrong one can win.
+const twMerge = extendTailwindMerge({
+  extend: { theme: { radius: ["card"] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
