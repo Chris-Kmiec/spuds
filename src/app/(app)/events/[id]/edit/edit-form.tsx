@@ -11,20 +11,16 @@ import { Input, Textarea } from "@/components/ui/input";
 import { eventContentCopy, PLATFORMS } from "@/lib/constants";
 import type { EventRow } from "@/lib/types";
 import {
-  DEFAULT_TZ,
+  formatEventDate,
+  knownTz,
+  partyTimes,
   timeZoneLabel,
+  toggle,
   utcToZonedFields,
-  zonedToUtcIso,
 } from "@/lib/utils";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { JoinModePicker, VisibilityPicker } from "@/components/join-mode-picker";
-
-function toggle(list: string[], value: string) {
-  return list.includes(value)
-    ? list.filter((v) => v !== value)
-    : [...list, value];
-}
 
 export function EditEventForm({
   event,
@@ -36,13 +32,10 @@ export function EditEventForm({
 }) {
   // Always edit in the party's own timezone, so a host in another zone
   // can't accidentally shift the start time just by opening this form.
-  const tz = event.timezone || DEFAULT_TZ;
+  const tz = knownTz(event.timezone);
   const startFields = utcToZonedFields(event.start_time, tz);
   const endFields = utcToZonedFields(event.end_time, tz);
   const copy = eventContentCopy(event.event_type);
-  const watching =
-    event.event_type === "watch_party" || event.event_type === "sports_party";
-  const boardGame = event.event_type === "board_game";
 
   const [title, setTitle] = useState(event.title);
   const [description, setDescription] = useState(event.description ?? "");
@@ -61,13 +54,15 @@ export function EditEventForm({
   } | null>(null);
   const [capacity, setCapacity] = useState(event.capacity);
   const [price, setPrice] = useState(Number(event.price));
-  const [joinMode, setJoinMode] = useState(event.join_mode ?? "open");
-  const [visibility, setVisibility] = useState(event.visibility ?? "public");
+  const [joinMode, setJoinMode] = useState(event.join_mode);
+  const [visibility, setVisibility] = useState(event.visibility);
   const [equipment, setEquipment] = useState(event.equipment ?? "");
   const [rules, setRules] = useState(event.rules ?? "");
 
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const { startIso, endIso, endsNextDay } = partyTimes(date, startTime, endTime, tz);
 
   function addCustomGame() {
     const g = customGame.trim();
@@ -77,9 +72,6 @@ export function EditEventForm({
 
   function save() {
     setError(null);
-    const startIso = date && startTime ? zonedToUtcIso(date, startTime, tz) : "";
-    const endIso = date && endTime ? zonedToUtcIso(date, endTime, tz) : null;
-
     startTransition(async () => {
       const result = await editEvent(event.id, {
         title,
@@ -199,7 +191,11 @@ export function EditEventForm({
           />
         </Field>
       </div>
-      <Field label="End" optional>
+      <Field
+        label="End"
+        optional
+        hint={endsNextDay && endIso ? `Ends the next day, ${formatEventDate(endIso, tz)}.` : undefined}
+      >
         <Input
           type="time"
           value={endTime}
@@ -239,19 +235,15 @@ export function EditEventForm({
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       <JoinModePicker value={joinMode} onChange={setJoinMode} />
 
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">
-          {watching || boardGame ? "Setup" : "Equipment"}
-        </span>
+      <Field label={event.event_type === "gaming_party" ? "Equipment" : "Setup"}>
         <Textarea
           value={equipment}
           onChange={(e) => setEquipment(e.target.value)}
         />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-sm font-semibold">House rules</span>
+      </Field>
+      <Field label="House rules">
         <Textarea value={rules} onChange={(e) => setRules(e.target.value)} />
-      </label>
+      </Field>
 
       {error && <p className="text-sm font-medium text-red-500">{error}</p>}
 

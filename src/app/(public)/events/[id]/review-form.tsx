@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Textarea } from "@/components/ui/input";
 import { REVIEW_TAGS } from "@/lib/constants";
+import { toggle } from "@/lib/utils";
 import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -91,11 +92,7 @@ export function ReviewForm({
           <Chip
             key={t}
             selected={tags.includes(t)}
-            onClick={() =>
-              setTags(
-                tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]
-              )
-            }
+            onClick={() => setTags(toggle(tags, t))}
           >
             {t}
           </Chip>

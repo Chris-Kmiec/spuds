@@ -67,7 +67,6 @@ export function LiveSection({
 }) {
   const guestsHere = here.filter((p) => !p.isHost);
   const onlyYou = checkedIn && guestsHere.length === 1;
-  const others = headcount(here.filter((p) => !p.isYou));
 
   return (
     <section
@@ -88,7 +87,7 @@ export function LiveSection({
               : "Say hi. A tap on anyone opens their profile."
             : guestsHere.length === 0
               ? "Nobody's checked in yet. Tap I'm here when you arrive."
-              : `${others} ${others === 1 ? "person is" : "people are"} here. Tap I'm here when you arrive.`}
+              : `${headcount(here)} ${headcount(here) === 1 ? "person is" : "people are"} here. Tap I'm here when you arrive.`}
       </p>
 
       {onlyYou && (

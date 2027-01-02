@@ -1,16 +1,12 @@
 import { BottomNav, TopNav } from "@/components/bottom-nav";
 import { NotificationBell } from "@/components/notification-bell";
-import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * The signed-in app's navigation: bottom tabs on phones, a top bar (with
  * the notification bell) on wider screens. CSS decides which one shows.
  */
-export async function AppNav() {
-  const { userId } = await getCurrentProfile();
-  if (!userId) return null;
-
+export async function AppNav({ userId }: { userId: string }) {
   const supabase = await createClient();
   const { count } = await supabase
     .from("notifications")

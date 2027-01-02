@@ -79,18 +79,28 @@ describe("admin_weekly_numbers", () => {
     expect(after.parties_with_3_in).toBeGreaterThanOrEqual(1);
   });
 
-  it("leaves demo accounts and demo parties out", async () => {
-    // The seed has ten demo parties with RSVPs between demo accounts; with
-    // only those, every count that could include them must be zero for the
-    // weeks before any test ran.
-    const rows = await sql<{ n: string }>(
-      `select count(*) as n from event_attendees a join events e on e.id = a.event_id where e.demo`,
-    );
-    expect(Number(rows[0].n)).toBeGreaterThan(0);
+  it("doesn't count this week's rows in an older week", async () => {
     const old = (await weeks())[3];
     expect(old.rsvps).toBe(0);
     expect(old.parties_posted).toBe(0);
     expect(old.signups).toBe(0);
+  });
+
+  it("leaves demo parties out", async () => {
+    const host = await createTestUser("host");
+    const guest = await createTestUser("guest");
+    const real = await createTestParty(host);
+    const demo = await createTestParty(host);
+    for (const p of [real, demo]) await rsvp(guest, p.id);
+    // Into a week no other test touches, so the counts are exact.
+    const ids = `('${real.id}', '${demo.id}')`;
+    await sql(`update events set created_at = now() - interval '21 days' where id in ${ids}`);
+    await sql(`update event_attendees set joined_at = now() - interval '21 days' where event_id in ${ids}`);
+    expect((await weeks())[3]).toMatchObject({ parties_posted: 2, rsvps: 2 });
+    // Hosted by a demo account, it becomes a demo party.
+    await sql(`update events set host_id = (select id from profiles where username = 'potato_petey') where id = '${demo.id}'`);
+    expect((await weeks())[3]).toMatchObject({ parties_posted: 1, rsvps: 1 });
+    await sql(`delete from events where id in ${ids}`); // leaves that week empty again
   });
 });
 

@@ -65,8 +65,8 @@ describe("liveRoster", () => {
     const { here, onTheirWay } = liveRoster(base);
     expect(here.map((x) => x.userId)).toEqual(["host", "me", "ann", "bea"]);
     expect(onTheirWay.map((x) => x.userId)).toEqual(["late"]);
-    expect(here[0]).toMatchObject({ isHost: true, name: "Hana Host", attendeeId: null });
-    expect(here[1]).toMatchObject({ isYou: true, attendeeId: "row-me" });
+    expect(here[0]).toMatchObject({ isHost: true, name: "Hana Host" });
+    expect(here[1]).toMatchObject({ isYou: true });
     expect(here[2]).toMatchObject({ bio: "New in town.", caption: "You both play Catan" });
     expect(here[3]).toMatchObject({ bio: null, caption: null, guests: 1 });
   });

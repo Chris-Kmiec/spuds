@@ -4,31 +4,14 @@
  * buckets, blocks that work during and after a party, and private check-ins.
  */
 import { describe, expect, it } from "vitest";
-import { adminClient, anonClient, createTestParty, createTestUser, rsvp, type TestUser } from "../support/supabase";
+import { adminClient, anonClient, createTestParty, createTestUser, inMinutes, liveParty, PNG, rsvp, type TestUser } from "../support/supabase";
 import { sql, statusOf } from "../support/world";
 
-const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 const metresBetween = (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) =>
   Math.hypot(
     (a.latitude - b.latitude) * 111_320,
     (a.longitude - b.longitude) * 111_320 * Math.cos((b.latitude * Math.PI) / 180),
   );
-/** A party that started ten minutes ago and runs two more hours. */
-const liveParty = (host: TestUser, extra = {}) =>
-  createTestParty(host, { start_time: inMinutes(-10), end_time: inMinutes(120), ...extra });
-
-/** create_next_parties() can trip over a run from another test file (HANDOFF.md). */
-async function runRepeats() {
-  for (let i = 0; ; i++) {
-    try {
-      await sql(`select create_next_parties()`);
-      return;
-    } catch (e) {
-      if (i >= 4) throw e;
-      await new Promise((r) => setTimeout(r, 200));
-    }
-  }
-}
 
 describe("area_from_address", () => {
   const cases: [string, string | null][] = [
@@ -82,7 +65,7 @@ describe("public map pins", () => {
     const p = await createTestParty(host, { latitude: 42.3314, longitude: -83.0458 });
     expect((await host.client.rpc("set_party_repeat", { p_event_id: p.id, p_frequency: "weekly" })).error).toBeNull();
     await adminClient().from("events").update({ start_time: inMinutes(-3 * 1440), end_time: inMinutes(-3 * 1440 + 60) }).eq("id", p.id);
-    await runRepeats();
+    await sql(`select create_next_parties()`);
     const rows = await sql<{ latitude: number; longitude: number }>(
       `select latitude, longitude from events where series_id = (select series_id from events where id = '${p.id}')`,
     );
@@ -145,8 +128,7 @@ describe("picture addresses", () => {
 describe("the picture buckets", () => {
   it("can't be listed by a logged-out visitor or by someone else", async () => {
     const owner = await createTestUser("owner");
-    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
-    expect((await owner.client.storage.from("avatars").upload(`${owner.id}/me.png`, png, { contentType: "image/png" })).error).toBeNull();
+    expect((await owner.client.storage.from("avatars").upload(`${owner.id}/me.png`, PNG, { contentType: "image/png" })).error).toBeNull();
 
     for (const bucket of ["avatars", "event-images", "community-images"]) {
       const anon = await anonClient().storage.from(bucket).list(owner.id);
@@ -161,7 +143,7 @@ describe("the picture buckets", () => {
     const url = anonClient().storage.from("avatars").getPublicUrl(`${owner.id}/me.png`).data.publicUrl;
     expect((await fetch(url)).status).toBe(200);
     // Replacing your own file works.
-    expect((await owner.client.storage.from("avatars").upload(`${owner.id}/me.png`, png, { contentType: "image/png", upsert: true })).error).toBeNull();
+    expect((await owner.client.storage.from("avatars").upload(`${owner.id}/me.png`, PNG, { contentType: "image/png", upsert: true })).error).toBeNull();
   });
 });
 
@@ -259,7 +241,7 @@ describe("blocking during and after a party", () => {
     await adminClient().from("events").update({ start_time: inMinutes(-3 * 1440), end_time: inMinutes(-3 * 1440 + 60) }).eq("id", party.id);
     // Over, so the block leaves the old RSVP alone.
     await host.client.from("blocks").insert({ blocker_id: host.id, blocked_id: blocked.id });
-    await runRepeats();
+    await sql(`select create_next_parties()`);
 
     const [next] = await sql<{ id: string }>(
       `select id from events where series_id = (select series_id from events where id = '${party.id}') and id <> '${party.id}'`,

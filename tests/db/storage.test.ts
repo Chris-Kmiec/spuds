@@ -3,10 +3,9 @@
  * can only write inside your own folder, and only images.
  */
 import { describe, expect, it } from "vitest";
-import { anonClient, createTestUser } from "../support/supabase";
+import { anonClient, createTestUser, PNG } from "../support/supabase";
 
 // A 1x1 transparent PNG.
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 describe("image uploads", () => {
   it("you can upload to your own folder and anyone can view it", async () => {
