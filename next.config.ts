@@ -1,5 +1,16 @@
 import type { NextConfig } from "next";
 
+// Only our own Supabase project may serve pictures through the image
+// optimizer. Falls back to any Supabase host where the URL isn't set (CI's
+// placeholder build).
+const supabaseHost = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
+  } catch {
+    return null;
+  }
+})();
+
 const nextConfig: NextConfig = {
   // Party link-preview images read their fonts from disk at request time.
   outputFileTracingIncludes: {
@@ -49,10 +60,18 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Uploads live at paths that are never reused (a fresh id per file), so
+    // an optimized copy can be kept for a month instead of being made again
+    // every hour. Each remake is a billable image transformation.
+    minimumCacheTTL: 31 * 24 * 3600,
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       // Only Spuds uploads (public Storage buckets), never anything else on Supabase.
-      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+      {
+        protocol: "https",
+        hostname: supabaseHost && supabaseHost.endsWith(".supabase.co") ? supabaseHost : "*.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
       { protocol: "http", hostname: "127.0.0.1", pathname: "/storage/v1/object/public/**" },
       { protocol: "http", hostname: "localhost", pathname: "/storage/v1/object/public/**" },
     ],
