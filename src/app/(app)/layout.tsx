@@ -1,7 +1,7 @@
 import { AppNav } from "@/components/app-nav";
 import { LivePartyBanner } from "@/components/live-party-banner";
 import { getLiveParty } from "@/lib/live-party";
-import { getCurrentProfile } from "@/lib/data";
+import { getCurrentProfile, getUnreadCount, getUserId } from "@/lib/data";
 import { redirect } from "next/navigation";
 
 export default async function AppLayout({
@@ -9,12 +9,16 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { userId, profile } = await getCurrentProfile();
-
+  const userId = await getUserId();
   if (!userId) redirect("/login");
-  if (profile && !profile.onboarded) redirect("/onboarding");
 
-  const liveParty = await getLiveParty(userId);
+  // Everything else needs only the id, so it all goes out in one round.
+  const [{ profile }, liveParty, unread] = await Promise.all([
+    getCurrentProfile(),
+    getLiveParty(userId),
+    getUnreadCount(userId),
+  ]);
+  if (profile && !profile.onboarded) redirect("/onboarding");
 
   return (
     <div className="min-h-dvh bg-cream-50">
@@ -25,7 +29,7 @@ export default async function AppLayout({
         {liveParty && <LivePartyBanner party={liveParty} />}
         {children}
       </main>
-      <AppNav userId={userId} />
+      <AppNav userId={userId} unread={unread} />
     </div>
   );
 }

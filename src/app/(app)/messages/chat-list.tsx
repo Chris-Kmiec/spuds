@@ -2,7 +2,7 @@ import { ChatRow } from "./chat-row";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
-import { getBlockedIds, getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getUserId } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Message, Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
@@ -20,14 +20,19 @@ type ConvRow = {
 /** Every chat you're in, latest message first. */
 export async function ChatList() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  const userId = await getUserId();
 
-  const { data: rows } = await supabase
-    .from("conversation_participants")
-    .select(
-      "conversation:conversations(id, type, event:events(title, start_time, timezone))",
-    )
-    .eq("user_id", userId!);
+  // DMs with someone blocked (either way) drop out of the inbox; the block
+  // list needs only the viewer's id, so it loads with the conversations.
+  const [{ data: rows }, blocked] = await Promise.all([
+    supabase
+      .from("conversation_participants")
+      .select(
+        "conversation:conversations(id, type, event:events(title, start_time, timezone))",
+      )
+      .eq("user_id", userId!),
+    getBlockedIds(),
+  ]);
 
   const conversations = ((rows ?? []) as unknown as ConvRow[])
     .map((r) => r.conversation);
@@ -65,7 +70,6 @@ export async function ChatList() {
     }
   >();
   // The chat hides messages from people blocked (either way); so does its preview.
-  const blocked = await getBlockedIds();
   for (const m of (lastMessages ?? []) as unknown as (Message & {
     sender: Profile;
   })[]) {
@@ -85,7 +89,6 @@ export async function ChatList() {
     ]);
   }
 
-  // DMs with someone blocked (either way) drop out of the inbox.
   const sorted = conversations
     .filter(
       (c) =>

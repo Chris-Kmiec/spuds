@@ -30,16 +30,19 @@ export default async function SharePartyPage({
 }) {
   const { id } = await params;
   const query = await searchParams;
-  const { userId, profile } = await getCurrentProfile();
-
   const supabase = await createClient();
-  const { data: party } = await supabase
-    .from("events")
-    .select(
-      "id, host_id, title, start_time, end_time, timezone, location_name, area, capacity, status, visibility, host:profiles!events_host_id_fkey(display_name, username), attendees:event_attendees(status, user_id)"
-    )
-    .eq("id", id)
-    .maybeSingle();
+  // The party read doesn't depend on who's asking (row-level security
+  // decides what comes back), so it goes out with the viewer lookup.
+  const [{ userId, profile }, { data: party }] = await Promise.all([
+    getCurrentProfile(),
+    supabase
+      .from("events")
+      .select(
+        "id, host_id, title, start_time, end_time, timezone, location_name, area, capacity, status, visibility, host:profiles!events_host_id_fkey(display_name, username), attendees:event_attendees(status, user_id)"
+      )
+      .eq("id", id)
+      .maybeSingle(),
+  ]);
   if (!party) notFound();
   const attendees = party.attendees as { status: string; user_id: string }[];
   const isHost = party.host_id === userId;

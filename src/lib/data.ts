@@ -6,31 +6,43 @@ import { cache } from "react";
 import type { ProfileViewData } from "@/components/profile-view";
 
 /**
+ * The signed-in user's id, or null. One round trip, cached per request:
+ * most queries need only the id, so a page can start them alongside
+ * `getCurrentProfile()` instead of waiting for the profile row first.
+ */
+export const getUserId = cache(async function getUserId(): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user?.id ?? null;
+});
+
+/**
  * Current auth user + their profile, or nulls when signed out. Cached per
- * request, since a layout and its page usually both need it.
+ * request, since a layout and its page usually both need it. Two round
+ * trips (the user, then the profile); start anything that needs only the
+ * id next to it, not after it.
  */
 export const getCurrentProfile = cache(async function getCurrentProfile(): Promise<{
   userId: string | null;
   profile: MyProfile | null;
 }> {
+  const userId = await getUserId();
+  if (!userId) return { userId: null, profile: null };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { userId: null, profile: null };
-
   const [{ data: profile }, { data: mine }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase.from("profiles").select("*").eq("id", userId).single(),
     supabase
       .from("profile_private")
       .select("latitude, longitude")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .maybeSingle(),
   ]);
 
   return {
-    userId: user.id,
+    userId,
     profile: profile
       ? {
           ...profile,
@@ -149,11 +161,22 @@ export const getPartyLocation = cache(async function getPartyLocation(
 export const getBlockedIds = cache(async function getBlockedIds(): Promise<
   Set<string>
 > {
+  const userId = await getUserId();
+  if (!userId) return new Set();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return new Set();
   const { data } = await supabase.rpc("blocked_user_ids");
   return new Set(((data ?? []) as unknown as string[]).map(String));
+});
+
+/** Unread notifications for the bell. One round trip; needs only the id. */
+export const getUnreadCount = cache(async function getUnreadCount(
+  userId: string
+): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("notifications")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("read", false);
+  return count ?? 0;
 });

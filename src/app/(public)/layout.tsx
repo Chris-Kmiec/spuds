@@ -1,5 +1,5 @@
 import { AppNav } from "@/components/app-nav";
-import { getCurrentProfile } from "@/lib/data";
+import { getUnreadCount, getUserId } from "@/lib/data";
 
 /**
  * Pages anyone with a link can open. Signed-in players get the normal app
@@ -10,7 +10,8 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { userId } = await getCurrentProfile();
+  const userId = await getUserId();
+  const unread = userId ? await getUnreadCount(userId) : 0;
 
   return (
     <div className="min-h-dvh bg-cream-50">
@@ -19,7 +20,7 @@ export default async function PublicLayout({
       >
         {children}
       </main>
-      {userId && <AppNav userId={userId} />}
+      {userId && <AppNav userId={userId} unread={unread} />}
     </div>
   );
 }
