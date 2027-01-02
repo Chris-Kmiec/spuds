@@ -4,6 +4,7 @@ import { checkInMyself, rsvp } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Textarea } from "@/components/ui/input";
+import { actionSettled } from "@/lib/after-action";
 import type { Attendee, EventRow } from "@/lib/types";
 import { MessageCircle, UserPlus } from "lucide-react";
 import Link from "next/link";
@@ -152,7 +153,12 @@ export function RsvpPanel({
       setOpen(false);
       // Straight to inviting friends: the moment they're most excited. For the
       // waitlist or a request, the action's response has already redrawn the bar.
-      if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
+      // Let the action settle first (see actionSettled): pushing in the same
+      // tick made Next fetch the share page twice.
+      if (result.status === "going") {
+        await actionSettled();
+        router.push(`/events/${eventId}/share?rsvp=1`);
+      }
     });
   }
 

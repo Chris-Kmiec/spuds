@@ -2,6 +2,7 @@
 
 import { checkInMyself } from "@/app/(public)/events/[id]/actions";
 import { Button } from "@/components/ui/button";
+import { actionSettled } from "@/lib/after-action";
 import type { LiveParty } from "@/lib/live-party";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -30,8 +31,12 @@ export function LivePartyBanner({ party }: { party: LiveParty }) {
         setError(result.error);
         return;
       }
-      // The push fetches the party page fresh: the action cleared the
-      // router's cache when it revalidated it.
+      // The action's response redraws this page, which the push then leaves
+      // behind. Let the action settle first (see actionSettled), so the push
+      // fetches the party page once; the action cleared the router's cache
+      // for it when it revalidated. Pushing in the same tick made Next fall
+      // back to a full page load of the party page on top of the fetch.
+      await actionSettled();
       router.push(`${href}#whos-here`);
     });
   }

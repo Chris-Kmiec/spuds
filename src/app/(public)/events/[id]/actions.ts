@@ -9,18 +9,20 @@ export async function rsvp(
   input: { guests: number; message: string }
 ) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Who's asking and which party, in one round trip: the party read needs
+  // only the id, and row-level security decides what it returns. Only the
+  // app keeps a host from RSVPing to their own party (the insert policy
+  // checks the user, not the host), so this read stays.
+  const [
+    {
+      data: { user },
+    },
+    { data: event },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("events").select("status, host_id").eq("id", eventId).single(),
+  ]);
   if (!user) return { error: "Not signed in" };
-
-  // Only the app keeps a host from RSVPing to their own party (the insert
-  // policy checks the user, not the host), so this read stays.
-  const { data: event } = await supabase
-    .from("events")
-    .select("status, host_id")
-    .eq("id", eventId)
-    .single();
 
   if (!event || event.status !== "published")
     return { error: "This party isn't open for RSVPs." };
