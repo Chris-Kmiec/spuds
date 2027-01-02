@@ -66,7 +66,7 @@ export function withPresence<T extends { user_id: string }>(
   });
 }
 
-/** "Showed up to N parties", for each of these people (finished parties only). */
+/** "Showed up to N parties", for each of these people (finished parties in the last 12 months). */
 export async function loadShowedUpCounts(
   supabase: RpcClient,
   userIds: string[],

@@ -4,7 +4,7 @@
  * buckets, blocks that work during and after a party, and private check-ins.
  */
 import { describe, expect, it } from "vitest";
-import { adminClient, anonClient, createTestParty, createTestUser, inMinutes, liveParty, PNG, rsvp, type TestUser } from "../support/supabase";
+import { adminClient, anonClient, createTestParty, createTestUser, inHours, inMinutes, liveParty, PNG, rsvp, type TestUser } from "../support/supabase";
 import { sql, statusOf } from "../support/world";
 
 const metresBetween = (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) =>
@@ -307,5 +307,27 @@ describe("who is at a party right now", () => {
     expect(await count()).toBe(0);
     await adminClient().from("events").update({ start_time: inMinutes(-300), end_time: inMinutes(-120) }).eq("id", party.id);
     expect(await count()).toBe(1);
+  });
+
+  it("'showed up to N parties' only counts the last 12 months", async () => {
+    const { here, party } = await liveWithCheckIn();
+    // Ends this many days ago; with no end time, a party lasts four hours.
+    const endedDaysAgo = async (days: number, { openEnded = false } = {}) => {
+      const { error } = await adminClient()
+        .from("events")
+        .update({
+          start_time: inHours(-24 * days - 4),
+          end_time: openEnded ? null : inHours(-24 * days),
+        })
+        .eq("id", party.id);
+      expect(error).toBeNull();
+      const { data } = await anonClient().rpc("showed_up_counts", { p_users: [here.id] });
+      return data?.[0]?.parties ?? 0;
+    };
+    // Two days either side of a year, so a leap year can't tip it.
+    expect(await endedDaysAgo(363)).toBe(1);
+    expect(await endedDaysAgo(368)).toBe(0);
+    expect(await endedDaysAgo(363, { openEnded: true })).toBe(1);
+    expect(await endedDaysAgo(368, { openEnded: true })).toBe(0);
   });
 });
