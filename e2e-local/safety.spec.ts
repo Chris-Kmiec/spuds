@@ -104,7 +104,7 @@ test("a blocked person can't message: existing DMs stop, new ones can't start", 
   const conversationId = alexPage.url().split("/").pop()!;
   await alexPage.getByPlaceholder("Message…").fill("hello before");
   await alexPage.getByRole("button", { name: "Send" }).click();
-  await expect(alexPage.getByText("hello before")).toBeVisible();
+  await expect(alexPage.locator(".chat-pane").getByText("hello before")).toBeVisible();
 
   await alex.client.from("blocks").insert({ blocker_id: alex.id, blocked_id: blake.id });
 
