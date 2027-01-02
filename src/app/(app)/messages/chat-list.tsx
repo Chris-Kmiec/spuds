@@ -1,3 +1,4 @@
+import { ChatListStamp } from "./chat-panes";
 import { ChatRow } from "./chat-row";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -101,6 +102,7 @@ export async function ChatList() {
   if (sorted.length === 0)
     return (
       <EmptyState title="No conversations yet">
+        <ChatListStamp at={Date.now()} />
         <Link href="/discover" className="font-semibold text-spud-500">
           Join a party
         </Link>{" "}
@@ -114,6 +116,7 @@ export async function ChatList() {
       data-page="split"
       className="space-y-2 lg:space-y-1"
     >
+      <ChatListStamp at={Date.now()} />
       {sorted.map((c) => {
         const last = latest.get(c.id);
         const otherPeople = others.get(c.id) ?? [];

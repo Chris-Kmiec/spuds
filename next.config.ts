@@ -12,6 +12,20 @@ const supabaseHost = (() => {
 })();
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // How long the browser may reuse a screen it already has when you tap
+    // back to it, instead of asking the server to render it again. Every
+    // screen is server-rendered per person, so Next's default is 0 s: each
+    // bottom-nav tap waited a full round trip (0.8-2 s on a phone), even to
+    // a tab left ten seconds earlier. Mutations still show at once: server
+    // actions and router.refresh() empty this cache (RSVP, check-in, block,
+    // profile edits, hosting changes; the chat room refreshes on each new message). What can lag
+    // up to 30 s is only what arrived from elsewhere while you were on
+    // another tab (a new message in the list, a new notification row); the
+    // bell stays live through realtime. `static` covers prerendered pages
+    // (login, signup, legal) and the loading skeletons.
+    staleTimes: { dynamic: 30, static: 180 },
+  },
   // Party link-preview images read their fonts from disk at request time.
   outputFileTracingIncludes: {
     "/events/**": ["./assets/og/**"],

@@ -741,6 +741,29 @@ Verified on a fresh local stack: types, design and migration checks, unit
 (149), database (208, twice) and the local browser suite (208 passed, 8
 skipped as before). 00051 applies twice.
 
+## Performance wins (10WH, 2026-12-25)
+
+- **Tab taps reuse recently visited screens** (`experimental.staleTimes`
+  `{ dynamic: 30, static: 180 }` in `next.config.ts`). Next's default kept
+  nothing for per-person screens, so every bottom-nav tap waited for a
+  server render, even back to a tab left seconds earlier. Measured locally
+  on a phone profile, cycling Discover, Messages, Notifications, Profile
+  three times: return hops went from a server fetch every time (14/14) to
+  none (0/14); content visible after a tap 279 ms -> 105 ms median on a
+  fast link, 1,286 ms -> 112 ms on slow 3G (400 kbps, 400 ms RTT); RSC bytes
+  per cycle 422 KB -> 46 KB. First visits are unchanged. A person's own
+  changes still show at once: a server action that calls `revalidatePath`
+  returns the redrawn page and empties the browser's cache, and so does
+  `router.refresh()`. Two things had to learn about the cache: the chat
+  list refreshed itself on every open (which also emptied every other tab)
+  and now does so only when the list on screen is older than 30 s
+  (`ChatListStamp`); the bell on a cached screen showed the count from
+  when that screen was rendered, so the bells now share the last count
+  shown in this browser session. What can lag up to 30 s: rows that
+  arrived from elsewhere while you were on another tab (a new message in
+  the list, a new notification row). `src/lib/router-cache.ts` holds the
+  number and a unit test keeps it equal to the config.
+
 ## Open items / next steps
 
 **Migration 00052 (2027-01-02): nothing to apply.** Production has run it
