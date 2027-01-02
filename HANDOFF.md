@@ -745,9 +745,14 @@ skipped as before). 00051 applies twice.
   and 2 serial waves fewer on every signed-in page, TTFB /discover 282 →
   187 ms, /notifications 253 → 158, /profile 254 → 166, /messages 260 →
   160; a static page signed in (/terms) 71 → 18 ms with 0 calls. Trade-off,
-  accepted: a session signed out elsewhere keeps rendering pages on this
-  device until its access token expires (one hour; the REST API never
-  checked that). Server actions that change data still call `getUser()`.
+  accepted: a session signed out elsewhere can still read ordinary pages
+  on that device until its access token expires (one hour; the REST API
+  never checked that; Supabase dashboard → Authentication → Sessions → JWT
+  expiry at 600-900 s would make it minutes). It cannot act: every server
+  action, the admin page and action, and the account settings page confirm
+  the session with the Auth server (`liveUserId()`). A database that does
+  not answer now shows the error screen within 3 s (`getCurrentProfile()`
+  has a time budget) instead of an empty page after 20 s of retries.
   Gotcha: on a project signing with HS256 (no `kid`) `getClaims()` falls
   back to a network `getUser()`, which is the old behaviour, not a failure.
 

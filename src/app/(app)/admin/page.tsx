@@ -2,6 +2,7 @@ import { DemoSwitch } from "./demo-switch";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getDemoMode } from "@/lib/demo-mode";
+import { liveUserId } from "@/lib/supabase/claims";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -52,8 +53,13 @@ function Stat({ value, label }: { value: number; label: string }) {
  */
 export default async function AdminPage() {
   const supabase = await createClient();
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (isAdmin !== true) notFound();
+  // The one page where a session signed out elsewhere must stop at once:
+  // ask the Auth server, not just the cookie (src/lib/supabase/claims.ts).
+  const [alive, { data: isAdmin }] = await Promise.all([
+    liveUserId(supabase),
+    supabase.rpc("is_admin"),
+  ]);
+  if (!alive || isAdmin !== true) notFound();
 
   const [{ data: weekRows }, { data: totalsData }, demoMode] = await Promise.all([
     supabase.rpc("admin_weekly_numbers", { p_weeks: 8 }),

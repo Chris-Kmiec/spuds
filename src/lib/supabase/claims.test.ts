@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { subjectOf } from "./claims";
+import { isTransportError, subjectOf } from "./claims";
 
 describe("subjectOf", () => {
   it("returns the member id from authenticated claims", () => {
@@ -15,5 +15,15 @@ describe("subjectOf", () => {
     expect(subjectOf({ sub: 42 })).toBeNull();
     expect(subjectOf({ sub: "x", role: "anon" })).toBeNull();
     expect(subjectOf({ sub: "x", role: "service_role" })).toBeNull();
+  });
+});
+
+describe("isTransportError", () => {
+  it("is true only for failures without a database code", () => {
+    expect(isTransportError({ code: "", message: "TypeError: fetch failed" })).toBe(true);
+    expect(isTransportError({ code: "", message: "TimeoutError: aborted" })).toBe(true);
+    expect(isTransportError({ code: "PGRST116", message: "0 rows" })).toBe(false);
+    expect(isTransportError({ code: "42501", message: "permission denied" })).toBe(false);
+    expect(isTransportError(null)).toBe(false);
   });
 });
