@@ -683,9 +683,11 @@ agent, which picked per screen. The rule is in `DESIGN.md`, "Layout". From
 - Tests: `e2e-local/wide-screens.spec.ts`. In tests, look for messages inside
   `.chat-pane`: the list beside it repeats the latest one.
 
+Found on the way and fixed: a chat loaded its **oldest** 200 messages, so a
+longer one opened without the newest. It loads the latest 200 now; there is
+no way yet to read further back.
+
 Found on the way, not fixed:
-- A chat loads its **oldest** 200 messages, so a longer one opens without the
-  newest (`messages/[id]/page.tsx`).
 - Inbox previews come from the latest 100 messages across all chats, so a
   quiet chat can say "Say hi" when it has messages (`chat-list.tsx`).
 - The Host dashboard lists the furthest upcoming party first.

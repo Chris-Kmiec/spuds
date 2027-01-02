@@ -69,6 +69,50 @@ test("party chat: host and guest talk live; outsiders can't get in", async ({ as
   expect(postError).not.toBeNull();
 });
 
+test("a chat with more than 200 messages opens at the newest one", async ({ as }) => {
+  const host = await createTestUser("host");
+  const guest = await createTestUser("guest");
+  const party = await createTestParty(host);
+  await rsvp(guest, party.id);
+  const { data: conv } = await adminClient()
+    .from("conversations")
+    .select("id")
+    .eq("event_id", party.id)
+    .single();
+  const start = Date.now() - 3 * 60 * 60_000;
+  const { error } = await adminClient()
+    .from("messages")
+    .insert(
+      Array.from({ length: 205 }, (_, i) => ({
+        conversation_id: conv!.id,
+        sender_id: host.id,
+        content: `note ${i + 1}.`,
+        created_at: new Date(start + i * 1000).toISOString(),
+      })),
+    );
+  expect(error).toBeNull();
+
+  const page = await as(guest);
+  await page.goto(`/messages/${conv!.id}`);
+  const notes = chat(page).getByText(/^note \d+\.$/);
+  await expect(chat(page).getByText("note 205.", { exact: true })).toBeInViewport();
+  // The latest 200, oldest of them first.
+  await expect(notes).toHaveCount(200);
+  await expect(notes.first()).toHaveText("note 6.");
+  await expect(notes.last()).toHaveText("note 205.");
+
+  // Two in a row land below everything else, in the order they were sent.
+  for (const text of ["note 206.", "note 207."]) {
+    await page.getByPlaceholder("Message…").fill(text);
+    await page.getByPlaceholder("Message…").press("Enter");
+    await expect(notes.last()).toHaveText(text);
+    await expect(notes.last()).toBeInViewport();
+  }
+  await page.reload();
+  await expect(notes.last()).toHaveText("note 207.");
+  await expect(notes.last()).toBeInViewport();
+});
+
 test("someone who cancels their RSVP loses the party chat", async () => {
   const host = await createTestUser("host");
   const guest = await createTestUser("guest");

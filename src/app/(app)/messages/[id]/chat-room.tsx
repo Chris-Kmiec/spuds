@@ -32,9 +32,9 @@ export function ChatRoom({
   const [added, setAdded] = useState<Message[]>([]);
   const messages = useMemo(() => {
     const loaded = new Set(initialMessages.map((m) => m.id));
-    return [...initialMessages, ...added.filter((m) => !loaded.has(m.id))].filter(
-      (m) => !hidden.has(m.sender_id)
-    );
+    return [...initialMessages, ...added.filter((m) => !loaded.has(m.id))]
+      .filter((m) => !hidden.has(m.sender_id))
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   }, [initialMessages, added, hidden]);
   const [sendError, setSendError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -72,13 +72,15 @@ export function ChatRoom({
   }, [supabase, conversationId]);
 
   // Open at the newest message; glide to the ones that come in after.
+  // Goes by the last message, not the count: a full page of 200 stays 200.
+  const newest = messages.at(-1)?.id;
   const opened = useRef(false);
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: opened.current ? "smooth" : "instant",
     });
     opened.current = true;
-  }, [messages.length]);
+  }, [newest]);
 
   // Keeps the previews in the chat list up to date.
   useEffect(() => {

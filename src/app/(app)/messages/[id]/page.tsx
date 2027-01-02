@@ -26,18 +26,21 @@ export default async function ConversationPage({
 
   if (!conversation) notFound();
 
-  const [{ data: messages }, { data: participantRows }] = await Promise.all([
+  const [{ data: latest }, { data: participantRows }] = await Promise.all([
     supabase
       .from("messages")
       .select("*")
       .eq("conversation_id", id)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(200),
     supabase
       .from("conversation_participants")
       .select("profile:profiles(*)")
       .eq("conversation_id", id),
   ]);
+
+  // The latest 200, then oldest first for reading.
+  const messages = ((latest ?? []) as Message[]).reverse();
 
   const participants = ((participantRows ?? []) as unknown as {
     profile: Profile;
@@ -90,7 +93,7 @@ export default async function ConversationPage({
       <ChatRoom
         key={id}
         conversationId={id}
-        initialMessages={(messages ?? []) as Message[]}
+        initialMessages={messages}
         participants={participants}
         me={userId!}
         hiddenIds={[...(await getBlockedIds())]}
