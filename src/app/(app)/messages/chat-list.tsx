@@ -4,99 +4,93 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
 import { getBlockedIds, getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import type { EventRow, Message, Profile } from "@/lib/types";
+import { chunk, latestMessage, sortInbox, visibleInbox } from "@/lib/inbox";
+import type { EventRow, Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
 import { Gamepad2 } from "lucide-react";
 import Link from "next/link";
+
+type Preview = {
+  content: string;
+  created_at: string;
+  sender: Pick<Profile, "username" | "display_name"> | null;
+};
 
 type ConvRow = {
   conversation: {
     id: string;
     type: "event" | "dm";
     event: Pick<EventRow, "title" | "start_time" | "timezone"> | null;
-  };
+    /** At most one: the newest, from the embed's order and limit. */
+    messages: Preview[];
+  } | null;
 };
 
-/** Every chat you're in, latest message first. */
-export async function ChatList() {
-  const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+type Other = Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
 
-  const { data: rows } = await supabase
+/** Ids per `in.(...)` request, so the URL stays well under the gateway's limit. */
+const IDS_PER_REQUEST = 100;
+
+/** Every chat you're in, latest message first. */
+export async function ChatList({ showAll = false }: { showAll?: boolean } = {}) {
+  const supabase = await createClient();
+  // The chat hides messages from people blocked (either way); so does its
+  // preview, and DMs with them drop out of the inbox.
+  const [{ userId }, blocked] = await Promise.all([getCurrentProfile(), getBlockedIds()]);
+
+  // Every conversation with its latest message, in one request. The embed
+  // is ordered and limited per conversation, so a busy chat can't crowd
+  // the others' previews out, and nothing grows with how much was said.
+  let query = supabase
     .from("conversation_participants")
     .select(
-      "conversation:conversations(id, type, event:events(title, start_time, timezone))",
+      "conversation:conversations(id, type, event:events(title, start_time, timezone), messages(content, created_at, sender:profiles(username, display_name)))",
     )
-    .eq("user_id", userId!);
+    .eq("user_id", userId!)
+    .order("created_at", { referencedTable: "conversation.messages", ascending: false })
+    .limit(1, { referencedTable: "conversation.messages" });
+  if (blocked.size > 0)
+    query = query.not("conversation.messages.sender_id", "in", `(${[...blocked].join(",")})`);
+  const { data: rows } = await query;
 
-  const conversations = ((rows ?? []) as unknown as ConvRow[])
-    .map((r) => r.conversation);
+  const conversations = sortInbox(
+    ((rows ?? []) as unknown as ConvRow[])
+      .map((r) => r.conversation)
+      .filter((c): c is NonNullable<ConvRow["conversation"]> => c !== null),
+  );
+  const shown = visibleInbox(conversations, { showAll });
 
-  const convIds = conversations.map((c) => c.id);
-
-  // Latest message per conversation + participants for DM naming
-  const [{ data: lastMessages }, { data: participants }] = await Promise.all([
-    convIds.length
-      ? supabase
-          .from("messages")
-          .select(
-            "conversation_id, sender_id, content, created_at, sender:profiles(username, display_name)",
-          )
-          .in("conversation_id", convIds)
-          .order("created_at", { ascending: false })
-          .limit(100)
-      : Promise.resolve({ data: [] }),
-    convIds.length
-      ? supabase
-          .from("conversation_participants")
-          .select(
-            "conversation_id, profile:profiles(id, username, display_name, avatar_url)",
-          )
-          .in("conversation_id", convIds)
-      : Promise.resolve({ data: [] }),
-  ]);
-
-  const latest = new Map<
-    string,
-    {
-      content: string;
-      created_at: string;
-      sender: { display_name: string | null; username: string };
+  // The other people in the DMs on screen, for their name and face.
+  const dmIds = shown.filter((c) => c.type === "dm").map((c) => c.id);
+  const participantPages = await Promise.all(
+    chunk(dmIds, IDS_PER_REQUEST).map((ids) =>
+      supabase
+        .from("conversation_participants")
+        .select(
+          "conversation_id, profile:profiles(id, username, display_name, avatar_url)",
+        )
+        .in("conversation_id", ids)
+        .neq("user_id", userId!),
+    ),
+  );
+  const others = new Map<string, Other[]>();
+  for (const page of participantPages)
+    for (const p of (page.data ?? []) as unknown as {
+      conversation_id: string;
+      profile: Other | null;
+    }[]) {
+      if (!p.profile) continue;
+      others.set(p.conversation_id, [
+        ...(others.get(p.conversation_id) ?? []),
+        p.profile,
+      ]);
     }
-  >();
-  // The chat hides messages from people blocked (either way); so does its preview.
-  const blocked = await getBlockedIds();
-  for (const m of (lastMessages ?? []) as unknown as (Message & {
-    sender: Profile;
-  })[]) {
-    if (!blocked.has(m.sender_id) && !latest.has(m.conversation_id))
-      latest.set(m.conversation_id, m as never);
-  }
 
-  const others = new Map<string, Profile[]>();
-  for (const p of (participants ?? []) as unknown as {
-    conversation_id: string;
-    profile: Profile;
-  }[]) {
-    if (p.profile.id === userId) continue;
-    others.set(p.conversation_id, [
-      ...(others.get(p.conversation_id) ?? []),
-      p.profile,
-    ]);
-  }
-
-  // DMs with someone blocked (either way) drop out of the inbox.
-  const sorted = conversations
-    .filter(
-      (c) =>
-        c.type !== "dm" ||
-        !(others.get(c.id) ?? []).some((p) => blocked.has(p.id)),
-    )
-    .sort((a, b) => {
-      const la = latest.get(a.id)?.created_at ?? "";
-      const lb = latest.get(b.id)?.created_at ?? "";
-      return lb.localeCompare(la);
-    });
+  const sorted = shown.filter(
+    (c) =>
+      c.type !== "dm" ||
+      !(others.get(c.id) ?? []).some((p) => blocked.has(p.id)),
+  );
 
   if (sorted.length === 0)
     return (
@@ -109,13 +103,14 @@ export async function ChatList() {
     );
 
   return (
+    <>
     <nav
       aria-label="Chats"
       data-page="split"
       className="space-y-2 lg:space-y-1"
     >
       {sorted.map((c) => {
-        const last = latest.get(c.id);
+        const last = latestMessage(c.messages);
         const otherPeople = others.get(c.id) ?? [];
         const title =
           c.type === "event"
@@ -158,6 +153,15 @@ export async function ChatList() {
         );
       })}
     </nav>
+    {shown.length < conversations.length && (
+      <Link
+        href="/messages/all"
+        className="block px-1 text-sm font-semibold text-spud-500 lg:px-3"
+      >
+        Show all {conversations.length} conversations
+      </Link>
+    )}
+    </>
   );
 }
 

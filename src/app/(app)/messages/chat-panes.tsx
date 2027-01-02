@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 /**
@@ -18,7 +18,9 @@ export function ChatPanes({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const open = useParams<{ id?: string }>().id !== undefined;
+  // An open chat, or the "all conversations" page, takes the pane.
+  const segment = useSelectedLayoutSegment();
+  const open = useParams<{ id?: string }>().id !== undefined || segment === "all";
 
   // A layout isn't loaded again on its own, so ask for the latest messages on
   // coming back to the list and to the window. `ChatRoom` does it for the

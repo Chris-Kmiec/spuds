@@ -22,13 +22,19 @@ export default async function MyProfilePage() {
 
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("is_admin");
+  // Upcoming parties I'm going to. The database keeps only published
+  // parties that haven't started (`!inner` lets the filters on the embedded
+  // party drop the row), so a long-time member doesn't pull their whole
+  // history to show the next few.
   const { data: upcomingData } = await supabase
     .from("event_attendees")
     .select(
-      "event:events(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active))"
+      "event:events!inner(*, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active))"
     )
     .eq("user_id", profile.id)
-    .eq("status", "going");
+    .eq("status", "going")
+    .eq("event.status", "published")
+    .gt("event.start_time", new Date().toISOString());
 
   const upcoming = ((upcomingData ?? []) as unknown as {
     event: EventRow & {

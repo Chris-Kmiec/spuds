@@ -215,3 +215,50 @@ test("the bell counts up live when something happens", async ({ as }) => {
   await rsvp(guest, party.id);
   await expect(bell("Notifications, 1 unread")).toBeVisible();
 });
+
+test("inbox previews: each chat shows its own latest message, even next to a busy one", async ({
+  as,
+}) => {
+  const host = await createTestUser("host", { displayName: "Hana Host" });
+  const guest = await createTestUser("guest", { displayName: "Gus Guest" });
+  const quiet = await createTestParty(host, { title: `Quiet night ${host.username.slice(-8)}` });
+  const busy = await createTestParty(host, { title: `Busy night ${host.username.slice(-8)}` });
+  await rsvp(guest, quiet.id);
+  await rsvp(guest, busy.id);
+  const chatOf = async (partyId: string) => {
+    const { data } = await adminClient()
+      .from("conversations")
+      .select("id")
+      .eq("event_id", partyId)
+      .single();
+    return data!.id as string;
+  };
+  const quietChat = await chatOf(quiet.id);
+  const busyChat = await chatOf(busy.id);
+
+  // One message in the quiet chat, then a flood of newer ones in the busy chat.
+  await guest.client
+    .from("messages")
+    .insert({ conversation_id: quietChat, sender_id: guest.id, content: "Bring snacks?" });
+  const base = Date.now() + 60_000;
+  const { error } = await adminClient()
+    .from("messages")
+    .insert(
+      Array.from({ length: 120 }, (_, i) => ({
+        conversation_id: busyChat,
+        sender_id: host.id,
+        content: `Busy message ${i + 1}`,
+        created_at: new Date(base + i * 1000).toISOString(),
+      })),
+    );
+  expect(error).toBeNull();
+
+  const page = await as(guest);
+  await page.goto("/messages");
+  const card = (title: string) => page.locator("a", { hasText: title });
+  // The busiest chat is first, with its newest message.
+  await expect(page.locator("a[href^='/messages/']").first()).toContainText(busy.title);
+  await expect(card(busy.title)).toContainText("Hana: Busy message 120");
+  // The quiet chat keeps its own preview rather than going blank.
+  await expect(card(quiet.title)).toContainText("Gus: Bring snacks?");
+});
