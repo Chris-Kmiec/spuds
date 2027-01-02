@@ -28,9 +28,12 @@ export function RequestList({
     setBusy(id);
     startTransition(async () => {
       const res = await respondToRequest(eventId, id, approve);
-      if (res.error) setError(res.error);
+      if (res.error) {
+        setError(res.error);
+        // Resync the list; on success the action's response already did.
+        router.refresh();
+      }
       setBusy(null);
-      router.refresh();
     });
   }
 

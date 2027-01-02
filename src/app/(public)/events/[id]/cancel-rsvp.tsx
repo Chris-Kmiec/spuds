@@ -51,9 +51,11 @@ export function CancelRsvp({
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            await cancelRsvp(eventId);
+            const res = await cancelRsvp(eventId);
             setConfirming(false);
-            router.refresh();
+            // On success the action's response redraws the page; after a
+            // failure, resync so the RSVP isn't shown as cancelled.
+            if (res.error) router.refresh();
           })
         }
       >
