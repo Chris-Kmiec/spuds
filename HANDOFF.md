@@ -733,6 +733,10 @@ Verified on a fresh local stack: types, design and migration checks, unit
 (149), database (208, twice) and the local browser suite (208 passed, 8
 skipped as before). 00051 applies twice.
 
+## Performance wins (10WH, 2026-12-25)
+
+- **Discover map built once per mount** (`parties-map.tsx`, branch `claude/10wh-map-once`). The map-creating effect depended on `[parties, center, home, token]`, and `parties` got a new identity when the pin clock first ticked after mount (and every 5 minutes, on geolocation arrival, on an area pick and on every search), so the whole Mapbox map was torn down and rebuilt: on production 2 builds on 9 of 11 loads (2 style fetches, 4 worker bundle loads of 807 kB, 2 shader compiles; pins dropped in twice). Now the map is created on `[token]` only; pins are diffed and redrawn in place, the camera moves in its own effect (`lib/map-frame.ts`, unit tested), and the "you" dot has its own. Measured with a counting stand-in for mapbox-gl over one timeline (mount, 5-minute tick, search, search cleared, area pick): before 6 builds / 5 teardowns / 303 pin drop-ins, after 1 / 0 / 121. At 4x CPU the hunter measured the second build at ~876 ms JS + 107 ms compile plus ~370 ms of worker compile, pins settling 1.3–2.7 s sooner without it. Also: if the map's code chunk fails to download (connection dropped), Discover now keeps its list instead of showing "Something went wrong". Gotcha: anything that should move the camera must change `center`, `home` or the set of pin positions; a relabel never moves it.
+
 ## Open items / next steps
 
 **Migration 00052 (2027-01-02): nothing to apply.** Production has run it
