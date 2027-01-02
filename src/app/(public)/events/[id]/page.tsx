@@ -1,6 +1,6 @@
 import { Logo } from "@/components/brand";
 import { GuestJoinPanel } from "./guest-join-panel";
-import { PartyCover } from "@/components/party-cover";
+import { PartyCover, partyIcon } from "@/components/party-cover";
 import { describeParty, loadInviter, loadPartyWithInvite } from "./load-party";
 import { CancelRsvp } from "./cancel-rsvp";
 import { RsvpPanel } from "./rsvp-panel";
@@ -12,7 +12,7 @@ import { getDemoMode } from "@/lib/demo-mode";
 import { InviteGate } from "./invite-gate";
 import { LiveSection } from "./live-section";
 import { headcount, isLiveNow, liveRoster } from "@/lib/live";
-import { loadPresence, withPresence } from "@/lib/presence";
+import { loadPresence, presenceSignature, withPresence } from "@/lib/presence";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { calendarLocation } from "@/lib/calendar";
 import { siteOrigin } from "@/lib/site";
@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { ReportPartyLink } from "@/components/safety";
 import { getBlockedIds, getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { eventContentCopy, EVENT_TYPE_LABELS } from "@/lib/constants";
+import { partyEnd } from "@/lib/map-pins";
 import { describeRepeat } from "@/lib/repeat";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile, Review } from "@/lib/types";
@@ -30,6 +31,7 @@ import {
   formatEventDate,
   formatEventTime,
   formatPrice,
+  initials,
   inviterUsername,
   inviteCodeParam,
   partyInvitePath,
@@ -38,8 +40,6 @@ import {
 import {
   CalendarDays,
   ChevronRight,
-  Dices,
-  Gamepad2,
   Lock,
   MapPin,
   MessageCircle,
@@ -49,8 +49,6 @@ import {
   ShieldCheck,
   Star,
   Ticket,
-  Trophy,
-  Tv,
   UserCheck,
   Users,
   Wrench,
@@ -114,7 +112,17 @@ export default async function EventDetailPage({
   const { join, from, invite } = await searchParams;
   const inviteCode = inviteCodeParam(invite);
   const supabase = await createClient();
-  const { profile: viewer } = await getCurrentProfile();
+  // Everything that doesn't depend on something else starts at once. Row
+  // security answers each query for this viewer, so the party, their
+  // profile, the demo switch, the block list and who shared the link can
+  // all load side by side instead of one after the other.
+  const [{ profile: viewer }, event, demoMode, blocked, inviter] = await Promise.all([
+    getCurrentProfile(),
+    loadPartyWithInvite(id, inviteCode),
+    getDemoMode(),
+    getBlockedIds(),
+    loadInviter(inviterUsername(from)),
+  ]);
 
   // Signed in from a shared link but never finished setup: do that first,
   // then come straight back.
@@ -129,7 +137,6 @@ export default async function EventDetailPage({
     );
   }
 
-  const event = await loadPartyWithInvite(id, inviteCode);
   // Signed out with an invite link: they need an account before the
   // database will show them anything. Say so, without confirming the party.
   if (!event && inviteCode && !viewer) {
@@ -141,12 +148,85 @@ export default async function EventDetailPage({
   const myRsvp = viewer
     ? (event.attendees.find((a) => a.user_id === viewer.id)?.status ?? null)
     : null;
-  // Check-ins are private (migration 00048): only the host and going
-  // guests get them, from party_presence().
-  const presence =
-    viewer && (viewer.id === event.host_id || myRsvp === "going")
-      ? await loadPresence(supabase, [event.id])
-      : [];
+  const isHost = viewer?.id === event.host_id;
+  // The host and going guests: they see the chat, the address and who's arrived.
+  const isIn = !!viewer && (isHost || myRsvp === "going");
+  const liveWindow =
+    isIn &&
+    event.status === "published" &&
+    isLiveNow(event.start_time, event.end_time);
+  const goingIds = event.attendees.filter((a) => a.status === "going").map((a) => a.user_id);
+
+  // Second round: everything that needs the party row, all at once.
+  const [
+    presence,
+    { data: gameRows },
+    { data: hostStats },
+    { data: hostReviews },
+    { data: conversation },
+    followsRes,
+    myReviewRes,
+    location,
+    { data: inviteRow },
+  ] = await Promise.all([
+    // Check-ins are private (migration 00048): only the host and going
+    // guests get them, from party_presence().
+    isIn ? loadPresence(supabase, [event.id]) : Promise.resolve([]),
+    liveWindow
+      ? supabase
+          .from("gaming_profiles")
+          .select("user_id, favorite_games")
+          .in("user_id", [...new Set([event.host_id, viewer.id, ...goingIds])])
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("host_stats")
+      .select("*")
+      .eq("host_id", event.host_id)
+      .maybeSingle(),
+    supabase
+      .from("reviews")
+      .select("*, reviewer:profiles!reviews_reviewer_id_fkey(*)")
+      .eq("reviewed_user_id", event.host_id)
+      .order("created_at", { ascending: false })
+      .limit(3),
+    viewer
+      ? supabase
+          .from("conversations")
+          .select("id")
+          .eq("event_id", event.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    viewer
+      ? supabase
+          .from("follows")
+          .select("following_id")
+          .eq("follower_id", viewer.id)
+      : Promise.resolve({ data: [] }),
+    viewer
+      ? supabase
+          .from("reviews")
+          .select("id")
+          .eq("event_id", event.id)
+          .eq("reviewer_id", viewer.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    // Exact address: the database only returns it to the host and
+    // confirmed guests.
+    viewer ? getPartyLocation(event.id) : Promise.resolve(null),
+    // Only the host can share an invite-only party; the database hands the
+    // code to nobody else.
+    isHost && event.visibility === "invite"
+      ? supabase.from("event_invites").select("code").eq("event_id", event.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    // New members: remember the first party they opened and who invited them
+    // (migration 00043). The database ignores it after the first time.
+    viewer && Date.now() - new Date(viewer.created_at).getTime() < 7 * 86_400_000
+      ? supabase.rpc("record_signup_source", {
+          p_event: event.id,
+          p_from: inviterUsername(from),
+        })
+      : Promise.resolve(null),
+  ]);
   const going = withPresence(
     event.id,
     event.attendees.filter((a) => a.status === "going"),
@@ -162,24 +242,13 @@ export default async function EventDetailPage({
     myRsvp === "waitlist"
       ? waitlist.findIndex((a) => a.user_id === viewer?.id) + 1
       : null;
-  const isHost = viewer?.id === event.host_id;
   // A demo party says so whenever the founder has demos labelled or hidden.
-  const isExample = event.demo && labelsDemoParties(await getDemoMode());
+  const isExample = event.demo && labelsDemoParties(demoMode);
 
   // Live mode: while the party is on, the host and going guests see who has
   // arrived instead of "Who's going" (docs/design/live-mode.md).
-  const liveMode =
-    !!viewer &&
-    event.status === "published" &&
-    (isHost || myRsvp === "going") &&
-    isLiveNow(event.start_time, event.end_time);
   let roster: ReturnType<typeof liveRoster> | null = null;
-  if (liveMode) {
-    const ids = [...new Set([event.host_id, viewer.id, ...going.map((a) => a.user_id)])];
-    const [{ data: gameRows }, blocked] = await Promise.all([
-      supabase.from("gaming_profiles").select("user_id, favorite_games").in("user_id", ids),
-      getBlockedIds(),
-    ]);
+  if (liveWindow) {
     roster = liveRoster({
       host: event.host,
       going,
@@ -192,24 +261,16 @@ export default async function EventDetailPage({
   }
   const iAmHere = !!going.find((a) => a.user_id === viewer?.id)?.checked_in_at;
 
-  // New members: remember the first party they opened and who invited them
-  // (migration 00043). The database ignores it after the first time.
-  if (viewer && Date.now() - new Date(viewer.created_at).getTime() < 7 * 86_400_000) {
-    await supabase.rpc("record_signup_source", {
-      p_event: event.id,
-      p_from: inviterUsername(from),
-    });
-  }
   const approval = event.join_mode === "approval";
   // Host and viewer blocked each other (either way): no RSVP (the database
   // refuses it too), just a quiet note.
-  const blockedHost = !isHost && (await getBlockedIds()).has(event.host_id);
+  const blockedHost = !isHost && blocked.has(event.host_id);
   // Who shared the link. Shown to anyone it might still persuade: not the
   // sharer themselves, and not people already going.
-  const inviter = await loadInviter(inviterUsername(from));
   const showInviter =
     inviter &&
     inviter.id !== viewer?.id &&
+    !blocked.has(inviter.id) &&
     !isHost &&
     myRsvp !== "going" &&
     myRsvp !== "waitlist";
@@ -224,46 +285,7 @@ export default async function EventDetailPage({
     );
   const isPast =
     event.status === "completed" ||
-    new Date(event.end_time ?? event.start_time) < new Date();
-
-  const [{ data: hostStats }, { data: hostReviews }, { data: conversation }, followsRes, myReviewRes, location] =
-    await Promise.all([
-      supabase
-        .from("host_stats")
-        .select("*")
-        .eq("host_id", event.host_id)
-        .maybeSingle(),
-      supabase
-        .from("reviews")
-        .select("*, reviewer:profiles!reviews_reviewer_id_fkey(*)")
-        .eq("reviewed_user_id", event.host_id)
-        .order("created_at", { ascending: false })
-        .limit(3),
-      viewer
-        ? supabase
-            .from("conversations")
-            .select("id")
-            .eq("event_id", event.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      viewer
-        ? supabase
-            .from("follows")
-            .select("following_id")
-            .eq("follower_id", viewer.id)
-        : Promise.resolve({ data: [] }),
-      viewer
-        ? supabase
-            .from("reviews")
-            .select("id")
-            .eq("event_id", event.id)
-            .eq("reviewer_id", viewer.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      // Exact address: the database only returns it to the host and
-      // confirmed guests.
-      viewer ? getPartyLocation(event.id) : Promise.resolve(null),
-    ]);
+    partyEnd(event) < Date.now();
 
   const iFollow = new Set(
     (followsRes.data ?? []).map((f: { following_id: string }) => f.following_id)
@@ -274,26 +296,15 @@ export default async function EventDetailPage({
   const avgRating = Number(hostStats?.avg_rating ?? 0);
   const reviewCount = Number(hostStats?.review_count ?? 0);
   const hostedCount = Number(hostStats?.events_hosted ?? 0);
-  const canChat = isHost || myRsvp === "going";
   // Guests who went can review once the party is over. The section stays
   // in place after they have (it then shows nothing), so the thank-you
   // survives the refresh that follows submitting.
   const wentToPastParty = isPast && !isHost && myRsvp === "going";
   const hostName = event.host.display_name ?? event.host.username;
-  // Only the host can share an invite-only party; the database hands the
-  // code to nobody else.
-  let hostInviteCode: string | null = null;
-  if (isHost && event.visibility === "invite") {
-    const { data } = await supabase
-      .from("event_invites")
-      .select("code")
-      .eq("event_id", event.id)
-      .maybeSingle();
-    hostInviteCode = data?.code ?? null;
-  }
+  const hostInviteCode: string | null = inviteRow?.code ?? null;
   // Going guests and the host can put it in their calendar, address included.
   const calendarParty =
-    canChat && !isPast && event.status !== "cancelled"
+    isIn && !isPast && event.status !== "cancelled"
       ? {
           id: event.id,
           title: event.title,
@@ -307,25 +318,16 @@ export default async function EventDetailPage({
   const crew = partyCrew({ host_id: event.host_id, attendees: going }, viewer?.id ?? null);
   const showCrew =
     crew.isMember &&
-    crew.others.length > 0 &&
+    crew.others.some((pid) => !blocked.has(pid)) &&
     event.status !== "cancelled" &&
     new Date(event.start_time) <= new Date();
-  const area = event.area;
 
   // Profiles are behind sign-in, so guests get the same avatar, unlinked.
   const hostAvatar = (
     <Avatar src={event.host.avatar_url} name={hostName} size="lg" />
   );
 
-  const typeIcon =
-    event.event_type === "watch_party"
-      ? Tv
-      : event.event_type === "sports_party"
-        ? Trophy
-        : event.event_type === "board_game"
-          ? Dices
-          : Gamepad2;
-  const TypeIcon = typeIcon;
+  const TypeIcon = partyIcon(event.event_type);
   const isFree = Number(event.price) === 0;
   const spotsLine =
     spotsLeft > 0
@@ -353,14 +355,14 @@ export default async function EventDetailPage({
       </Fact>
       <Fact icon={MapPin}>
         <p className="font-semibold">
-          {event.location_name ?? area ?? "Location TBA"}
+          {event.location_name ?? event.area ?? "Location TBA"}
         </p>
         {location?.address ? (
           <p className="text-sm text-soil-800/70">{location.address}</p>
         ) : (
           <>
-            {area && event.location_name && (
-              <p className="text-sm text-soil-800/70">{area}</p>
+            {event.area && event.location_name && (
+              <p className="text-sm text-soil-800/70">{event.area}</p>
             )}
             {!isHost && myRsvp !== "going" && (
               <p className="text-sm text-soil-800/70">
@@ -389,18 +391,23 @@ export default async function EventDetailPage({
 
   // Faces and names leave out anyone the viewer has blocked or been blocked
   // by; the counts still say how full the party is.
-  const hiddenPeople = viewer ? await getBlockedIds() : new Set<string>();
-  const faces = going.filter((a) => a.user_id === viewer?.id || !hiddenPeople.has(a.user_id));
+  const faces = going.filter((a) => a.user_id === viewer?.id || !blocked.has(a.user_id));
+  // Signed-out visitors see faces, never names. The name would still travel in
+  // the page's code, so they get the initials an empty avatar shows instead.
+  const faceName = (p: Profile) => {
+    const name = p.display_name ?? p.username;
+    return isGuest ? [...initials(name)].join(" ") : name;
+  };
 
   const goingFaces =
     going.length === 0 ? null : (
       <div className="flex items-center">
-        <div className="flex -space-x-2">
+        <div className="flex -space-x-2" aria-hidden={isGuest || undefined}>
           {faces.slice(0, 5).map((a) => (
             <Avatar
               key={a.id}
               src={a.profile.avatar_url}
-              name={a.profile.display_name ?? a.profile.username}
+              name={faceName(a.profile)}
               size="sm"
             />
           ))}
@@ -497,6 +504,7 @@ export default async function EventDetailPage({
               onTheirWay={roster.onTheirWay}
               isHost={isHost}
               checkedIn={iAmHere}
+              presenceSignature={presenceSignature(event.id, presence)}
             />
           )}
 
@@ -632,12 +640,12 @@ export default async function EventDetailPage({
               <p className="text-soil-800/70">Nobody&apos;s going yet. Be the first.</p>
             ) : isGuest ? (
               <div className="flex items-center">
-                <div className="flex -space-x-2">
+                <div className="flex -space-x-2" aria-hidden>
                   {faces.slice(0, GUEST_AVATAR_LIMIT).map((a) => (
                     <Avatar
                       key={a.id}
                       src={a.profile.avatar_url}
-                      name={a.profile.display_name ?? a.profile.username}
+                      name={faceName(a.profile)}
                     />
                   ))}
                 </div>
@@ -763,7 +771,7 @@ export default async function EventDetailPage({
             />
           )}
 
-          {(canChat && conversation) ||
+          {(isIn && conversation) ||
           calendarParty ||
           (!isHost && !isPast && (myRsvp === "going" || myRsvp === "waitlist" || myRsvp === "requested")) ? (
             <Section>
@@ -773,7 +781,7 @@ export default async function EventDetailPage({
                     <AddToCalendar party={calendarParty} />
                   </div>
                 )}
-                {canChat && conversation && (
+                {isIn && conversation && (
                   <Link href={`/messages/${conversation.id}`} className="block">
                     <Button variant="outline" className="w-full">
                       <MessageCircle className="size-4" /> Open party chat

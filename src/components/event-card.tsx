@@ -14,7 +14,7 @@ import {
 import { CalendarDays, MapPin, Shield, Star, Users } from "lucide-react";
 import Link from "next/link";
 
-export type EventCardData = EventRow & {
+export type EventCardData = Omit<EventRow, "description" | "rules" | "equipment"> & {
   host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
   going: number;
   hostRating?: number | null;

@@ -1,7 +1,6 @@
 import { isLiveNow } from "@/lib/live";
 import { createClient } from "@/lib/supabase/server";
 import { loadPresence } from "@/lib/presence";
-import { cache } from "react";
 
 export type LiveParty = {
   id: string;
@@ -14,11 +13,10 @@ export type LiveParty = {
 /**
  * The party this member is at, or about to be: one they host or are going
  * to, inside its live window (30 minutes before the start until it ends).
- * Null most of the time. Read once per request, for the banner that offers
+ * Null most of the time. For the banner that offers
  * "I'm here" wherever in the app they happen to be.
  */
-export const getLiveParty = cache(async (userId: string | null): Promise<LiveParty | null> => {
-  if (!userId) return null;
+export async function getLiveParty(userId: string): Promise<LiveParty | null> {
   const supabase = await createClient();
   const now = Date.now();
   // Anything that could be live: started in the last day, or starts within 30 minutes.
@@ -65,7 +63,6 @@ export const getLiveParty = cache(async (userId: string | null): Promise<LivePar
       Number(a.role === "guest" && !a.checkedIn ? 0 : 1) - Number(b.role === "guest" && !b.checkedIn ? 0 : 1) ||
       a.start.localeCompare(b.start),
   );
-  const { start: _start, ...party } = live[0];
-  void _start;
-  return party;
-});
+  const { id, title, role, checkedIn } = live[0];
+  return { id, title, role, checkedIn };
+}

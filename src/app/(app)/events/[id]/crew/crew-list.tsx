@@ -10,7 +10,7 @@ import { MessageCircle, UserCheck, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-type Member = Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
+export type Member = Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
 
 export function CrewList({
   members,

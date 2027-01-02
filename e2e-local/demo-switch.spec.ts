@@ -67,8 +67,8 @@ test("hidden demo parties stay visible to the demo accounts, and real parties ar
   // A demo account signs in through the form (it has a fixed password).
   const demo = await visitor();
   await demo.goto("/login");
-  await demo.getByPlaceholder("Email").fill("petey@demo.getspuds.com");
-  await demo.getByPlaceholder("Password").fill("spudspass123");
+  await demo.getByLabel(/^Email/).fill("petey@demo.getspuds.com");
+  await demo.getByLabel(/^Password/).fill("spudspass123");
   await demo.getByRole("button", { name: /Log in/ }).click();
   await demo.waitForURL(/\/discover/);
   await demo.goto(SEARCH);

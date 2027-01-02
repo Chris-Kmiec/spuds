@@ -139,10 +139,7 @@ jobs:
         with:
           version: 2.122.1
 
-      # supabase/config.toml uses ports 44320-44324 (picked to dodge
-      # Windows' reserved ranges). On Linux those are in the range the system
-      # hands out for outgoing connections, so one can already be taken and
-      # the database then fails to start. Reserve them first.
+      # Same reason as in the database job above.
       - name: Keep the Supabase ports free
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=44320-44329
 
@@ -186,8 +183,6 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
-        env:
-          E2E_BASE_URL: https://getspuds.com
 
       - uses: actions/upload-artifact@v4
         if: failure()

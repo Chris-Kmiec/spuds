@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { adminClient, createTestParty, createTestUser, expect, shown, test } from "./support/app";
 
-async function completeOnboarding(page: import("@playwright/test").Page) {
+async function completeOnboarding(page: Page) {
   await expect(page.getByRole("heading", { name: "What do you play?" })).toBeVisible();
   await page.getByRole("button", { name: "Mario Kart 8 Deluxe" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -23,16 +23,21 @@ async function agreeIfAsked(page: Page) {
   if (await box.count()) await box.check();
 }
 
+/** Fills in the sign-up form on the current page and sends it. */
+async function signUp(page: Page, username: string, email = `${username}@test.getspuds.com`) {
+  await page.getByLabel(/^Username/).fill(username);
+  await page.getByLabel(/^Email/).fill(email);
+  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
+  await agreeIfAsked(page);
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
 test("sign up, finish onboarding and land on Discover", async ({ visitor }) => {
   const page = await visitor();
   const username = `t_new_${randomUUID().slice(0, 8)}`;
 
   await page.goto("/signup");
-  await page.getByPlaceholder(/Username/).fill(username);
-  await page.getByPlaceholder("Email").fill(`${username}@test.getspuds.com`);
-  await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, username);
 
   await page.waitForURL(/\/onboarding/);
   // Can't skip ahead with nothing picked.
@@ -80,11 +85,7 @@ test("a shared party link survives sign-up: back on the party with the RSVP shee
 
   await page.getByRole("button", { name: /Join this party/ }).click();
   await page.waitForURL(/\/signup\?next=/);
-  await page.getByPlaceholder(/Username/).fill(username);
-  await page.getByPlaceholder("Email").fill(`${username}@test.getspuds.com`);
-  await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, username);
 
   await page.waitForURL(/\/onboarding\?next=/);
   await completeOnboarding(page);
@@ -111,14 +112,14 @@ test("logging in with a wrong password shows an error; the right one works", asy
   const user = await createTestUser("login");
   const page = await visitor();
   await page.goto("/login");
-  await page.getByPlaceholder("Email").fill(user.email);
-  await page.getByPlaceholder("Password").fill("definitely-wrong");
+  await page.getByLabel(/^Email/).fill(user.email);
+  await page.getByLabel(/^Password/).fill("definitely-wrong");
   await page.getByRole("button", { name: /Log in/ }).click();
   await expect(page.getByText(/Invalid login credentials/)).toBeVisible();
   // The email is still there; only the password needs retyping.
-  await expect(page.getByPlaceholder("Email")).toHaveValue(user.email);
+  await expect(page.getByLabel(/^Email/)).toHaveValue(user.email);
 
-  await page.getByPlaceholder("Password").fill(user.password);
+  await page.getByLabel(/^Password/).fill(user.password);
   await page.getByRole("button", { name: /Log in/ }).click();
   await page.waitForURL(/\/discover/);
 });
@@ -128,8 +129,8 @@ test("private pages send a logged-out visitor to log in, then back", async ({ vi
   const page = await visitor();
   await page.goto("/notifications");
   await page.waitForURL(/\/login\?next=%2Fnotifications/);
-  await page.getByPlaceholder("Email").fill(user.email);
-  await page.getByPlaceholder("Password").fill(user.password);
+  await page.getByLabel(/^Email/).fill(user.email);
+  await page.getByLabel(/^Password/).fill(user.password);
   await page.getByRole("button", { name: /Log in/ }).click();
   await page.waitForURL(/\/notifications/);
   await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
@@ -139,15 +140,11 @@ test("a sign-up error keeps what was typed", async ({ visitor }) => {
   const page = await visitor();
   const email = `t_bad_${randomUUID().slice(0, 8)}@test.getspuds.com`;
   await page.goto("/signup");
-  await page.getByPlaceholder(/Username/).fill("has space");
-  await page.getByPlaceholder("Email").fill(email);
-  await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, "has space", email);
 
   await expect(page.getByText(/Username must be 3–24 characters/)).toBeVisible();
-  await expect(page.getByPlaceholder("Email")).toHaveValue(email);
-  await expect(page.getByPlaceholder(/Username/)).toHaveValue("has space");
+  await expect(page.getByLabel(/^Email/)).toHaveValue(email);
+  await expect(page.getByLabel(/^Username/)).toHaveValue("has space");
 });
 
 test("a taken username is refused with a plain message, and nothing is created", async ({
@@ -157,16 +154,12 @@ test("a taken username is refused with a plain message, and nothing is created",
   const page = await visitor();
   const email = `t_dupe_${randomUUID().slice(0, 8)}@test.getspuds.com`;
   await page.goto("/signup");
-  await page.getByPlaceholder(/Username/).fill(existing.username);
-  await page.getByPlaceholder("Email").fill(email);
-  await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, existing.username, email);
 
   await expect(page.getByText("That username is taken. Try another one.")).toBeVisible();
   await expect(page).toHaveURL(/\/signup/);
-  await expect(page.getByPlaceholder("Email")).toHaveValue(email);
-  await expect(page.getByPlaceholder(/Username/)).toHaveValue(existing.username);
+  await expect(page.getByLabel(/^Email/)).toHaveValue(email);
+  await expect(page.getByLabel(/^Username/)).toHaveValue(existing.username);
 
   const admin = adminClient();
   const { data: users } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });

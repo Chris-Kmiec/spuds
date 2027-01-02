@@ -1,5 +1,5 @@
 import { EditEventForm } from "./edit-form";
-import { getCurrentProfile, getPartyLocation } from "@/lib/data";
+import { getCurrentProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow } from "@/lib/types";
 import { notFound, redirect } from "next/navigation";
@@ -13,7 +13,6 @@ export default async function EditEventPage({
 }) {
   const { id } = await params;
   const { userId } = await getCurrentProfile();
-  if (!userId) redirect("/login");
 
   const supabase = await createClient();
   const { data: event } = await supabase
@@ -26,7 +25,14 @@ export default async function EditEventPage({
   // Only the host can edit; everyone else goes back to the party.
   if (event.host_id !== userId) redirect(`/events/${id}`);
 
-  const location = await getPartyLocation(id);
+  // Saving writes the address back, so opening the form without it would
+  // erase it. If the read fails, show the error page instead.
+  const { data: location, error } = await supabase
+    .from("event_locations")
+    .select("address")
+    .eq("event_id", id)
+    .maybeSingle();
+  if (error) throw new Error(`Couldn't load the party's address: ${error.message}`);
   return (
     <EditEventForm
       event={event as EventRow}

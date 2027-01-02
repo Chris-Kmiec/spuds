@@ -19,7 +19,7 @@ export default async function PublicLayout({
       >
         {children}
       </main>
-      {userId && <AppNav />}
+      {userId && <AppNav userId={userId} />}
     </div>
   );
 }

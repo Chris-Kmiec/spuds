@@ -86,7 +86,6 @@ export function ProfileView({
         {actions && <div className="mt-5">{actions}</div>}
       </Card>
 
-      {/* gaming identity */}
       {gp && (
         <Card className="space-y-4 p-5">
           <h2 className="font-display text-lg font-extrabold">
@@ -107,7 +106,6 @@ export function ProfileView({
         </Card>
       )}
 
-      {/* reviews */}
       {data.reviews.length > 0 && (
         <Card className="space-y-4 p-5">
           <h2 className="font-display text-lg font-extrabold">

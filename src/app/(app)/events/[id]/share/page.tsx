@@ -8,9 +8,9 @@ import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/data";
+import { siteOrigin } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { invitePitch, partyInvitePath } from "@/lib/utils";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -65,8 +65,7 @@ export default async function SharePartyPage({
   const partyHost = party.host as unknown as { display_name: string | null; username: string } | null;
   const partyHostName = partyHost?.display_name || partyHost?.username || "the host";
 
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const origin = await siteOrigin();
   // Right after "You're in!" is when people want it in their calendar. The
   // address comes from a table only the host and going guests can read.
   let calendarParty = null;
@@ -76,14 +75,13 @@ export default async function SharePartyPage({
       .select("address")
       .eq("event_id", id)
       .maybeSingle();
-    const host = party.host as unknown as { display_name: string | null; username: string } | null;
     calendarParty = {
       id: party.id,
       title: party.title,
       start_time: party.start_time,
       end_time: party.end_time,
       location: calendarLocation(party.location_name, place?.address, party.area),
-      hostName: host?.display_name || host?.username || null,
+      hostName: partyHost?.display_name || partyHost?.username || null,
       url: `${origin}/events/${id}`,
     };
   }
