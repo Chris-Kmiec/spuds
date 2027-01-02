@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-30.
+can pick up cold. Last updated: 2027-01-02.
 
 `CLAUDE.md` at the repo root loads the standing rules into every session.
 **Read these too:** `docs/PRODUCT.md` (product principles),
@@ -667,13 +667,13 @@ page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
 stay by decision; `size-3.5` icons remain in a few places against the
 two-sizes rule.
 
-## Slop audit and bug fixes (2026-12-30, on `claude/affectionate-allen-jaz0bo`, not shipped)
+## Slop audit and bug fixes (shipped 2026-12-31, main `20e1170`; migration 00051 applied to production)
 
 Every source and test file was read against a catalog of junk code. Two
 changes came out of it, in separate commits.
 
-**1. Bug fixes, with migration 00051 (not applied to production).** It is
-safe before or after the code. Follow "Applying a migration" below.
+**1. Bug fixes, with migration 00051** (applied 2026-12-31, just before the
+code).
 
 - **Late parties.** An end time earlier than the start now means the next
   day (`partyTimes()` in `src/lib/utils.ts`). Before, an 8 PM to 1 AM party
@@ -704,6 +704,11 @@ skipped as before). 00051 applies twice.
 ## Open items / next steps
 
 **Needs a decision from Chris:**
+- [ ] Production has a migration the repo doesn't: `00049_showed_up_window`,
+      applied 2026-12-25. It makes `showed_up_counts()` count only the last
+      12 months. Found 2027-01-02 by comparing fingerprints; everything else
+      matches. Either commit it as a new migration or put the old version
+      back. The nightly drift check can't see this until `PROD_DB_URL` is set.
 - [ ] Guests' names and who is going can be read through the API without
       signing in (`profiles` and `event_attendees.user_id`). The pages hide
       them. Closing it means changing what the public party page and the
