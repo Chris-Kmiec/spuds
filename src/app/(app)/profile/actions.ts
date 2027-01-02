@@ -35,30 +35,36 @@ export async function updateProfile(input: {
   return {};
 }
 
-export async function toggleFollow(targetId: string, username: string) {
+/**
+ * Follow or unfollow someone. The client sends the state it wants, so a
+ * stale screen (the same profile open in two tabs) can't flip the follow
+ * the wrong way, and the action needs no read before it writes.
+ */
+export async function toggleFollow(
+  targetId: string,
+  username: string,
+  follow: boolean
+) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in" };
 
-  const { data: existing } = await supabase
-    .from("follows")
-    .select("follower_id")
-    .eq("follower_id", user.id)
-    .eq("following_id", targetId)
-    .maybeSingle();
-
-  if (existing) {
-    await supabase
+  if (follow) {
+    const { error } = await supabase
+      .from("follows")
+      .insert({ follower_id: user.id, following_id: targetId });
+    // Already following (23505, the primary key on the pair) is the state
+    // they asked for, so it counts as success.
+    if (error && error.code !== "23505") return { error: userMessage(error) };
+  } else {
+    const { error } = await supabase
       .from("follows")
       .delete()
       .eq("follower_id", user.id)
       .eq("following_id", targetId);
-  } else {
-    await supabase
-      .from("follows")
-      .insert({ follower_id: user.id, following_id: targetId });
+    if (error) return { error: userMessage(error) };
   }
 
   revalidatePath(`/profile/${username}`);
@@ -73,15 +79,18 @@ export async function startDm(targetId: string) {
   if (!user) return { error: "Not signed in" };
   if (targetId === user.id) return { error: "That's you!" };
 
-  const { data: blocked } = await supabase.rpc("blocked_user_ids");
+  // Both reads need only the two ids, so they go out together. The block
+  // check still comes first: nothing below runs for a blocked pair.
+  const [{ data: blocked }, { data: myConvs }] = await Promise.all([
+    supabase.rpc("blocked_user_ids"),
+    // Reuse an existing DM with this person if one exists
+    supabase
+      .from("conversation_participants")
+      .select("conversation_id, conversation:conversations(type)")
+      .eq("user_id", user.id),
+  ]);
   if (((blocked ?? []) as unknown as string[]).includes(targetId))
     return { error: "You can't message this person." };
-
-  // Reuse an existing DM with this person if one exists
-  const { data: myConvs } = await supabase
-    .from("conversation_participants")
-    .select("conversation_id, conversation:conversations(type)")
-    .eq("user_id", user.id);
 
   const dmIds = (myConvs ?? [])
     .filter(

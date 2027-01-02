@@ -11,15 +11,20 @@ export default async function PublicProfilePage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  const { profile: viewer } = await getCurrentProfile();
+  // The viewer, the profile and the viewer's block list don't depend on
+  // each other, so they load together.
+  const [{ profile: viewer }, data, blockedIds] = await Promise.all([
+    getCurrentProfile(),
+    getProfileViewData(username),
+    getBlockedIds(),
+  ]);
 
   if (viewer?.username === username) redirect("/profile");
-
-  const data = await getProfileViewData(username);
   if (!data) notFound();
 
+  // Follow and block state need both ids.
   const supabase = await createClient();
-  const [{ data: followRow }, { data: myBlock }, blockedIds] = viewer
+  const [{ data: followRow }, { data: myBlock }] = viewer
     ? await Promise.all([
         supabase
           .from("follows")
@@ -33,9 +38,8 @@ export default async function PublicProfilePage({
           .eq("blocker_id", viewer.id)
           .eq("blocked_id", data.profile.id)
           .maybeSingle(),
-        getBlockedIds(),
       ])
-    : [{ data: null }, { data: null }, new Set<string>()];
+    : [{ data: null }, { data: null }];
 
   return (
     <div className="space-y-4 pt-2">

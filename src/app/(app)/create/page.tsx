@@ -12,11 +12,11 @@ export default async function CreatePage() {
   // Communities the user belongs to (to optionally host under)
   const { data: memberships } = await supabase
     .from("community_members")
-    .select("community:communities(*)")
+    .select("community:communities(id, name)")
     .eq("user_id", userId!);
 
   const communities = (memberships ?? [])
-    .map((m) => m.community as unknown as Community)
+    .map((m) => m.community as unknown as Pick<Community, "id" | "name">)
     .filter(Boolean);
 
   return (

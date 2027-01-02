@@ -56,7 +56,7 @@ export function PublicProfileActions({
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              const res = await toggleFollow(targetId, username);
+              const res = await toggleFollow(targetId, username, !isFollowing);
               if (res.error) {
                 // The action's own response already redrew the page; a refresh
                 // is only needed to resync after a failure.
