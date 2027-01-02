@@ -48,7 +48,9 @@ export async function uploadImage(
   const { error } = await supabase.storage
     .from(bucket)
     .upload(path, clean, {
-      cacheControl: "3600",
+      // The path is never reused, so browsers and the image optimizer may
+      // keep this copy for a year.
+      cacheControl: "31536000",
       upsert: false,
       contentType: clean.type,
     });
