@@ -11,6 +11,8 @@ import Link from "next/link";
 
 export const metadata = { title: "Clans" };
 
+const GRID = "grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4";
+
 type CommunityWithCount = Community & { members: { count: number }[] };
 
 export default async function CommunitiesPage() {
@@ -36,7 +38,7 @@ export default async function CommunitiesPage() {
   const discover = communities.filter((c) => !mine.has(c.id));
 
   return (
-    <div className="space-y-6">
+    <div data-page="wide" className="space-y-6">
       <PageHeader
         title="Clans"
         action={
@@ -53,9 +55,11 @@ export default async function CommunitiesPage() {
           <h2 className="font-display text-lg font-extrabold">
             Your clans
           </h2>
-          {myCommunities.map((c) => (
-            <CommunityCard key={c.id} community={c} isMember />
-          ))}
+          <div className={GRID}>
+            {myCommunities.map((c) => (
+              <CommunityCard key={c.id} community={c} isMember />
+            ))}
+          </div>
         </section>
       )}
 
@@ -70,9 +74,11 @@ export default async function CommunitiesPage() {
             </Link>
           </EmptyState>
         )}
-        {discover.map((c) => (
-          <CommunityCard key={c.id} community={c} />
-        ))}
+        <div className={GRID}>
+          {discover.map((c) => (
+            <CommunityCard key={c.id} community={c} />
+          ))}
+        </div>
       </section>
     </div>
   );
@@ -86,8 +92,8 @@ function CommunityCard({
   isMember?: boolean;
 }) {
   return (
-    <Link href={`/clans/${c.slug}`} className="block">
-      <Card className="flex gap-3 overflow-hidden p-3 transition-colors hover:bg-cream-50">
+    <Link href={`/clans/${c.slug}`} className="block h-full">
+      <Card className="flex h-full gap-3 overflow-hidden p-3 transition-colors hover:bg-cream-50">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-cream-200">
           {c.image_url && (
             <Image

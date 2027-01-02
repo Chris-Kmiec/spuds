@@ -22,7 +22,10 @@ export default async function AppLayout({
 
   return (
     <div className="min-h-dvh bg-cream-50">
-      <main className="pb-nav pt-top-nav mx-auto max-w-xl px-4">
+      {/* One readable column by default. A screen (and its loading screen)
+          asks for more on wide windows with `data-page`: "wide" here,
+          "split" (Messages) in globals.css. */}
+      <main className="pb-nav pt-top-nav mx-auto max-w-xl px-4 lg:has-[[data-page=wide]]:max-w-6xl lg:has-[[data-page=wide]]:px-8">
         {liveParty && <LivePartyBanner party={liveParty} />}
         {children}
       </main>
