@@ -733,6 +733,30 @@ Verified on a fresh local stack: types, design and migration checks, unit
 (149), database (208, twice) and the local browser suite (208 passed, 8
 skipped as before). 00051 applies twice.
 
+## Performance wins (10WH, 2026-12-25)
+
+- **An RSVP no longer pays for the guest's followers** (migration 00054).
+  `private.notify_followers_going()` used to write every follower's
+  `friend_going` alert, and queue every email, inside the guest's own RSVP
+  write. Measured through the API as a signed-in guest on the local stack:
+  34 ms with no followers, 177 ms with 100, 1.1 s with 1,000, and with
+  10,000 the write hit Supabase's 8 s statement timeout, so the RSVP was
+  refused. Now a guest with 20 followers or fewer (every account today) is
+  handled exactly as before; above that the trigger writes one row to
+  `private.follower_alert_jobs` and the pg_cron job `follower-alerts`
+  (every minute, `private.send_follower_alerts()`, batches of 2,000
+  followers, at most 10,000 per run) tells the followers under the same
+  rules. After: 28-55 ms at 0, 100, 1,000 and 10,000 followers (about 3 ms
+  in SQL at any count); the job told 10,000 followers in 14 s and 2,000 in
+  0.5 s. Emails are untouched. Follow-up worth doing: `dispatch_notification_email()`
+  still runs once per notification row (0.5-1.4 ms each); a statement-level
+  version over the transition table cut the 10,000-follower job to 4.4 s
+  in a trial, but it touches every email type, so it was left out of this
+  change. Gotcha: `docs/PRODUCT.md` principle 7 lists four email types while
+  the code (00026) also emails `friend_going`, `join_request` and
+  `request_approved`; this change keeps the code's behaviour. Chris to decide.
+  Tests: `tests/db/rsvp-fanout.test.ts`.
+
 ## Open items / next steps
 
 **Needs a decision from Chris:**
@@ -920,7 +944,7 @@ one at a time as above and trust the drift check, not the history table.
   (`refresh-demo-parties`, 08:00 UTC) so the feed never ages into the past.
   It only touches the fixed seed UUIDs, never real parties.
 
-- **"Your people are going" alerts:** when someone RSVPs, their followers get a `friend_going` notification ("Dana is going to Smash night"), from `private.notify_followers_going()` (migration 00025). One per person per party; upcoming published parties only; never the host, people already going or waitlisted, or across a block. Email at most once per 20 hours per person.
+- **"Your people are going" alerts:** when someone RSVPs, their followers get a `friend_going` notification ("Dana is going to Smash night"), from `private.notify_followers_going()` (migration 00025). One per person per party; upcoming published parties only; never the host, people already going or waitlisted, or across a block. Email at most once per 20 hours per person. Since 00054, a guest with more than 20 followers is handled by the `follower-alerts` job a minute later instead of inside their RSVP (see "Performance wins").
 - **Analytics:** Vercel Web Analytics (`components/analytics.tsx` in the root layout) records page views and referrers, without cookies. Query strings are stripped before sending. It only collects once Analytics is enabled for the project in the Vercel dashboard. Custom events (`track()`) need Vercel Pro.
 
 **Request to join (host approval, migration 00026):** hosts pick "Who can join?" (Anyone / Request to join) when creating or editing a party (`events.join_mode`: open | approval). On approval parties a guest's RSVP becomes `status = 'requested'` (the `enforce_join_mode` trigger forces this, so the API can't skip it). The host approves or declines on `/profile/hosting/[id]` via `respond_to_request()`: approve gives going, or waitlist when full; decline gives `declined`, which the guest can't undo. Requested/declined rows are visible only to that guest and the host. New notifications `join_request` (to host) and `request_approved` (to guest) are in-app and emailed. The address and party chat still unlock only at going. Repeating parties copy the setting. Invite-only parties are the planned next step.
