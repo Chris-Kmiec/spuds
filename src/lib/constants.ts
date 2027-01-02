@@ -70,13 +70,8 @@ export const EVENT_TYPES = [
   { value: "sports_party", label: "Sports" },
 ] as const;
 
-// Includes legacy labels for rows that predate the type cleanup.
 export const EVENT_TYPE_LABELS: Record<string, string> = {
   ...Object.fromEntries(EVENT_TYPES.map((t) => [t.value, t.label])),
-  casual: "Video games",
-  lan: "Video games",
-  tournament: "Video games",
-  club: "Video games",
 };
 
 // Watch parties are about content, not games — shows, movies, esports, etc.
@@ -106,7 +101,6 @@ export const SPORTS_SUGGESTIONS = [
   "Super Bowl",
 ];
 
-// Board game nights are tabletop — popular titles plus a bring-your-own option.
 export const BOARD_GAME_SUGGESTIONS = [
   "Catan",
   "Wingspan",

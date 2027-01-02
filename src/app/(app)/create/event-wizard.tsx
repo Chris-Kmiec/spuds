@@ -24,19 +24,14 @@ import {
 import type { Community } from "@/lib/types";
 import {
   cn,
-  DEFAULT_TZ,
   formatEventDate,
   formatEventTime,
   formatPrice,
-  zonedToUtcIso,
+  knownTz,
+  partyTimes,
+  toggle,
 } from "@/lib/utils";
 import { useState, useTransition } from "react";
-
-function toggle(list: string[], value: string) {
-  return list.includes(value)
-    ? list.filter((v) => v !== value)
-    : [...list, value];
-}
 
 export function EventWizard({
   communities,
@@ -87,22 +82,9 @@ export function EventWizard({
 
   // The host is almost always in the city they're hosting in, so their zone
   // is the party's zone. Times entered are wall-clock time *there*.
-  const timezone =
-    typeof Intl !== "undefined"
-      ? (Intl.DateTimeFormat().resolvedOptions().timeZone ?? DEFAULT_TZ)
-      : DEFAULT_TZ;
+  const timezone = knownTz(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-  const startIso =
-    date && startTime ? zonedToUtcIso(date, startTime, timezone) : "";
-  const endIso = date && endTime ? zonedToUtcIso(date, endTime, timezone) : null;
-
-  const canContinue = [
-    title.trim().length >= 3,
-    games.length > 0,
-    !!date && !!startTime && locationName.trim().length > 0,
-    true,
-    true,
-  ][step];
+  const { startIso, endIso, endsNextDay } = partyTimes(date, startTime, endTime, timezone);
 
   const missing = [
     title.trim().length >= 3 ? null : "a party title (3+ characters)",
@@ -121,6 +103,7 @@ export function EventWizard({
     null,
     null,
   ][step];
+  const canContinue = missing === null;
 
   function next() {
     if (!canContinue) {
@@ -150,7 +133,6 @@ export function EventWizard({
         longitude: coords?.longitude ?? null,
         capacity,
         price,
-        skill_level: "all",
         join_mode: joinMode,
         visibility,
         equipment,
@@ -297,32 +279,33 @@ export function EventWizard({
       {step === 2 && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="text-sm font-semibold">Date</span>
+            <Field label="Date">
               <Input
                 type="date"
                 value={date}
                 min={new Date().toISOString().slice(0, 10)}
                 onChange={(e) => setDate(e.target.value)}
               />
-            </label>
-            <label className="space-y-1">
-              <span className="text-sm font-semibold">Start</span>
+            </Field>
+            <Field label="Start">
               <Input
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
               />
-            </label>
+            </Field>
           </div>
-          <label className="block space-y-1">
-            <span className="text-sm font-semibold">End (optional)</span>
+          <Field
+            label="End"
+            optional
+            hint={endsNextDay && endIso ? `Ends the next day, ${formatEventDate(endIso, timezone)}.` : undefined}
+          >
             <Input
               type="time"
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
             />
-          </label>
+          </Field>
           <div>
             <p className="mb-2 text-sm font-semibold">Repeats</p>
             <div className="flex flex-wrap gap-2">
@@ -465,7 +448,7 @@ export function EventWizard({
         <Card className="overflow-hidden">
           <div className="relative h-40 bg-cream-200">
             <PartyCover
-              party={{ id: "preview", title, event_type: eventType, games, image_url: imageUrl || null }}
+              party={{ title, event_type: eventType, games, image_url: imageUrl || null }}
               sizes="640px"
             />
           </div>

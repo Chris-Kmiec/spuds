@@ -14,15 +14,14 @@ import {
 } from "@/lib/utils";
 import { cache } from "react";
 
-export type PartyWithPeople = EventRow & {
+type PartyWithPeople = EventRow & {
   host: Profile;
   attendees: (Attendee & { profile: Profile })[];
   clan: ClanSummary | null;
   series: PartySeries | null;
 };
 
-/** One query per request, shared by the page and its link-preview metadata. */
-export const loadParty = cache(async (id: string) => {
+async function loadParty(id: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("events")
@@ -31,8 +30,8 @@ export const loadParty = cache(async (id: string) => {
     )
     .eq("id", id)
     .maybeSingle();
-  return (data as unknown as PartyWithPeople | null) ?? null;
-});
+  return data as unknown as PartyWithPeople | null;
+}
 
 /**
  * Loads a party for someone arriving with an invite code. A signed-in
@@ -57,12 +56,7 @@ export const loadInviter = cache(async (username: string | null) => {
     .select("id, username, display_name, avatar_url")
     .eq("username", username)
     .maybeSingle();
-  return (
-    (data as Pick<
-      Profile,
-      "id" | "username" | "display_name" | "avatar_url"
-    > | null) ?? null
-  );
+  return data as Pick<Profile, "id" | "username" | "display_name" | "avatar_url"> | null;
 });
 
 /**

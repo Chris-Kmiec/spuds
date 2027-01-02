@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   fullness,
+  groupOverlapping,
   isLive,
+  mapPill,
   nearbySummary,
+  neighbourhoodIds,
   pinLabel,
   pulsingIds,
   type PinParty,
@@ -92,8 +95,7 @@ describe("nearby summary", () => {
 });
 
 describe("map pill", () => {
-  it("labels only live, today and tomorrow", async () => {
-    const { mapPill } = await import("./map-pins");
+  it("labels only live, today and tomorrow", () => {
     expect(mapPill(party({ id: "a", start_time: h(-1) }), NOW)).toBe("Live");
     expect(mapPill(party({ id: "a", start_time: h(2) }), NOW)).toBe("8 PM");
     expect(mapPill(party({ id: "a", start_time: h(19) }), NOW)).toBe("Tomorrow");
@@ -102,8 +104,7 @@ describe("map pill", () => {
 });
 
 describe("grouping overlapping pins", () => {
-  it("groups pins within the radius around the first (most important) one", async () => {
-    const { groupOverlapping } = await import("./map-pins");
+  it("groups pins within the radius around the first (most important) one", () => {
     const pts = [
       { id: "live", x: 100, y: 100 },
       { id: "close", x: 120, y: 110 },
@@ -118,8 +119,7 @@ describe("grouping overlapping pins", () => {
     ]);
   });
 
-  it("never groups the kept (selected) pin", async () => {
-    const { groupOverlapping } = await import("./map-pins");
+  it("never groups the kept (selected) pin", () => {
     const pts = [
       { id: "a", x: 100, y: 100 },
       { id: "sel", x: 110, y: 100 },
@@ -131,8 +131,7 @@ describe("grouping overlapping pins", () => {
 
 describe("neighbourhood framing", () => {
   const me = { latitude: 41.88, longitude: -87.63 };
-  it("frames parties within 3 miles, nearest first", async () => {
-    const { neighbourhoodIds } = await import("./map-pins");
+  it("frames parties within 3 miles, nearest first", () => {
     const ps = [
       { id: "far", latitude: 42.1, longitude: -87.63 },
       { id: "near", latitude: 41.885, longitude: -87.63 },
@@ -140,16 +139,14 @@ describe("neighbourhood framing", () => {
     ];
     expect(neighbourhoodIds(ps, me)).toEqual(["near", "mid"]);
   });
-  it("falls back to the single nearest party", async () => {
-    const { neighbourhoodIds } = await import("./map-pins");
+  it("falls back to the single nearest party", () => {
     const ps = [
       { id: "far", latitude: 42.3, longitude: -87.63 },
       { id: "less far", latitude: 42.1, longitude: -87.63 },
     ];
     expect(neighbourhoodIds(ps, me)).toEqual(["less far"]);
   });
-  it("frames nothing when the nearest party is beyond 25 miles", async () => {
-    const { neighbourhoodIds } = await import("./map-pins");
+  it("frames nothing when the nearest party is beyond 25 miles", () => {
     const ps = [{ id: "other state", latitude: 39.74, longitude: -104.99 }];
     expect(neighbourhoodIds(ps, me)).toEqual([]);
   });

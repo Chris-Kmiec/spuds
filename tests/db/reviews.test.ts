@@ -3,20 +3,21 @@
  * to come from someone who actually had a spot at a party that happened.
  */
 import { describe, expect, it } from "vitest";
-import { adminClient, anonClient, createTestParty, createTestUser, type TestUser } from "../support/supabase";
+import { adminClient, anonClient, createTestParty, createTestUser, inHours, type TestUser } from "../support/supabase";
 
-const HOUR = 60 * 60 * 1000;
-const at = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
-
-/** A party that ended two hours ago, with `guest` having had a spot. */
-async function pastPartyWith(host: TestUser, guests: [TestUser, string][]) {
+async function pastPartyWith(host: TestUser, guest: TestUser, status: string) {
   const party = await createTestParty(host);
-  for (const [guest, status] of guests) {
-    const { error } = await adminClient().from("event_attendees").insert({ event_id: party.id, user_id: guest.id, status });
-    if (error) throw new Error(error.message);
-  }
-  await adminClient().from("events").update({ start_time: at(-5), end_time: at(-2) }).eq("id", party.id);
+  const { error } = await adminClient().from("event_attendees").insert({ event_id: party.id, user_id: guest.id, status });
+  if (error) throw new Error(error.message);
+  await adminClient().from("events").update({ start_time: inHours(-5), end_time: inHours(-2) }).eq("id", party.id);
   return party;
+}
+
+/** A fresh host and guest, and their party, already over. */
+async function reviewable(status = "going") {
+  const host = await createTestUser("host");
+  const guest = await createTestUser("guest");
+  return { host, guest, party: await pastPartyWith(host, guest, status) };
 }
 
 const review = (who: TestUser, hostId: string, partyId: string, rating = 5) =>
@@ -24,9 +25,7 @@ const review = (who: TestUser, hostId: string, partyId: string, rating = 5) =>
 
 describe("reviews", () => {
   it("a guest who went can review the host once the party is over", async () => {
-    const host = await createTestUser("host");
-    const guest = await createTestUser("guest");
-    const party = await pastPartyWith(host, [[guest, "going"]]);
+    const { host, guest, party } = await reviewable();
     expect((await review(guest, host.id, party.id)).error).toBeNull();
     // Once.
     expect((await review(guest, host.id, party.id, 1)).error).not.toBeNull();
@@ -36,17 +35,13 @@ describe("reviews", () => {
   });
 
   it("someone who never had a spot can't review", async () => {
-    const host = await createTestUser("host");
-    const guest = await createTestUser("guest");
-    const party = await pastPartyWith(host, [[guest, "going"]]);
+    const { host, party } = await reviewable();
     const stranger = await createTestUser("stranger");
     expect((await review(stranger, host.id, party.id, 1)).error).not.toBeNull();
   });
 
   it.each(["waitlist", "requested", "declined", "cancelled"])("a guest who was only '%s' can't review", async (status) => {
-    const host = await createTestUser("host");
-    const guest = await createTestUser("guest");
-    const party = await pastPartyWith(host, [[guest, status]]);
+    const { host, guest, party } = await reviewable(status);
     expect((await review(guest, host.id, party.id)).error).not.toBeNull();
   });
 
@@ -59,18 +54,14 @@ describe("reviews", () => {
   });
 
   it("only of that party's host", async () => {
-    const host = await createTestUser("host");
-    const guest = await createTestUser("guest");
+    const { guest, party } = await reviewable();
     const bystander = await createTestUser("bystander");
-    const party = await pastPartyWith(host, [[guest, "going"]]);
     // A real attendee can't use this party to rate someone unrelated.
     expect((await review(guest, bystander.id, party.id, 1)).error).not.toBeNull();
   });
 
   it("not of yourself, not in someone else's name, not when logged out", async () => {
-    const host = await createTestUser("host");
-    const guest = await createTestUser("guest");
-    const party = await pastPartyWith(host, [[guest, "going"]]);
+    const { host, guest, party } = await reviewable();
     expect((await review(host, host.id, party.id)).error).not.toBeNull();
     const forged = await host.client.from("reviews").insert({ reviewer_id: guest.id, reviewed_user_id: host.id, event_id: party.id, rating: 5 });
     expect(forged.error).not.toBeNull();
@@ -79,9 +70,7 @@ describe("reviews", () => {
   });
 
   it("can't be edited or deleted afterwards, by the reviewer or the host", async () => {
-    const host = await createTestUser("host");
-    const guest = await createTestUser("guest");
-    const party = await pastPartyWith(host, [[guest, "going"]]);
+    const { host, guest, party } = await reviewable();
     await review(guest, host.id, party.id, 2);
     for (const who of [guest, host]) {
       const upd = await who.client.from("reviews").update({ rating: 5 }).eq("event_id", party.id).select();
@@ -94,9 +83,7 @@ describe("reviews", () => {
   });
 
   it("ratings outside 1 to 5 are refused", async () => {
-    const host = await createTestUser("host");
-    const guest = await createTestUser("guest");
-    const party = await pastPartyWith(host, [[guest, "going"]]);
+    const { host, guest, party } = await reviewable();
     expect((await review(guest, host.id, party.id, 6)).error).not.toBeNull();
     expect((await review(guest, host.id, party.id, 0)).error).not.toBeNull();
   });

@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { uploadImage, type UploadBucket } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import { ImagePlus, Loader2 } from "lucide-react";

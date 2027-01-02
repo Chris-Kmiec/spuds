@@ -51,7 +51,6 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
           value={avatarUrl}
           onUploaded={setAvatarUrl}
           shape="square"
-          label="Upload a photo"
         />
       </div>
       <Field label="Display name">

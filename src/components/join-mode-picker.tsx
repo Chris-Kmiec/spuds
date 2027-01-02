@@ -1,5 +1,3 @@
-"use client";
-
 import { Chip } from "@/components/ui/chip";
 import type { EventRow } from "@/lib/types";
 

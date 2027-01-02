@@ -90,20 +90,16 @@ export function Mascot({
 export function Logo({
   className,
   markClassName,
-  showWordmark = true,
 }: {
   className?: string;
   markClassName?: string;
-  showWordmark?: boolean;
 }) {
   return (
     <span className={cn("inline-flex items-center gap-1", className)}>
       <SpudMark className={cn("size-8 shrink-0 text-spud-400", markClassName)} />
-      {showWordmark && (
-        <span className="font-display text-xl font-extrabold tracking-tight">
-          spuds
-        </span>
-      )}
+      <span className="font-display text-xl font-extrabold tracking-tight">
+        spuds
+      </span>
     </span>
   );
 }

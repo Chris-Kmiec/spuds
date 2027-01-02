@@ -31,8 +31,6 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#fffbf2" },
     { media: "(prefers-color-scheme: dark)", color: "#141012" },
   ],
-  width: "device-width",
-  initialScale: 1,
   // Without this, iOS reports every env(safe-area-inset-*) as 0, so the
   // nav and action bars can't clear the home indicator.
   viewportFit: "cover",

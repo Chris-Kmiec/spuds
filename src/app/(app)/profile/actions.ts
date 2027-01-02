@@ -101,8 +101,7 @@ export async function startDm(targetId: string) {
   }
 
   // Make the id here: reading the new row back (insert + select) fails RLS,
-  // because you aren't a participant until the next insert. That bug kept
-  // every DM from being created until 2026-12-19.
+  // because you aren't a participant until the next insert.
   const conv = { id: crypto.randomUUID() };
   const { error: convError } = await supabase
     .from("conversations")

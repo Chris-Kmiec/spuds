@@ -400,10 +400,9 @@ export function PartiesMap({
     // Open on the viewer's neighbourhood (them + parties within ~3 miles,
     // or the nearest one) rather than the whole city, so what's close sits
     // apart instead of folding into one big group. A small dot marks them.
-    if (home) {
-      const near = new Set(
-        neighbourhoodIds(located, { latitude: home.lat, longitude: home.lng })
-      );
+    const near =
+      home && new Set(neighbourhoodIds(located, { latitude: home.lat, longitude: home.lng }));
+    if (home && near) {
       const frame = new mapboxgl.LngLatBounds();
       frame.extend([home.lng, home.lat]);
       located
@@ -422,9 +421,7 @@ export function PartiesMap({
     // top leaves room for the "near you tonight" chip
     const padding = { top: 96, left: 40, right: 40, bottom: insetRef.current + 32 };
     // framing several points (or the viewer plus a party)
-    const nothingNear =
-      !!home &&
-      neighbourhoodIds(located, { latitude: home.lat, longitude: home.lng }).length === 0;
+    const nothingNear = near?.size === 0;
     const canFit = home ? !nothingNear : located.length > 1;
     if (nothingNear) {
       // Stay on their town, empty, so "host the first one" makes sense.

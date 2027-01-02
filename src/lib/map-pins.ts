@@ -1,4 +1,4 @@
-import { distanceMiles } from "./utils";
+import { distanceMiles, knownTz } from "./utils";
 
 /**
  * What a map pin says at a glance, from real party data only (see
@@ -44,7 +44,7 @@ export function isHappening(
 
 /** Calendar day (YYYY-MM-DD) of an instant in the party's timezone. */
 function dayIn(ms: number, tz: string) {
-  return new Date(ms).toLocaleDateString("en-CA", { timeZone: tz });
+  return new Date(ms).toLocaleDateString("en-CA", { timeZone: knownTz(tz) });
 }
 
 export function isTonight(
@@ -70,12 +70,12 @@ export function pinLabel(
   const tz = p.timezone;
   if (dayIn(start, tz) === dayIn(now, tz)) {
     return new Date(start)
-      .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz })
+      .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: knownTz(tz) })
       .replace(":00", "");
   }
   if (dayIn(start, tz) === dayIn(now + 86_400_000, tz)) return "Tomorrow";
   if (start - now < 7 * 86_400_000)
-    return new Date(start).toLocaleDateString("en-US", { weekday: "short", timeZone: tz });
+    return new Date(start).toLocaleDateString("en-US", { weekday: "short", timeZone: knownTz(tz) });
   return null;
 }
 
@@ -172,9 +172,9 @@ export function nearbySummary(
       (a, b) =>
         new Date(a.p.start_time).getTime() - new Date(b.p.start_time).getTime()
     )[0].p;
-  const when = `${pinLabel(next, now) ?? new Date(next.start_time).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: next.timezone })} ${
+  const when = `${pinLabel(next, now) ?? new Date(next.start_time).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: knownTz(next.timezone) })} ${
     new Date(next.start_time)
-      .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: next.timezone })
+      .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: knownTz(next.timezone) })
       .replace(":00", "")
   }`;
   return { kind: "next", when, targetId: next.id };

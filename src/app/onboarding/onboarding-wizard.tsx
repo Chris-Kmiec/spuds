@@ -12,7 +12,7 @@ import {
   PLAY_STYLES,
   POPULAR_GAMES,
 } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { cn, roughCoordinate, toggle } from "@/lib/utils";
 import { MapPin } from "lucide-react";
 import { useState, useTransition } from "react";
 
@@ -24,17 +24,9 @@ const steps = [
   { key: "location", title: "Where are you?", hint: "We use this to find parties near you." },
 ] as const;
 
-function toggle(list: string[], value: string) {
-  return list.includes(value)
-    ? list.filter((v) => v !== value)
-    : [...list, value];
-}
-
 export function OnboardingWizard({
-  username,
   next,
 }: {
-  username: string;
   next: string;
 }) {
   const [step, setStep] = useState(0);
@@ -71,7 +63,10 @@ export function OnboardingWizard({
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setCoords({
+          lat: roughCoordinate(pos.coords.latitude),
+          lng: roughCoordinate(pos.coords.longitude),
+        });
         if (!location) setLocation("Near me");
         setLocating(false);
       },
@@ -91,8 +86,8 @@ export function OnboardingWizard({
         const hit = await geocodeAddress(typed);
         if (hit) {
           point = {
-            lat: Math.round(hit.latitude * 100) / 100,
-            lng: Math.round(hit.longitude * 100) / 100,
+            lat: roughCoordinate(hit.latitude),
+            lng: roughCoordinate(hit.longitude),
           };
         }
       }

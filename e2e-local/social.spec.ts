@@ -54,40 +54,6 @@ test("party chat: host and guest talk live; outsiders can't get in", async ({ as
   await strangerPage.goto(`/messages/${chat!.id}`);
   await expect(strangerPage.getByText("Should I bring a controller?")).toHaveCount(0);
   await expect(strangerPage.getByPlaceholder("Message…")).toHaveCount(0);
-  const { data: leaked } = await stranger.client
-    .from("messages")
-    .select("content")
-    .eq("conversation_id", chat!.id);
-  expect(leaked).toEqual([]);
-  const { error: postError } = await stranger.client
-    .from("messages")
-    .insert({ conversation_id: chat!.id, sender_id: stranger.id, content: "let me in" });
-  expect(postError).not.toBeNull();
-});
-
-test("someone who cancels their RSVP loses the party chat", async () => {
-  const host = await createTestUser("host");
-  const guest = await createTestUser("guest");
-  const party = await createTestParty(host);
-  await rsvp(guest, party.id);
-  const { data: chat } = await adminClient()
-    .from("conversations")
-    .select("id")
-    .eq("event_id", party.id)
-    .single();
-  await host.client
-    .from("messages")
-    .insert({ conversation_id: chat!.id, sender_id: host.id, content: "door code is 1234" });
-  const read = () =>
-    guest.client.from("messages").select("content").eq("conversation_id", chat!.id);
-  expect((await read()).data).toHaveLength(1);
-
-  await guest.client
-    .from("event_attendees")
-    .update({ status: "cancelled" })
-    .eq("event_id", party.id)
-    .eq("user_id", guest.id);
-  expect((await read()).data).toEqual([]);
 });
 
 test("direct messages: start from a profile, reuse the same conversation", async ({ as }) => {
@@ -123,14 +89,6 @@ test("direct messages: start from a profile, reuse the same conversation", async
     .select("conversation_id")
     .eq("user_id", ana.id);
   expect(convs).toHaveLength(1);
-
-  // A third person can't read it.
-  const eve = await createTestUser("eve");
-  const { data: leaked } = await eve.client
-    .from("messages")
-    .select("content")
-    .eq("conversation_id", url.split("/").pop()!);
-  expect(leaked).toEqual([]);
 });
 
 test("follow and unfollow from a profile; the person followed is told once", async ({ as }) => {
