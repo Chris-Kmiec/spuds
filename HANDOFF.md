@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-30.
+can pick up cold. Last updated: 2027-01-02.
 
 `CLAUDE.md` at the repo root loads the standing rules into every session.
 **Read these too:** `docs/PRODUCT.md` (product principles),
@@ -596,7 +596,7 @@ From a read-only security review. One migration, **00048_security_fixes**
   `src/lib/presence.ts`). The host and going guests get them from
   `party_presence(uuid[])`. The profile badge uses `showed_up_counts()`,
   which counts **finished parties only**, so it no longer ticks up while
-  someone is at a party.
+  someone is at a party, and only those in the **last 12 months** (00052).
 - Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
   now expects the badge to wait until the party is over.
 
@@ -717,13 +717,13 @@ Found on the way, not fixed:
 
 Next candidates for a side column: a clan's page and a hosted party's page.
 
-## Slop audit and bug fixes (on main `20e1170`; migration 00051 applied to production 2026-12-31)
+## Slop audit and bug fixes (shipped 2026-12-31, main `20e1170`; migration 00051 applied to production)
 
 Every source and test file was read against a catalog of junk code. Two
 changes came out of it, in separate commits.
 
-**1. Bug fixes, with migration 00051.** It is
-safe before or after the code. Follow "Applying a migration" below.
+**1. Bug fixes, with migration 00051** (applied 2026-12-31, just before the
+code).
 
 - **Late parties.** An end time earlier than the start now means the next
   day (`partyTimes()` in `src/lib/utils.ts`). Before, an 8 PM to 1 AM party
@@ -752,6 +752,13 @@ Verified on a fresh local stack: types, design and migration checks, unit
 skipped as before). 00051 applies twice.
 
 ## Open items / next steps
+
+**Migration 00052 (2027-01-02): nothing to apply.** Production has run it
+since 2026-12-25 under the name `00049_showed_up_window`, but the file never
+reached the repo. It makes "Showed up to N parties" count the last 12 months;
+Chris confirmed that on 2027-01-02. Found by comparing fingerprints by hand:
+the nightly drift check can't see this kind of thing until `PROD_DB_URL` is
+set ("Drift check" below).
 
 **Needs a decision from Chris:**
 - [ ] Guests' names and who is going can be read through the API without
