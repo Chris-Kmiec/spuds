@@ -1,3 +1,4 @@
+import { DB_WAIT_MS, isTransportError, sessionUserId } from "@/lib/supabase/claims";
 import { createClient } from "@/lib/supabase/server";
 import { loadShowedUpCounts } from "@/lib/presence";
 import type { MyProfile, PartyLocation, Profile } from "@/lib/types";
@@ -14,23 +15,33 @@ export const getCurrentProfile = cache(async function getCurrentProfile(): Promi
   profile: MyProfile | null;
 }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // From the cookie's verified token, no round trip (src/lib/supabase/claims.ts).
+  const userId = await sessionUserId(supabase);
 
-  if (!user) return { userId: null, profile: null };
+  if (!userId) return { userId: null, profile: null };
 
-  const [{ data: profile }, { data: mine }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single(),
+  // These two gate every signed-in page, so they get a time budget, and a
+  // database that cannot be reached is an error (the error screen, at
+  // once) rather than a page that quietly renders as if the member had no
+  // profile.
+  const [{ data: profile, error }, { data: mine }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .abortSignal(AbortSignal.timeout(DB_WAIT_MS))
+      .single(),
     supabase
       .from("profile_private")
       .select("latitude, longitude")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
+      .abortSignal(AbortSignal.timeout(DB_WAIT_MS))
       .maybeSingle(),
   ]);
+  if (isTransportError(error)) throw new Error("The database did not answer");
 
   return {
-    userId: user.id,
+    userId,
     profile: profile
       ? {
           ...profile,
@@ -139,10 +150,7 @@ export const getBlockedIds = cache(async function getBlockedIds(): Promise<
   Set<string>
 > {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return new Set();
+  if (!(await sessionUserId(supabase))) return new Set();
   const { data } = await supabase.rpc("blocked_user_ids");
   return new Set(((data ?? []) as unknown as string[]).map(String));
 });

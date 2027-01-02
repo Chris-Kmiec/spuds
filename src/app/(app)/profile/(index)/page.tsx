@@ -4,6 +4,7 @@ import { ProfileSettings } from "../edit-form";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { hasProfileDetails, ProfileView } from "@/components/profile-view";
 import { getCurrentProfile, getProfileViewData } from "@/lib/data";
+import { liveUserId } from "@/lib/supabase/claims";
 import { createClient } from "@/lib/supabase/server";
 import type { EventRow, Profile, ClanSummary, PartySeries } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,9 @@ export const metadata = { title: "Profile" };
 export default async function MyProfilePage() {
   const { profile } = await getCurrentProfile();
   if (!profile) redirect("/login");
+  // Account settings and deletion live here, so a session signed out
+  // elsewhere must stop at once: ask the Auth server, not just the cookie.
+  if (!(await liveUserId(await createClient()))) redirect("/login");
 
   const data = await getProfileViewData(profile.username);
   if (!data) redirect("/login");

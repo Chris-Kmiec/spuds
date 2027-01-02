@@ -741,6 +741,29 @@ Verified on a fresh local stack: types, design and migration checks, unit
 (149), database (208, twice) and the local browser suite (208 passed, 8
 skipped as before). 00051 applies twice.
 
+## Performance wins (10WH, 2026-12-25)
+
+- **Session verified locally** (branch `claude/10wh-auth-roundtrips`): the
+  middleware, `getCurrentProfile()` and `getBlockedIds()` learn who is
+  asking with `auth.getClaims()`, which checks the cookie's access token
+  against the project's public ES256 key (fetched once, kept ten minutes),
+  instead of a `GET /auth/v1/user` round trip each (a third of all Supabase
+  calls from Vercel). Helper and trade-off notes: `src/lib/supabase/claims.ts`.
+  Local A/B behind a 40 ms-per-hop proxy, small account: 2 Supabase calls
+  and 2 serial waves fewer on every signed-in page, TTFB /discover 282 →
+  187 ms, /notifications 253 → 158, /profile 254 → 166, /messages 260 →
+  160; a static page signed in (/terms) 71 → 18 ms with 0 calls. Trade-off,
+  accepted: a session signed out elsewhere can still read ordinary pages
+  on that device until its access token expires (one hour; the REST API
+  never checked that; Supabase dashboard → Authentication → Sessions → JWT
+  expiry at 600-900 s would make it minutes). It cannot act: every server
+  action, the admin page and action, and the account settings page confirm
+  the session with the Auth server (`liveUserId()`). A database that does
+  not answer now shows the error screen within 3 s (`getCurrentProfile()`
+  has a time budget) instead of an empty page after 20 s of retries.
+  Gotcha: on a project signing with HS256 (no `kid`) `getClaims()` falls
+  back to a network `getUser()`, which is the old behaviour, not a failure.
+
 ## Open items / next steps
 
 **Migration 00052 (2027-01-02): nothing to apply.** Production has run it

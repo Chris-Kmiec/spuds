@@ -56,9 +56,14 @@ export async function middleware(request: NextRequest) {
   });
 
   // Refresh the session (required for SSR auth) and gate private routes.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() checks the access token's signature here, against the
+  // project's public signing key (fetched once, kept ten minutes), instead
+  // of asking the Auth server on every request as getUser() did. An expired
+  // token is still refreshed first and the new cookies go out on the
+  // response. A session revoked elsewhere stays valid here until its token
+  // expires (an hour); see src/lib/supabase/claims.ts.
+  const { data: verified } = await supabase.auth.getClaims();
+  const user = verified?.claims.sub ? verified.claims : null;
 
   if (!user && !isPublic(request.nextUrl.pathname)) {
     const redirect = request.nextUrl.clone();
