@@ -578,7 +578,7 @@ From a read-only security review. One migration, **00048_security_fixes**
   `src/lib/presence.ts`). The host and going guests get them from
   `party_presence(uuid[])`. The profile badge uses `showed_up_counts()`,
   which counts **finished parties only**, so it no longer ticks up while
-  someone is at a party.
+  someone is at a party, and only those in the **last 12 months** (00052).
 - Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
   now expects the badge to wait until the party is over.
 
@@ -703,12 +703,14 @@ skipped as before). 00051 applies twice.
 
 ## Open items / next steps
 
+**Migration 00052 (2027-01-02): nothing to apply.** Production has run it
+since 2026-12-25 under the name `00049_showed_up_window`, but the file never
+reached the repo. It makes "Showed up to N parties" count the last 12 months;
+Chris confirmed that on 2027-01-02. Found by comparing fingerprints by hand:
+the nightly drift check can't see this kind of thing until `PROD_DB_URL` is
+set ("Drift check" below).
+
 **Needs a decision from Chris:**
-- [ ] Production has a migration the repo doesn't: `00049_showed_up_window`,
-      applied 2026-12-25. It makes `showed_up_counts()` count only the last
-      12 months. Found 2027-01-02 by comparing fingerprints; everything else
-      matches. Either commit it as a new migration or put the old version
-      back. The nightly drift check can't see this until `PROD_DB_URL` is set.
 - [ ] Guests' names and who is going can be read through the API without
       signing in (`profiles` and `event_attendees.user_id`). The pages hide
       them. Closing it means changing what the public party page and the
