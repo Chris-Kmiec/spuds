@@ -21,7 +21,7 @@ const CALLABLE_BY_ANYONE = [
   "public.can_add_participant", // used inside a policy; answers about the caller only
   "public.can_review", // used inside a policy; answers about the caller only
   "public.can_see_party", // used inside policies; answers about the caller only
-  "public.showed_up_counts", // the public "showed up to N parties" badge; finished parties only
+  "public.showed_up_counts", // the public "showed up to N parties" badge; finished parties in the last 12 months
   "private.is_allowed_image_url", // used by CHECK constraints, which run as the writer; pure, and the API doesn't expose private
 ];
 const CALLABLE_WHEN_SIGNED_IN = [
