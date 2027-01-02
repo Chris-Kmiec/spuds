@@ -653,14 +653,14 @@ brief. No data, policy or route changed; 38 files, net 220 lines fewer.
 - **Login and sign-up fields have visible labels** (`Field`), with
   placeholders as examples and a hint for the username and password
   rules. Browser tests find those fields by label now, not placeholder.
-- **Loading screens match their pages** (on `claude/happy-gauss-didg8k`,
-  not shipped): Discover is the map and list, Profile the centred card;
+- **Loading screens match their pages** (shipped 2026-12-30, main
+  `03491d1`): Discover is the map and list, Profile the centred card;
   clans, a clan, the clan form, the host dashboard, chats and the party
   page have their own shapes. `profile`, `clans` and `messages` keep their
   list page in `(index)/` and `(app)/loading.tsx` is gone, so a tap shows
   one placeholder, not two (`e2e-local/loading.spec.ts`). URLs are
   unchanged.
-- **Same branch:** Discover and the parties page use `EmptyState`; with
+- **Same ship:** Discover and the parties page use `EmptyState`; with
   nothing on anywhere, Discover no longer says to try different filters;
   a generated cover's title no longer runs under the tags on wide cards;
   `cn()` knows `rounded-card`, which used to lose to `rounded-xl`.
@@ -669,18 +669,50 @@ Verified: `tsc`, `lint:design`, unit (139), database (203) and the local
 browser suite (196 passed, 8 skipped as before) on a fresh local stack;
 before/after screenshots of 23 screens at 390, 768, 1024, 1280 and 1440.
 
-Still open from the audit (each needs Chris): the app shell's `max-w-xl`
-leaves Messages, Clans, Hosting and Profile narrow at 1440; the landing
+Still open from the audit (each needs Chris): the landing
 page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
 stay by decision; `size-3.5` icons remain in a few places against the
 two-sizes rule.
 
-## Slop audit and bug fixes (2026-12-30, on `claude/affectionate-allen-jaz0bo`, not shipped)
+## Wide-screen layouts (built 2026-12-30, on the branch, not shipped)
+
+Chris left the choice between three mocked-up options to the `designer`
+agent, which picked per screen. The rule is in `DESIGN.md`, "Layout". From
+1024px; below that nothing changed (compared pixel by pixel at 390 and 1023).
+
+- **Messages**: chats on the left, the open chat on the right. The list
+  moved to `messages/layout.tsx`, so it stays put between chats. A layout
+  isn't loaded again on navigation: `ChatPanes` and `ChatRoom` call
+  `router.refresh()` on return, on window focus and on each new message to
+  keep the previews current.
+- **Clans**: two cards per row. **Host dashboard**: parties, with the numbers
+  beside them. **Profile**: identity on the left, games and reviews on the
+  right. With nothing for the second column, each stays at 576px.
+- `profile/hosting` keeps its list page in `(index)/`, and a hosted party has
+  its own loading screen.
+- Tests: `e2e-local/wide-screens.spec.ts`. In tests, look for messages inside
+  `.chat-pane`: the list beside it repeats the latest one.
+
+Found on the way and fixed: a chat loaded its **oldest** 200 messages, so a
+longer one opened without the newest. It loads the latest 200 now; there is
+no way yet to read further back.
+
+Found on the way, not fixed:
+- Inbox previews come from the latest 100 messages across all chats, so a
+  quiet chat can say "Say hi" when it has messages (`chat-list.tsx`).
+- The Host dashboard lists the furthest upcoming party first.
+- Right after the server starts, a page occasionally logs React error 418
+  (server and browser HTML differ) and redraws itself. About one in 150 loads
+  on a cold start, the same on main `03491d1`. Cause not found.
+
+Next candidates for a side column: a clan's page and a hosted party's page.
+
+## Slop audit and bug fixes (on main `20e1170`; migration 00051 applied to production 2026-12-31)
 
 Every source and test file was read against a catalog of junk code. Two
 changes came out of it, in separate commits.
 
-**1. Bug fixes, with migration 00051 (not applied to production).** It is
+**1. Bug fixes, with migration 00051.** It is
 safe before or after the code. Follow "Applying a migration" below.
 
 - **Late parties.** An end time earlier than the start now means the next
