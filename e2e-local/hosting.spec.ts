@@ -249,3 +249,60 @@ test("a host with spots left the day before gets a nudge that opens the share sc
   await expect(page).toHaveURL(new RegExp(`/events/${party.id}/share`));
   await expect(page.getByRole("heading", { name: "Share your party" })).toBeVisible();
 });
+
+test("a long hosting history: recent past parties show, the rest are one tap away, and an open check-in is never hidden", async ({
+  as,
+}) => {
+  const host = await createTestUser("host");
+  const guest = await createTestUser("guest");
+  const DAY = 24 * 60 * 60 * 1000;
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 60 * 60 * 1000).toISOString();
+  const tag = host.username.slice(-8);
+
+  // One upcoming party, 22 finished weeks ago, and one that started long ago
+  // but only ended two days ago, so the host can still check people in.
+  const upcoming = await createTestParty(host, { title: `Next up ${tag}` });
+  const old = [];
+  for (let i = 0; i < 22; i++) {
+    const start = new Date(Date.now() - (10 + i) * DAY);
+    old.push(
+      await createTestParty(host, {
+        title: `Old party ${i + 1} ${tag}`,
+        start_time: start.toISOString(),
+        end_time: new Date(start.getTime() + 3 * 60 * 60 * 1000).toISOString(),
+      }),
+    );
+  }
+  // RSVPs close a few hours after a party starts, so the guest joins first
+  // and the party is moved into the past afterwards.
+  const marathon = await createTestParty(host, { title: `Marathon ${tag}` });
+  await rsvp(guest, marathon.id);
+  const { error: moved } = await adminClient()
+    .from("events")
+    .update({ start_time: hoursAgo(40 * 24), end_time: hoursAgo(2 * 24) })
+    .eq("id", marathon.id);
+  expect(moved).toBeNull();
+
+  const page = await as(host);
+  await page.goto("/profile/hosting");
+  await expect(page.getByRole("heading", { name: "Upcoming" })).toBeVisible();
+  await expect(page.getByText(upcoming.title)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Past" })).toBeVisible();
+  // The 20 most recent old parties are listed; the two oldest wait behind the link.
+  await expect(page.getByText(old[0].title)).toBeVisible();
+  await expect(page.getByText(old[19].title)).toBeVisible();
+  await expect(page.getByText(old[20].title)).toHaveCount(0);
+  await expect(page.getByText(old[21].title)).toHaveCount(0);
+  // The marathon is older than all of them but still open for check-in.
+  const marathonRow = page.locator("a", { hasText: marathon.title });
+  await expect(marathonRow).toBeVisible();
+  await expect(marathonRow).toContainText("Who's here");
+  // The numbers still count every party, the marathon's guest included.
+  await expect(page.getByText("0 of 1 came back")).toBeVisible();
+
+  await page.getByRole("link", { name: "Show all 23 past parties" }).click();
+  await expect(page).toHaveURL(/\/profile\/hosting\?past=all/);
+  await expect(page.getByText(old[20].title)).toBeVisible();
+  await expect(page.getByText(old[21].title)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Show all/ })).toHaveCount(0);
+});

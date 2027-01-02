@@ -690,8 +690,9 @@ longer one opened without the newest. It loads the latest 200 now; there is
 no way yet to read further back.
 
 Found on the way, not fixed:
-- Inbox previews come from the latest 100 messages across all chats, so a
-  quiet chat can say "Say hi" when it has messages (`chat-list.tsx`).
+- ~~Inbox previews come from the latest 100 messages across all chats, so a
+  quiet chat can say "Say hi" when it has messages (`chat-list.tsx`).~~ Fixed
+  by the bounded-reads change (see "Performance wins").
 - The Host dashboard lists the furthest upcoming party first.
 - Right after the server starts, a page occasionally logs React error 418
   (server and browser HTML differ) and redraws itself. About one in 150 loads
@@ -946,3 +947,23 @@ powershell -File start-spuds.ps1
 
 Starts the WSL keep-alive, local Supabase, and the dev server. Required after
 every reboot — see README for the environment quirks on this machine.
+
+## Performance wins (10WH, 2026-12-25)
+
+- **Bounded reads on Profile, the Host dashboard and Messages** (PR
+  `claude/10wh-bounded-reads`). Profile asks the database for upcoming
+  parties only (`events!inner` + status/start filters) instead of every
+  party ever attended: for a member with 504 past RSVPs, 845 KB → 182 KB
+  and 66 → 15 ms of SQL. The Host dashboard selects the seven columns and
+  two attendee fields it renders (no `profiles(*)`), shows all upcoming
+  parties plus the 20 most recent past ones and any past party still in
+  its check-in window, with "Show all N past parties" (`?past=all`);
+  numbers still count every party. For a host of 504 parties: 4.3 MB →
+  0.7 MB from Supabase, 1.5 MB → 0.37 MB of HTML, 105 → 38 ms of SQL.
+  Messages gets one latest message per chat from a per-conversation
+  embed limit (no SQL) instead of the latest 100 across all chats, sorts
+  by activity, shows 100 with "Show all N conversations" (`/messages/all`), and
+  looks up DM names only for the DMs on screen, 100 ids a request: at
+  1,008 chats the old `in.(...)` URLs failed with HTTP 414 and every
+  preview went blank; HTML 3.5 MB → 0.38 MB. Helpers and tests:
+  `lib/host-dashboard.ts`, `lib/inbox.ts`.

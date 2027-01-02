@@ -3,30 +3,55 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentProfile } from "@/lib/data";
-import { ATTENDEE_COLUMNS, loadPresence, withPresence } from "@/lib/presence";
+import { loadPresence, withPresence } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
-import { statusLabel, type HostedEvent } from "../status";
+import { statusLabel } from "../status";
 import { formatPercent, hostAnalytics } from "@/lib/host-analytics";
 import { attendanceStats, isCheckInOpen } from "@/lib/attendance";
+import { splitParties, visiblePast } from "@/lib/host-dashboard";
+import type { Attendee, EventRow } from "@/lib/types";
 import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Host dashboard" };
 
+/**
+ * Only what the dashboard shows. The per-party page (`[id]`) loads the full
+ * guest list with profiles; here a row needs the party's title, time and
+ * status plus who said yes, and the numbers need every party's RSVPs.
+ */
+type DashboardEvent = Pick<
+  EventRow,
+  "id" | "title" | "start_time" | "end_time" | "timezone" | "status" | "capacity"
+> & { attendees: { user_id: string; status: Attendee["status"] }[] };
 
-export default async function HostDashboardPage() {
+type DashboardRow = DashboardEvent & {
+  attendees: (DashboardEvent["attendees"][number] & { checked_in_at: string | null })[];
+};
+
+export default async function HostDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ past?: string }>;
+}) {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  const [{ userId }, { past: pastParam }] = await Promise.all([
+    getCurrentProfile(),
+    searchParams,
+  ]);
+  const showAllPast = pastParam === "all";
 
   const [{ data: eventsData }, { data: stats }, { data: viewRows }] =
     await Promise.all([
       supabase
         .from("events")
         .select(
-          `*, attendees:event_attendees(${ATTENDEE_COLUMNS}, profile:profiles(*)), series:party_series(frequency, active)`
+          "id, title, start_time, end_time, timezone, status, capacity, attendees:event_attendees(user_id, status)",
         )
         .eq("host_id", userId!)
+        // Cancelled and declined RSVPs count for nothing here.
+        .in("attendees.status", ["going", "waitlist", "requested"])
         .order("start_time", { ascending: false }),
       supabase
         .from("host_stats")
@@ -36,22 +61,21 @@ export default async function HostDashboardPage() {
       supabase.rpc("host_party_views"),
     ]);
 
-  const loaded = (eventsData ?? []) as unknown as HostedEvent[];
+  const loaded = (eventsData ?? []) as unknown as DashboardEvent[];
   // Check-ins come from party_presence() (migration 00048).
   const presence = await loadPresence(
     supabase,
     loaded.map((e) => e.id),
   );
-  const events: HostedEvent[] = loaded.map((e) => ({
+  const events: DashboardRow[] = loaded.map((e) => ({
     ...e,
     attendees: withPresence(e.id, e.attendees, presence),
   }));
-  const upcoming = events.filter(
-    (e) => e.status === "published" && new Date(e.start_time) > new Date(),
-  );
-  const past = events.filter(
-    (e) => e.status === "completed" || new Date(e.start_time) <= new Date(),
-  );
+  const now = new Date();
+  const { upcoming, past } = splitParties(events, now);
+  // All upcoming parties, the most recent past ones and any past party
+  // the host can still act on; the rest are a tap away.
+  const pastShown = visiblePast(past, { showAll: showAllPast, now });
 
   const views = new Map<string, number>(
     ((viewRows ?? []) as { event_id: string; viewers: number }[]).map((r) => [
@@ -117,7 +141,15 @@ export default async function HostDashboardPage() {
         {hasParties && (
           <div className="space-y-6 lg:col-start-1 lg:row-start-1">
             <Section title="Upcoming" events={upcoming} />
-            <Section title="Past" events={past} />
+            <Section title="Past" events={pastShown} />
+            {pastShown.length < past.length && (
+              <Link
+                href="/profile/hosting?past=all"
+                className="block px-1 text-sm font-semibold text-spud-500"
+              >
+                Show all {past.length} past parties
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -175,7 +207,7 @@ function Section({
   events,
 }: {
   title: string;
-  events: HostedEvent[];
+  events: DashboardRow[];
 }) {
   if (events.length === 0) return null;
   return (
@@ -195,6 +227,7 @@ function Section({
             <li key={e.id}>
               <Link
                 href={`/profile/hosting/${e.id}`}
+                prefetch={false}
                 className="flex items-center gap-4 p-4 transition-colors hover:bg-soil-800/[0.03]"
               >
                 <div className="min-w-0 flex-1">
