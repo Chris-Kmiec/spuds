@@ -47,15 +47,24 @@ export default async function ManagePartyPage({
   ]);
   const e = data as unknown as HostedEvent | null;
   if (!e) notFound();
-  // Check-ins come from party_presence() (migration 00048).
-  e.attendees = withPresence(e.id, e.attendees, await loadPresence(supabase, [e.id]));
 
-  // Guests' notes to the host are private (rsvp_notes, migration 00035):
-  // only the guest and the host can read them.
-  const { data: noteRows } = await supabase
-    .from("rsvp_notes")
-    .select("user_id, message")
-    .eq("event_id", e.id);
+  const requestedIds = e.attendees
+    .filter((a) => a.status === "requested")
+    .map((a) => a.user_id);
+  // Once the party is confirmed to be this host's, the three extras below
+  // don't depend on each other, so they load in one round.
+  const [presence, { data: noteRows }, attendedCounts] = await Promise.all([
+    // Check-ins come from party_presence() (migration 00048).
+    loadPresence(supabase, [e.id]),
+    // Guests' notes to the host are private (rsvp_notes, migration 00035):
+    // only the guest and the host can read them.
+    supabase.from("rsvp_notes").select("user_id, message").eq("event_id", e.id),
+    // Attendance history helps the host decide: parties each requester was
+    // checked in at (finished parties only, migration 00048).
+    loadShowedUpCounts(supabase, requestedIds),
+  ]);
+  e.attendees = withPresence(e.id, e.attendees, presence);
+
   const notes = new Map(
     ((noteRows ?? []) as { user_id: string; message: string }[]).map((n) => [
       n.user_id,
@@ -73,13 +82,6 @@ export default async function ManagePartyPage({
   const requested = e.attendees
     .filter((a) => a.status === "requested")
     .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
-
-  // Attendance history helps the host decide: parties each requester was
-  // checked in at (finished parties only, migration 00048).
-  const attendedCounts = await loadShowedUpCounts(
-    supabase,
-    requested.map((r) => r.user_id)
-  );
   const rate = rsvpRate(rsvpCount(e.attendees), Number(viewers));
   const label = statusLabel(e);
   const upcoming = label === "Live";

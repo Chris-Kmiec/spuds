@@ -95,6 +95,23 @@ can pick up cold. Last updated: 2027-01-02.
   been public). Migration 00021 is applied; **00022 (drops the old columns
   from `profiles`) runs only after the 00021 app code is live.**
 - **Reminders** run on a daily Vercel cron and are idempotent per attendee.
+- **Pages load in as few database rounds as they can** (2026-12-28). Each
+  `await` on a Supabase query is a round trip from Vercel to Supabase, so
+  a server component should start every query that doesn't need another's
+  result in one `Promise.all`, and only chain what truly depends on an
+  earlier answer (a party's id, the viewer's id). `getCurrentProfile()` is
+  two rounds (user, then profile) and `getBlockedIds()` one more, so start
+  them first and collect them later. Authorization checks (`notFound`,
+  `redirect`, host checks) still run before anything renders; a parallel
+  read that RLS answers with nothing for a 404 is fine, but the party
+  address is read only once the viewer is known to be the host (the edit
+  page reads it directly and fails loudly, so a bad read can't open the
+  form with an empty address). The own-profile page passes its row to
+  `getProfileViewDataFor()` through `publicProfile()` (`lib/profile.ts`),
+  which drops the home coordinates `getCurrentProfile` adds. The floor is
+  now the `(app)` layout itself (middleware `getUser`, then
+  `getCurrentProfile`, `getLiveParty` and the nav's unread count, about
+  five rounds), which every page shares.
 - **Don't `router.refresh()` after a server action that revalidates**
   (2026-12-28). When an action calls `revalidatePath`, Next already returns
   the re-rendered page in the action's response and the router applies it.
