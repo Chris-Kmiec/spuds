@@ -49,7 +49,7 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-4">
       {/* Clear the unread badge now that the inbox is open. */}
-      <MarkAllRead hasUnread={hasUnread} />
+      <MarkAllRead userId={userId} hasUnread={hasUnread} />
 
       <PageHeader title="Notifications" />
 

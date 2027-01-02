@@ -95,6 +95,10 @@ can pick up cold. Last updated: 2027-01-02.
   been public). Migration 00021 is applied; **00022 (drops the old columns
   from `profiles`) runs only after the 00021 app code is live.**
 - **Reminders** run on a daily Vercel cron and are idempotent per attendee.
+- **Notifications are marked read from the browser** (2027-01-02): opening the
+  inbox runs one Supabase update from the client (`mark-read.tsx`), which
+  row-level security limits to your own rows. There is no server action, so
+  opening the inbox costs no function run and no extra auth lookups.
 - **Pages load in as few database rounds as they can** (2026-12-28). Each
   `await` on a Supabase query is a round trip from Vercel to Supabase, so
   a server component should start every query that doesn't need another's
