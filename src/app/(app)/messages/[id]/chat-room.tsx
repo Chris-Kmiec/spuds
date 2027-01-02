@@ -76,10 +76,15 @@ export function ChatRoom({
         const id = (payload as { id?: string }).id;
         if (!id || shown.current.some((m) => m.id === id)) return;
         void fetchMessage(id);
-      })
-      .subscribe();
+      });
+    // The join must carry the person's token (see notification-bell.tsx).
+    let gone = false;
+    void supabase.realtime.setAuth().then(() => {
+      if (!gone) channel.subscribe();
+    });
 
     return () => {
+      gone = true;
       supabase.removeChannel(channel);
     };
   }, [supabase, conversationId]);

@@ -199,7 +199,8 @@ test("the bell counts up live when something happens", async ({ as }) => {
     });
     ws.on("framereceived", (frame) => {
       const text = String(frame.payload);
-      if (text.includes('"phx_reply"') && text.includes('"topic":"realtime:') && text.includes('"status":"ok"')) {
+      // Frames are arrays: [join_ref, ref, "realtime:<topic>", "phx_reply", {status}]
+      if (text.includes('"phx_reply"') && text.includes('"realtime:') && text.includes('"status":"ok"')) {
         confirmed += 1;
         lastChange = Date.now();
       }

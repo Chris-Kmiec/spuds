@@ -761,7 +761,12 @@ skipped as before). 00051 applies twice.
   message pushed to every client on both paths; over it, `postgres_changes`
   closed the channel, broadcast drops the message and the channel stays
   up (the bell is re-seeded from the server on every navigation, the chat
-  shows the message on the next load). `realtime.messages` policies are
+  shows the message on the next load). A private join must carry the
+  person's token: supabase-js fetches it asynchronously, so `subscribe()`
+  straight after `channel()` sends the first join without it, Realtime
+  refuses it (after several seconds) and realtime-js rejoins; anything
+  sent in between is missed. Both clients `await supabase.realtime.setAuth()`
+  before subscribing. `realtime.messages` policies are
   now part of the drift check. The two tables are still in the
   `supabase_realtime` publication (no subscriber, no polling); dropping
   them is a later cleanup once no old client remains.

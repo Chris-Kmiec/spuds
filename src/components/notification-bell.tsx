@@ -15,9 +15,17 @@ const store = createUnreadStore((userId, onNew) => {
   const supabase = createClient();
   const channel = supabase
     .channel(`user:${userId}`, { config: { private: true } })
-    .on("broadcast", { event: "notification" }, onNew)
-    .subscribe();
+    .on("broadcast", { event: "notification" }, onNew);
+  // Private topics need the person's token in the join itself. The client
+  // fetches it asynchronously; joining before it has arrived sends the
+  // join without it, which Realtime refuses (and takes seconds to), so
+  // wait for it first.
+  let gone = false;
+  void supabase.realtime.setAuth().then(() => {
+    if (!gone) channel.subscribe();
+  });
   return () => {
+    gone = true;
     supabase.removeChannel(channel);
   };
 });
