@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { SIGNUP_AGREEMENT, TERMS_VERSION } from "@/lib/legal-status";
-import { safeNext } from "@/lib/utils";
+import { roughCoordinate, safeNext } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userMessage } from "@/lib/errors";
@@ -45,11 +45,19 @@ export async function saveOnboarding(input: {
     .eq("id", user.id);
   if (pError) return { error: userMessage(pError) };
 
-  // Coordinates are private: only this user can read them back.
+  // Coordinates are private: only this user can read them back. Even so we
+  // keep a rough point, never where they are standing (docs/legal/privacy.md).
+  const located =
+    input.latitude != null && input.longitude != null &&
+    Math.abs(input.latitude) <= 90 && Math.abs(input.longitude) <= 180;
   const { error: privError } = await supabase
     .from("profile_private")
     .upsert(
-      { user_id: user.id, latitude: input.latitude, longitude: input.longitude },
+      {
+        user_id: user.id,
+        latitude: located ? roughCoordinate(input.latitude!) : null,
+        longitude: located ? roughCoordinate(input.longitude!) : null,
+      },
       { onConflict: "user_id" }
     );
   if (privError) return { error: userMessage(privError) };

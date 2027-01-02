@@ -100,9 +100,9 @@ test("with the agreement switched on: signup needs the box ticked, and the answe
   await expect(box).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" }).first()).toHaveAttribute("href", "/terms");
 
-  await page.getByPlaceholder(/Username/).fill(name);
-  await page.getByPlaceholder("Email").fill(`${name}@example.test`);
-  await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
+  await page.getByLabel(/^Username/).fill(name);
+  await page.getByLabel(/^Email/).fill(`${name}@example.test`);
+  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
 
   // Unticked: the browser stops the form. Get past the browser, and the
   // server refuses too.
@@ -114,7 +114,7 @@ test("with the agreement switched on: signup needs the box ticked, and the answe
   expect((await adminClient().from("profiles").select("id").eq("username", name)).data).toEqual([]);
 
   // Ticked: the account is made and the agreement saved with its version.
-  await page.getByPlaceholder(/Password/).fill("spuds-test-pass-123");
+  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/onboarding/);

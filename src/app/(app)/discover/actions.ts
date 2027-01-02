@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { userMessage } from "@/lib/errors";
+import { roughCoordinate } from "@/lib/utils";
 
 /**
  * Saves where the viewer roughly is, so Discover opens near them next time.
@@ -23,8 +24,8 @@ export async function saveMyLocation(lat: number, lng: number, label?: string) {
   const { error } = await supabase.from("profile_private").upsert(
     {
       user_id: user.id,
-      latitude: Math.round(lat * 100) / 100,
-      longitude: Math.round(lng * 100) / 100,
+      latitude: roughCoordinate(lat),
+      longitude: roughCoordinate(lng),
     },
     { onConflict: "user_id" },
   );

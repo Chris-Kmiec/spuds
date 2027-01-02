@@ -11,7 +11,7 @@ import { useState, useTransition } from "react";
  * "Your party is on", shown at the top of every screen while a party you
  * host or are going to is live. For a guest who hasn't checked in it carries
  * the "I'm here" button, so opening Spuds anywhere is one tap from the list
- * of who's there. Hidden on that party's own page, which has the full thing.
+ * of who's there. The party page has the full thing and sits outside this layout.
  */
 export function LivePartyBanner({ party }: { party: LiveParty }) {
   const pathname = usePathname();
@@ -19,7 +19,6 @@ export function LivePartyBanner({ party }: { party: LiveParty }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const href = `/events/${party.id}`;
-  if (pathname === href) return null;
 
   const waiting = party.role === "guest" && !party.checkedIn;
 

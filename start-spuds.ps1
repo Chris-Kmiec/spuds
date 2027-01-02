@@ -4,8 +4,6 @@
 #   3. the Next.js dev server on Windows
 # Usage: right-click > Run with PowerShell, or `powershell -File start-spuds.ps1`
 
-$ErrorActionPreference = "Continue"
-
 Write-Host "Starting WSL keep-alive..." -ForegroundColor Cyan
 Start-Process wsl -ArgumentList "-d Ubuntu -u root -- sleep infinity" -WindowStyle Hidden
 

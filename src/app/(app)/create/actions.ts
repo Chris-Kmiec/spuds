@@ -5,6 +5,13 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userMessage } from "@/lib/errors";
+import { knownTz } from "@/lib/utils";
+
+/** The forms send an end after midnight as the next day, so this is a mistake. */
+function endsBeforeItStarts(start: string, end: string | null) {
+  return !!end && new Date(end) <= new Date(start);
+}
+const END_ERROR = "The party has to end after it starts.";
 
 export type NewEventInput = {
   title: string;
@@ -24,7 +31,6 @@ export type NewEventInput = {
   longitude: number | null;
   capacity: number;
   price: number;
-  skill_level: string;
   join_mode: "open" | "approval";
   visibility?: "public" | "invite";
   equipment: string;
@@ -45,6 +51,7 @@ export async function createEvent(input: NewEventInput) {
   if (!input.start_time) return { error: "Pick a date and time." };
   if (new Date(input.start_time) < new Date())
     return { error: "Start time must be in the future." };
+  if (endsBeforeItStarts(input.start_time, input.end_time)) return { error: END_ERROR };
 
   const { data, error } = await supabase
     .from("events")
@@ -60,12 +67,11 @@ export async function createEvent(input: NewEventInput) {
       platforms: input.platforms,
       start_time: input.start_time,
       end_time: input.end_time,
-      timezone: input.timezone || "America/Detroit",
+      timezone: knownTz(input.timezone),
       location_name: input.location_name.trim() || null,
       address: input.address.trim() || null,
       capacity: Math.max(2, Math.min(200, input.capacity)),
       price: Math.max(0, input.price),
-      skill_level: input.skill_level,
       join_mode: input.join_mode === "approval" ? "approval" : "open",
       visibility: input.visibility === "invite" ? "invite" : "public",
       equipment: input.equipment.trim() || null,
@@ -92,25 +98,11 @@ export async function createEvent(input: NewEventInput) {
   redirect(`/events/${data.id}/share?new=1`);
 }
 
-export type EditEventInput = {
-  title: string;
-  description: string;
-  image_url: string;
-  games: string[];
-  platforms: string[];
-  start_time: string; // ISO
-  end_time: string | null;
-  location_name: string;
-  address: string;
-  latitude: number | null;
-  longitude: number | null;
-  capacity: number;
-  price: number;
-  join_mode: "open" | "approval";
-  visibility?: "public" | "invite";
-  equipment: string;
-  rules: string;
-};
+/** What can still change once a party is posted. */
+export type EditEventInput = Omit<
+  NewEventInput,
+  "event_type" | "timezone" | "community_id" | "repeat"
+>;
 
 export async function editEvent(eventId: string, input: EditEventInput) {
   const supabase = await createClient();
@@ -123,6 +115,7 @@ export async function editEvent(eventId: string, input: EditEventInput) {
   if (input.games.length === 0)
     return { error: "Pick at least one game." };
   if (!input.start_time) return { error: "Pick a date and time." };
+  if (endsBeforeItStarts(input.start_time, input.end_time)) return { error: END_ERROR };
 
   // Never shrink capacity below the number already confirmed as going.
   const { count: going } = await supabase
@@ -199,9 +192,6 @@ export async function setAttendance(attendeeId: string, present: boolean) {
     p_present: present,
   });
   if (error) {
-    // Migration 00017 not applied yet.
-    if (error.code === "PGRST202")
-      return { error: "Check-in isn't switched on yet." };
     return { error: userMessage(error) };
   }
   revalidatePath("/profile/hosting", "layout");
@@ -219,8 +209,6 @@ export async function setPartyRepeat(
     p_frequency: frequency,
   });
   if (error) {
-    if (error.code === "PGRST202")
-      return { error: "Repeating parties aren't switched on yet." };
     return { error: userMessage(error) };
   }
   revalidatePath("/profile/hosting", "layout");

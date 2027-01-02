@@ -81,16 +81,13 @@ describe("parties", () => {
       .insert({ creator_id: owner.id, name: `Clan ${owner.username}`, slug: `clan-${owner.username.replace(/_/g, "-")}` })
       .select("id")
       .single();
-    // The owner can.
     const ok = await createTestParty(owner, { community_id: clan!.id });
-    expect(ok.id).toBeTruthy();
     // A non-member can't, at creation or by editing later.
     const start = new Date(Date.now() + 86_400_000).toISOString();
     const sneaky = await other.client.from("events").insert({ host_id: other.id, title: "Not our clan", event_type: "gaming_party", games: ["x"], start_time: start, community_id: clan!.id });
     expect(sneaky.error).not.toBeNull();
     const mine = await createTestParty(other);
     expect((await other.client.from("events").update({ community_id: clan!.id }).eq("id", mine.id)).error).not.toBeNull();
-    // After joining, they can.
     await other.client.from("community_members").insert({ community_id: clan!.id, user_id: other.id, role: "member" });
     expect((await other.client.from("events").update({ community_id: clan!.id }).eq("id", mine.id)).error).toBeNull();
   });

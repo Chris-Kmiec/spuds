@@ -19,7 +19,7 @@ export default async function OnboardingPage({
 
   return (
     <div className="min-h-dvh bg-cream-50">
-      <OnboardingWizard username={profile?.username ?? "player"} next={next} />
+      <OnboardingWizard next={next} />
     </div>
   );
 }

@@ -87,6 +87,10 @@ The app follows the device's light/dark setting. `globals.css` swaps the values 
 - Pages are sections divided by a rule and spacing (see `Section` on the party page), not stacks of cards. Cards are for things you tap: a party, a clan, a list of rows.
 - Party page on wide screens (lg+): details on the left, a sticky booking box with the RSVP panel on the right.
 - Loading: routes have `loading.tsx` with `Skeleton` placeholders shaped like the page.
+  One placeholder per tap: a list screen with detail screens under it keeps
+  its own in an `(index)` folder, because one in the parent folder shows
+  first on every screen below. Screens without a shape of their own use
+  `ListLoading`.
 
 ## Cards
 

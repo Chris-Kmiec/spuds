@@ -2,7 +2,6 @@
 
 import { Mascot } from "@/components/brand";
 import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
 
 /**
  * Shown when a page fails to load or crashes. Never shows the error itself
@@ -16,10 +15,6 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
   return (
     <main className="flex min-h-[70dvh] flex-col items-center justify-center p-6 text-center">
       <Mascot className="size-24" />

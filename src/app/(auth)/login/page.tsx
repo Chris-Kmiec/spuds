@@ -5,6 +5,7 @@ import { login, type AuthState } from "../actions";
 import { DiscordButton } from "../discord-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -37,19 +38,19 @@ function LoginForm() {
 
       <form action={action} className="space-y-4">
         <input type="hidden" name="next" value={next ?? ""} />
-        <Input
-          name="email"
-          type="email"
-          placeholder="Email"
-          required
-          defaultValue={state.values?.email}
-        />
-        <Input
-          name="password"
-          type="password"
-          placeholder="Password"
-          required
-        />
+        <Field label="Email">
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+            defaultValue={state.values?.email}
+          />
+        </Field>
+        <Field label="Password">
+          <Input name="password" type="password" autoComplete="current-password" required />
+        </Field>
         {state.error && (
           <p className="text-sm font-medium text-red-500">{state.error}</p>
         )}

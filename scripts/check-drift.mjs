@@ -10,11 +10,10 @@
 //
 //   npm run db:drift                         needs PROD_DB_URL (see HANDOFF.md)
 //   npm run db:drift -- --live-file x.json   production's description saved to a file
-//   npm run db:drift -- --save-repo x.json   write the repo's description, compare nothing
 //
 // It only ever reads. The production connection runs one SELECT in a
 // read-only transaction.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import pg from "pg";
 
 const args = process.argv.slice(2);
@@ -25,10 +24,7 @@ const flag = (name) => {
 
 function loadLocalEnv() {
   try {
-    for (const line of readFileSync(".env.test.local", "utf8").split("\n")) {
-      const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
-      if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
-    }
+    process.loadEnvFile(".env.test.local"); // never overrides what is already set
   } catch {
     // CI exports these instead.
   }
@@ -146,13 +142,6 @@ try {
     throw new Error("No local database. Run `npm run db:start` first (it builds the repo side).");
   }
   const repo = await describe(process.env.TEST_DB_URL, { label: "The local database", local: true });
-
-  const saveRepo = flag("--save-repo");
-  if (saveRepo) {
-    writeFileSync(saveRepo, JSON.stringify(repo));
-    console.log(`Wrote the repo's description (${repo.length} items) to ${saveRepo}`);
-    process.exit(0);
-  }
 
   let live;
   const liveFile = flag("--live-file");
