@@ -732,6 +732,24 @@ timezone behind, which made `functions.test.ts` fail now and then.
 Verified on a fresh local stack: types, design and migration checks, unit
 (149), database (208, twice) and the local browser suite (208 passed, 8
 skipped as before). 00051 applies twice.
+## Performance wins (10WH, 2026-12-25)
+
+- **Guest lists without a function call per row** (migration
+  **00056_attendee_list_fast_path**, either order against the code). The
+  `event_attendees` SELECT policy called `can_see_party()` for every guest row
+  read (about 60 µs locally, 250 µs on the hosted instance); it was 8.6 of
+  the 9.7 ms of the party page's query in production and most of Discover's
+  and `/parties`' database time at scale. The policy now answers the common
+  case (published public party, no block with the host) with an index lookup
+  and one `blocked_user_ids()` call per query, and still hands everything
+  else to `can_see_party()`; the visible row set is identical for every role
+  (checked by diffing row ids on the 100k-row scale data; `blocked_user_ids()`
+  is now callable when logged out, returning nothing). Discover and
+  `/parties` also pass `start_time >= earliestLiveStart(now)` so Postgres
+  reads the start_time index from yesterday instead of walking every past
+  party. At scale (10k parties, 100k guest rows): Discover 72 → 6 ms and
+  `/parties` 202 → 17 ms in Postgres, 188 → 30 ms and 480 → 62 ms through
+  PostgREST; the party page's query 2.7 → 1.1 ms.
 
 ## Open items / next steps
 
