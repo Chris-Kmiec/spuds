@@ -4,11 +4,8 @@
  * answer when someone skips the app and calls the API directly.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { adminClient, createTestParty, createTestUser, rsvp } from "../support/supabase";
+import { adminClient, createTestParty, createTestUser, inHours, rsvp } from "../support/supabase";
 import { buildWorld, PRIVATE_ADDRESS, statusOf, type World } from "../support/world";
-
-const HOUR = 60 * 60 * 1000;
-const at = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
 
 async function goingCount(partyId: string) {
   const { count } = await adminClient().from("event_attendees").select("*", { count: "exact", head: true }).eq("event_id", partyId).eq("status", "going");
@@ -115,7 +112,7 @@ describe("which parties can be joined", () => {
   it("not a party that has already ended", async () => {
     const host = await createTestUser("host");
     const guest = await createTestUser("guest");
-    const party = await createTestParty(host, { start_time: at(-5), end_time: at(-2) });
+    const party = await createTestParty(host, { start_time: inHours(-5), end_time: inHours(-2) });
     const { error } = await rsvp(guest, party.id);
     expect(error).not.toBeNull();
   });
@@ -123,7 +120,7 @@ describe("which parties can be joined", () => {
   it("a party that has started but not ended is still open", async () => {
     const host = await createTestUser("host");
     const guest = await createTestUser("guest");
-    const party = await createTestParty(host, { start_time: at(-1), end_time: at(2) });
+    const party = await createTestParty(host, { start_time: inHours(-1), end_time: inHours(2) });
     const { data, error } = await rsvp(guest, party.id);
     expect(error).toBeNull();
     expect(data?.status).toBe("going");
@@ -194,7 +191,7 @@ describe("an RSVP row can't be bent into something else", () => {
   it("can't mark itself checked in", async () => {
     const host = await createTestUser("host");
     const guest = await createTestUser("guest");
-    const party = await createTestParty(host, { start_time: at(-1), end_time: at(2) });
+    const party = await createTestParty(host, { start_time: inHours(-1), end_time: inHours(2) });
     await guest.client.from("event_attendees").insert({ event_id: party.id, user_id: guest.id, status: "going", checked_in_at: new Date().toISOString() });
     await guest.client.from("event_attendees").update({ checked_in_at: new Date().toISOString() }).eq("event_id", party.id).eq("user_id", guest.id);
     const { data } = await adminClient().from("event_attendees").select("checked_in_at").eq("event_id", party.id).eq("user_id", guest.id).single();

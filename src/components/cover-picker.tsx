@@ -1,5 +1,3 @@
-"use client";
-
 import { PartyCover } from "@/components/party-cover";
 import { ImageUpload } from "@/components/ui/image-upload";
 import { usesGeneratedCover } from "@/lib/cover";
@@ -29,7 +27,6 @@ export function CoverPicker({
         <div className="relative h-36 overflow-hidden rounded-xl">
           <PartyCover
             party={{
-              id: "preview",
               title: title.trim() || "Your party",
               event_type: eventType,
               games,

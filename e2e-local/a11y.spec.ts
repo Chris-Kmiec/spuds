@@ -1,9 +1,8 @@
 /**
- * Accessibility: an automated check (axe, WCAG 2.1 A and AA) of every main
+ * Accessibility: an automated check (axe, WCAG 2.2 A and AA) of every main
  * screen, in light and dark mode, on both viewports. It catches missing
  * labels and names, low contrast, bad roles and the like. It can't judge
- * whether the wording makes sense or the focus order feels right; those
- * were checked by hand (see HANDOFF.md).
+ * whether the wording makes sense or the focus order feels right.
  */
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
@@ -15,7 +14,6 @@ import {
   hoursFromNow,
   rsvp,
   test,
-  type TestUser,
 } from "./support/app";
 
 async function check(page: Page, label: string) {
@@ -62,7 +60,6 @@ for (const scheme of ["light", "dark"] as const) {
         `/events/00000000-0000-4000-8000-000000000000?invite=${"a".repeat(32)}`,
       ]) {
         await page.goto(path);
-        await page.waitForLoadState("networkidle");
         await check(page, `${scheme} ${path}`);
       }
     });
@@ -96,7 +93,6 @@ for (const scheme of ["light", "dark"] as const) {
         "/create",
       ]) {
         await page.goto(path);
-        await page.waitForLoadState("networkidle");
         await check(page, `${scheme} ${path}`);
       }
       // The RSVP sheet, open.
@@ -181,13 +177,11 @@ for (const scheme of ["light", "dark"] as const) {
       const hostPage = await as(host);
       for (const path of ["/profile/hosting", `/profile/hosting/${party.id}`, `/profile/hosting/${live.id}`, `/events/${party.id}/edit`, `/events/${party.id}/share`, `/messages/${chat!.id}`]) {
         await hostPage.goto(path);
-        await hostPage.waitForLoadState("networkidle");
         await check(hostPage, `${scheme} host ${path}`);
       }
-      const guestPage = await as(guest as TestUser);
+      const guestPage = await as(guest);
       for (const path of [`/events/${past.id}`, `/events/${live.id}/crew`]) {
         await guestPage.goto(path);
-        await guestPage.waitForLoadState("networkidle");
         await check(guestPage, `${scheme} guest ${path}`);
       }
     });

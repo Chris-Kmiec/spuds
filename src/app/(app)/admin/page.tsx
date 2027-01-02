@@ -1,7 +1,6 @@
 import { DemoSwitch } from "./demo-switch";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { getCurrentProfile } from "@/lib/data";
 import { getDemoMode } from "@/lib/demo-mode";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -28,8 +27,7 @@ type Totals = {
 };
 
 function weekLabel(start: string, index: number) {
-  const [y, m, d] = start.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+  const date = new Date(start).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -53,10 +51,9 @@ function Stat({ value, label }: { value: number; label: string }) {
  * leave out the demo accounts and demo parties.
  */
 export default async function AdminPage() {
-  const { userId } = await getCurrentProfile();
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!userId || isAdmin !== true) notFound();
+  if (isAdmin !== true) notFound();
 
   const [{ data: weekRows }, { data: totalsData }, demoMode] = await Promise.all([
     supabase.rpc("admin_weekly_numbers", { p_weeks: 8 }),

@@ -3,16 +3,12 @@ import { Logo, Mascot } from "@/components/brand";
 import { ChatVisual, MapVisual, SafetyVisual, WeeklyVisual } from "@/components/landing-visuals";
 import { LegalLinks } from "@/components/legal-page";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/server";
 import { KeyRound, MessageCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 /**
- * The front door, for anyone anywhere. Like Discord's: a hero, then each
- * value prop gets a big section of its own with a product visual,
- * alternating sides, then one last call to action. Hero copy comes from the
- * product brief (spuds_product_description), tilted toward gaming.
+ * The front door, for anyone anywhere. Hero copy comes from the product
+ * brief, tilted toward gaming.
  */
 // The landing page is always in the dark theme (see .theme-dark in globals.css),
 // so the browser bar matches it whatever the device setting.
@@ -41,14 +37,9 @@ const VALUE_PROPS = [
   },
 ];
 
-export default async function LandingPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (user) redirect("/discover");
-
+// Signed-in people never see this page: the middleware sends them to
+// Discover. Nothing here depends on the visitor, so Next builds it once.
+export default function LandingPage() {
   return (
     <main className="theme-dark min-h-dvh overflow-x-hidden bg-cream-50 text-soil-800">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 lg:px-8">

@@ -4,6 +4,8 @@
  * follows the same rules: weekly, every 2 weeks, or monthly on the same
  * weekday of the month ("2nd Thursday"; a 5th week counts as the 4th).
  */
+import { knownTz } from "./utils";
+
 export type RepeatFrequency = "weekly" | "biweekly" | "monthly";
 
 export const REPEAT_OPTIONS: { value: RepeatFrequency; label: string }[] = [
@@ -23,7 +25,7 @@ const ORDINALS = ["1st", "2nd", "3rd", "4th"];
 
 function localParts(iso: string, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
+    timeZone: knownTz(timeZone),
     weekday: "long",
     day: "numeric",
   }).formatToParts(new Date(iso));

@@ -34,7 +34,7 @@ function readDismissed() {
  * after "Not now". Android uses the browser's own prompt; iPhone has none,
  * so it gets the two taps spelled out.
  */
-export function InstallPrompt({ className }: { className?: string }) {
+export function InstallPrompt() {
   const [mode, setMode] = useState<InstallMode>(null);
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export function InstallPrompt({ className }: { className?: string }) {
   }
 
   return (
-    <Card className={className}>
+    <Card>
       <section aria-labelledby="install-title" className="relative p-4 pr-12">
         <button
           type="button"

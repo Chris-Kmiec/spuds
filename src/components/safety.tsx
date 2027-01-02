@@ -37,17 +37,19 @@ export function ReportSheet({
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  /** null until a block was asked for, then whether it worked */
+  const [blocked, setBlocked] = useState<boolean | null>(null);
   const [pending, startTransition] = useTransition();
-  const dialogRef = useDialogFocus<HTMLDivElement>(open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, onClose);
 
   if (!open) return null;
+
+  /** The report is already in by now, so a failed block is told and retried on its own. */
+  async function block() {
+    if (!reportedUserId) return;
+    const res = await blockUser(reportedUserId, path).catch(() => ({ error: "failed" }));
+    setBlocked(!res.error);
+  }
 
   function submit() {
     if (!reason) return setError("Pick a reason.");
@@ -57,7 +59,7 @@ export function ReportSheet({
       if (res.error) return setError(res.error);
       // Nothing on any page shows a report, and blocking redraws the page
       // through the action's own response, so no refresh is needed.
-      if (alsoBlock && reportedUserId) await blockUser(reportedUserId, path);
+      if (alsoBlock) await block();
       setDone(true);
     });
   }
@@ -95,10 +97,28 @@ export function ReportSheet({
             <p className="text-soil-800/70">
               We read every report and will look into it. They won&apos;t
               know it was you.
-              {alsoBlock && reportedUserId
-                ? " You've also blocked them."
-                : ""}
+              {blocked ? " You've also blocked them." : ""}
             </p>
+            {blocked === false && (
+              <div className="space-y-2">
+                <p role="alert" className="text-sm font-semibold text-red-600">
+                  We couldn&apos;t block them, so they can still reach you.
+                </p>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  disabled={pending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      await block();
+                      router.refresh();
+                    })
+                  }
+                >
+                  {pending ? "Blocking…" : "Try blocking again"}
+                </Button>
+              </div>
+            )}
             <p className="text-sm text-soil-800/70">
               If you&apos;re in danger right now, call 911.
             </p>

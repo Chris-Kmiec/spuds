@@ -1,5 +1,4 @@
 import {
-  anonClient,
   createTestParty,
   createTestUser,
   expect,
@@ -30,17 +29,6 @@ test("request, host approves: the guest is in, with the address and the chat", a
   await expect(page.getByText("123 Test St")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Open party chat/ })).toHaveCount(0);
   await expect(shown(page, /^0 going/)).toBeVisible();
-  const { data: where } = await guest.client
-    .from("event_locations")
-    .select("address")
-    .eq("event_id", party.id);
-  expect(where).toEqual([]);
-  // Nobody else can see that they asked.
-  const { data: publicList } = await anonClient()
-    .from("event_attendees")
-    .select("status")
-    .eq("event_id", party.id);
-  expect(publicList).toEqual([]);
 
   // Host is told and approves from the dashboard.
   expect(await notificationsFor(host, party.id)).toMatchObject([

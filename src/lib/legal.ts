@@ -81,11 +81,7 @@ export function stripNotes(markdown: string) {
   const kept: string[] = [];
   for (const block of blocks) {
     // A paragraph that is nothing but notes goes entirely.
-    if (block.replace(NOTE, "").trim() === "" && NOTE.test(block)) {
-      NOTE.lastIndex = 0;
-      continue;
-    }
-    NOTE.lastIndex = 0;
+    if (block.replace(NOTE, "").trim() === "") continue;
     kept.push(
       block
         .replace(NOTE, TO_CONFIRM)
@@ -154,16 +150,8 @@ export function parseLegal(markdown: string): LegalPage {
       const ordered = /^\s*\d+\./.test(line);
       const items: ListItem[] = [];
       // An item runs until the next marker; deeper indentation nests.
-      while (i < lines.length && (isListLine(lines[i]) || /^\s{2,}\S/.test(lines[i]))) {
-        const m = /^(\s*)(?:[-*]|\d+\.)\s+(.*)$/.exec(lines[i]);
-        if (!m) {
-          // A wrapped line: belongs to the item (or sub-item) above.
-          const target = items[items.length - 1];
-          const last = target?.children[target.children.length - 1] ?? target;
-          if (last) last.content = parseInline(`${plain(last.content)} ${lines[i].trim()}`);
-          i++;
-          continue;
-        }
+      while (i < lines.length && isListLine(lines[i])) {
+        const m = /^(\s*)(?:[-*]|\d+\.)\s+(.*)$/.exec(lines[i])!;
         const item: ListItem = { content: [], children: [] };
         let text = m[2];
         const nested = m[1].length >= 2 && items.length > 0;
@@ -217,8 +205,7 @@ export function parseLegal(markdown: string): LegalPage {
 
 /** "2026-12-21" -> "December 21, 2026" */
 export function formatUpdated(date: string) {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+  return new Date(date).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
