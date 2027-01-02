@@ -34,7 +34,7 @@ can pick up cold. Last updated: 2027-01-02.
 | Sharing | **Party pages are public** (no account needed), rich Discord/iMessage previews (`lib/party-preview.tsx`), Share button; sign-up/Discord/onboarding all return to the party with the RSVP sheet open. Publishing lands hosts on `/events/:id/share` (preview card + ready-to-paste invite); "Invite people" brings them back. Guests who RSVP "going" land straight on `/events/:id/share?rsvp=1` ("You're in!", invite in a guest's voice: "I'm going to … come with me!"), and the going bar keeps an "Invite friends" button; "Can't make it?" (with a confirm) sits at the bottom of the party page, under the party chat. Every share link carries the sharer's username (`?from=`, `partyInvitePath`): the party page shows "Dana invited you" to anyone not already going, the link preview title becomes "Dana invited you to …", and the inviter survives sign-up and onboarding. Nothing is stored yet |
 | Waitlist | **Auto-promotion** when a spot frees up, and when a host raises capacity |
 | Hosting | Create wizard, **edit party**, host dashboard w/ attendees + stats, cancel |
-| Host analytics | Unique views per party (`party_views`, migration 00016), RSVP rate, repeat-guest rate, shown overall and per party on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there). Views tracked from 2026-12-08 on; the host's own visits and headless browsers (incl. e2e) aren't counted |
+| Host analytics | Unique views per party (`party_views`, migration 00016), RSVP rate, repeat-guest rate, shown overall and per party on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there). The tracker never sent its request until the fix on `claude/fix-party-views` (2027-01-02, below), so viewer counts start from zero on the day it ships; the host's own visits and headless browsers (incl. e2e) aren't counted |
 | Attendance check-in | Hosts tick off who came on `/profile/hosting` (the host dashboard, linked from Profile; `/create/manage` redirects there), from 1h before start until 7 days after the end (party page shows the host a "Check in" shortcut then). Feeds an Attendance stat on the host dashboard (only parties where the host checked anyone in) and a "Showed up to N parties" badge on profiles. Guests can't check themselves in: `checked_in_at` is only writable through `set_attendance()` (migration 00017, enforced by trigger) |
 | After-party connect | `/events/:id/crew` ("Who did you play with?"): the host + checked-in guests (or all confirmed guests if nobody was checked in), each with Follow / Message, plus "Follow everyone" and a review nudge. Linked from the party page once it starts. An hourly `pg_cron` job (`after-party-nudges`, migration 00019) sends an in-app notification at 10:00 party-local time the day after, once per person per party, only if the crew has 2+ people. Crew rule lives in both `src/lib/crew.ts` and the SQL — keep in sync |
 | Repeating parties | Hosts pick Just once / Every week / Every 2 weeks / Every month when creating a party, or later on the host dashboard. Monthly means the same weekday of the month ("2nd Thursday"; a 5th week counts as the 4th). Hourly job `create-next-parties` (:40, migration 00020) copies the latest party in an active series once it ends (details, private address, clan), shifted in the party's own timezone, and sends a `party_repeat` in-app notification to its confirmed guests. One upcoming party per series. Cards get a "Weekly" badge; the party page says "Every Thursday". `lib/repeat.ts` |
@@ -758,6 +758,14 @@ code).
 - **Signed-out visitors** no longer get guests' names in the party page's
   code. The API still gives names and who is going to anyone with the
   public key; see the open item below.
+- **Party views were never recorded** (fixed on `claude/fix-party-views`,
+  2027-01-02, no migration). The party page's tracker dropped the Supabase
+  call with `void`; the query builder only sends when awaited or
+  `.then()`-ed, so production's `party_views` had 0 rows and every host
+  saw 0 viewers. `lib/party-view.ts` now sends it (unit tested, and
+  `e2e-local/party-views.spec.ts` poses as a person to see a row appear).
+  Hosts' viewer counts start from zero on the day this ships; nothing
+  before it can be recovered.
 
 **2. Low-risk cuts.** About 540 lines fewer, no behaviour meant to change.
 The medium- and high-risk findings were left alone.
