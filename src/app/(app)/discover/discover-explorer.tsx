@@ -30,6 +30,7 @@ import { CalendarDays, Heart, MapPin, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { saveMyLocation } from "./actions";
 import { AreaPicker } from "@/components/area-picker";
+import type { PartiesMap as PartiesMapComponent } from "@/components/parties-map";
 import type { PickedArea } from "@/lib/place-search";
 import {
   useEffect,
@@ -40,11 +41,23 @@ import {
   useSyncExternalStore,
 } from "react";
 
+type MapProps = React.ComponentProps<typeof PartiesMapComponent>;
+
+// If the map's code never arrives (the connection dropped while it was
+// downloading), the map stays blank and the list simply shows every party,
+// rather than the whole screen failing.
+function MapUnavailable({ className }: MapProps) {
+  return <div className={cn("bg-cream-100", className)} />;
+}
+
 // The map library is by far the heaviest thing on this screen (about 500 KB).
 // Loading it separately lets the list and search appear and respond first;
 // the map fills in behind them a moment later.
-const PartiesMap = dynamic(
-  () => import("@/components/parties-map").then((m) => m.PartiesMap),
+const PartiesMap = dynamic<MapProps>(
+  () =>
+    import("@/components/parties-map")
+      .then((m) => m.PartiesMap)
+      .catch(() => MapUnavailable),
   { ssr: false, loading: () => <div className="size-full bg-cream-100" /> },
 );
 
