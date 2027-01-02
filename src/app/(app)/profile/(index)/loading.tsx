@@ -2,13 +2,17 @@ import { Card } from "@/components/ui/card";
 import { LoadingLabel, Skeleton } from "@/components/ui/skeleton";
 
 /**
- * The shape of `ProfileView`: the centred identity card, then the games.
+ * The shape of `ProfileView`: the centred identity card, then the games
+ * (beside it on wide windows).
  * In `(index)` so it covers this screen only: one in the parent folder also
  * covers the screens below, which then show two placeholders in a row.
  */
 export default function Loading() {
   return (
-    <div className="space-y-4 pt-2">
+    <div
+      data-page="wide"
+      className="grid grid-cols-1 gap-4 pt-2 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-x-8"
+    >
       <LoadingLabel>Loading profile</LoadingLabel>
       <Card className="flex flex-col items-center p-6">
         <Skeleton className="size-24 rounded-full" />

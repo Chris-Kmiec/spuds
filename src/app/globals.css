@@ -186,6 +186,59 @@ h3 {
   );
 }
 
+/* The list with no chat open: nothing beside it to show yet. */
+.chat-pane-empty {
+  display: none;
+}
+
+/* Messages on wide windows: the list and the open chat side by side, each
+   scrolling on its own under the top bar. Only when there's a chat to show
+   (see data-page in (app)/layout.tsx). Keep in sync with lg:. */
+@media (min-width: 1024px) {
+  main:has([data-page="split"]) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - env(safe-area-inset-top));
+    max-width: none;
+    padding: var(--top-nav-h) 0 0;
+    overflow: hidden;
+  }
+  /* the "your party is on" banner */
+  main:has([data-page="split"]) > aside {
+    margin: 1rem;
+  }
+  .chat-panes:has([data-page="split"]) {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 360px minmax(0, 1fr);
+    min-height: 0;
+  }
+  .chat-panes:has([data-page="split"]) > .chat-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: 1px solid
+      color-mix(in srgb, var(--color-soil-800) 10%, transparent);
+    padding: 1rem 0.75rem;
+  }
+  .chat-panes:has([data-page="split"]) > .chat-pane {
+    min-height: 0;
+    padding: 0 1rem;
+  }
+  .chat-panes:has([data-page="split"]) > .chat-pane-empty {
+    display: grid;
+    place-items: center;
+  }
+  .chat-shell {
+    height: 100%;
+    margin-bottom: 0;
+  }
+  .chat-scroll {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
+
 /* Hide scrollbars on horizontal card rails while keeping scroll */
 .scroll-rail {
   scrollbar-width: none;
