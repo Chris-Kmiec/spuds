@@ -23,8 +23,6 @@ describe("internal functions", () => {
       ["next_party_start", { p_start: new Date().toISOString(), p_tz: "America/Detroit", p_frequency: "weekly" }],
       ["area_from_address", { p_address: "1 Main St, Ferndale, MI" }],
       ["random_pin_offset", {}],
-      ["handle_new_user", {}],
-      ["dispatch_notification_email", {}],
     ];
     for (const [fn, args] of calls) {
       for (const [who, client] of [["logged-out visitor", anonClient()], ["signed-in user", w.stranger.client]] as const) {

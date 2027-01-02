@@ -1,7 +1,7 @@
 # Spuds — handoff / current state
 
 Living document. **Update it when you finish something**, so any future session
-can pick up cold. Last updated: 2026-12-25.
+can pick up cold. Last updated: 2026-12-30.
 
 `CLAUDE.md` at the repo root loads the standing rules into every session.
 **Read these too:** `docs/PRODUCT.md` (product principles),
@@ -171,8 +171,10 @@ npm run test:e2e:local -- rsvp --project mobile   # one file, one viewport
 | `hosting.spec.ts` | the wizard for each of the four party types; edit; cancel; only the host can edit |
 | `rsvp.spec.ts` | RSVP with guests and a message; full party, waitlist, promotion on cancel and on raised capacity; friend-going alerts |
 | `request-to-join.spec.ts` | request, approve (going, or waitlist when full), decline (no re-request), withdraw; address and chat only once approved; nobody approves themselves |
-| `safety.spec.ts` | block (RSVP, follow, DM, Discover, both ways) and unblock; report a party and a person; reports can't be read back |
+| `safety.spec.ts` | block (RSVP, follow, DM, Discover, both ways) and unblock; report a party and a person |
 | `social.spec.ts` | live party chat, DMs, follow/unfollow, the live bell |
+| `party-times.spec.ts` | a party past midnight, one with no end time, one with a broken timezone |
+| `privacy.spec.ts` | rounded location, guests' names signed out, blocked people, a block that fails |
 | `after-party.spec.ts` | check-in and undo, who can check in and when, reviews, the "who did you play with" page |
 | `repeating.spec.ts` | setting and stopping repeats; `create_next_parties()` making the next party once, copying the address and join setting, telling past guests |
 | `discover.spec.ts` | finding a new party; drafts and cancelled parties hidden |
@@ -231,6 +233,7 @@ declined, a blocked user, a signed-in stranger, and a logged-out visitor.
 | `rsvp-rules.test.ts` | Capacity, the waitlist, which parties can be joined, Request to join, blocks: all enforced even when the app is skipped |
 | `chat.test.ts` | Who can get into a party chat or a DM |
 | `reviews.test.ts` | Only guests who went, only after the party, only of its host |
+| `party-times.test.ts` | Made-up timezones are refused; a party with no end time counts as on for four hours |
 | `ownership.test.ts` | Every table people write to: your own rows only; featured parties, clan roles and clan parties |
 | `functions.test.ts` | Each callable function called by people who shouldn't get anything from it |
 | `notes-and-limits.test.ts` | RSVP notes are private; size and format limits |
@@ -256,8 +259,7 @@ checked on 2026-12-21 (read-only): **no sign any of them was ever used.**
 
 All applied to production on 2026-12-21, after the code shipped. (00035
 had to follow the code: once it is applied, hosts only see guests' notes
-through the new host-dashboard code, which reads `rsvp_notes` and falls
-back to the old column.) The 17 notes that existed were moved across.
+through the new host-dashboard code, which reads `rsvp_notes`.) The 17 notes that existed were moved across.
 
 How RSVP writes are checked now (all BEFORE triggers on `event_attendees`,
 run in name order): `enforce_block_rsvp` → `enforce_join_mode` →
@@ -580,7 +582,7 @@ From a read-only security review. One migration, **00048_security_fixes**
 - Tests: `tests/db/security-fixes.test.ts`; `e2e-local/after-party.spec.ts`
   now expects the badge to wait until the party is over.
 
-## Small fixes (shipped 2026-12-25, main `405891b`; migration 00049 not yet applied)
+## Small fixes (shipped 2026-12-25, main `405891b`; migration 00049 applied to production, confirmed 2026-12-30)
 
 Three things from the "noticed along the way" lists, none needing a
 decision. **Migration 00049 can go before or after the code**: it only
@@ -697,7 +699,47 @@ Found on the way, not fixed:
 
 Next candidates for a side column: a clan's page and a hosted party's page.
 
+## Slop audit and bug fixes (on main `20e1170`; migration 00051 applied to production 2026-12-31)
+
+Every source and test file was read against a catalog of junk code. Two
+changes came out of it, in separate commits.
+
+**1. Bug fixes, with migration 00051.** It is
+safe before or after the code. Follow "Applying a migration" below.
+
+- **Late parties.** An end time earlier than the start now means the next
+  day (`partyTimes()` in `src/lib/utils.ts`). Before, an 8 PM to 1 AM party
+  was saved as ending before it began.
+- **No end time** means four hours everywhere: `partyEnd()` in the app, and
+  RSVPs, reviews and cancellation notices in the database (00051).
+- **Timezones.** The database refuses one it doesn't know (00051), and the
+  app falls back to Detroit through `knownTz()`. One bad row used to crash
+  Discover for everyone.
+- **Editing** reads the address itself and stops if that fails, so a save
+  can't erase it.
+- **Location** from onboarding is rounded to two decimals, about 1 km.
+- **Blocks** now also cover clan member lists, "Who did you play with?",
+  inbox previews and "invited you" cards. A block that fails says so.
+- **Signed-out visitors** no longer get guests' names in the party page's
+  code. The API still gives names and who is going to anyone with the
+  public key; see the open item below.
+
+**2. Low-risk cuts.** About 540 lines fewer, no behaviour meant to change.
+The medium- and high-risk findings were left alone.
+`tests/db/next-parties.test.ts` no longer leaves a party with a broken
+timezone behind, which made `functions.test.ts` fail now and then.
+
+Verified on a fresh local stack: types, design and migration checks, unit
+(149), database (208, twice) and the local browser suite (208 passed, 8
+skipped as before). 00051 applies twice.
+
 ## Open items / next steps
+
+**Needs a decision from Chris:**
+- [ ] Guests' names and who is going can be read through the API without
+      signing in (`profiles` and `event_attendees.user_id`). The pages hide
+      them. Closing it means changing what the public party page and the
+      share card are allowed to read.
 
 **Needs the user (dashboard access):**
 - [ ] Switch on the nightly drift check: five minutes, steps under

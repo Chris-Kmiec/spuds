@@ -8,6 +8,7 @@ import {
   placeSearchEnabled,
   retrievePlace,
   suggestPlaces,
+  type PickedPlace,
   type PlaceSuggestion,
 } from "@/lib/place-search";
 import { cn } from "@/lib/utils";
@@ -142,12 +143,7 @@ function PlaceSearch({
   onManual,
 }: {
   near: { lat: number; lng: number } | null;
-  onPick: (p: {
-    name: string;
-    address: string;
-    latitude: number;
-    longitude: number;
-  }) => void;
+  onPick: (p: PickedPlace) => void;
   onManual: () => void;
 }) {
   const listId = useId();

@@ -1,6 +1,4 @@
 // Design-system guardrail: fails if emoji appear in src/ outside the whitelist.
-// Whitelisted uses (see DESIGN.md): empty-state/confirmation illustrations,
-// reputation badges (product content), and the single greeting wave.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -8,9 +6,7 @@ const ROOT = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "
 const SRC = join(ROOT, "src");
 
 const WHITELIST = new Set([
-  "src/app/page.tsx", // landing mascot
   "src/lib/constants.ts", // reputation badges
-  "src/app/(app)/events/[id]/share/page.tsx", // "your party is live" moment
 ]);
 
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;

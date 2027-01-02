@@ -119,7 +119,6 @@ export function ProfileView({
 
       {wide && (
         <div className="space-y-4 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-          {/* gaming identity */}
           {hasGames(gp) && (
             <Card className="space-y-4 p-5">
               <h2 className="font-display text-lg font-extrabold">
@@ -140,7 +139,6 @@ export function ProfileView({
             </Card>
           )}
 
-          {/* reviews */}
           {data.reviews.length > 0 && (
             <Card className="space-y-4 p-5">
               <h2 className="font-display text-lg font-extrabold">

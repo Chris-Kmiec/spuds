@@ -25,14 +25,13 @@ import {
   pulsingIds,
   yourGame,
 } from "@/lib/map-pins";
-import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
+import { cn, formatEventDate, formatEventTime, roughCoordinate } from "@/lib/utils";
 import { CalendarDays, Heart, MapPin, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { saveMyLocation } from "./actions";
 import { AreaPicker } from "@/components/area-picker";
 import type { PickedArea } from "@/lib/place-search";
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -63,8 +62,6 @@ function useIsDesktop() {
   );
 }
 
-const NO_GAMES: string[] = [];
-
 type Viewer = { latitude: number | null; longitude: number | null } | null;
 
 /**
@@ -76,27 +73,27 @@ type Viewer = { latitude: number | null; longitude: number | null } | null;
 export function DiscoverExplorer({
   parties,
   forYouIds,
-  favoriteGames = NO_GAMES,
+  favoriteGames,
   viewer: savedViewer,
   center: savedCenter,
-  areaLabel = null,
+  areaLabel,
   token,
   filtering,
-  initialSnap = "half",
+  initialSnap,
   topBar,
   footnote,
 }: {
   parties: EventCardData[];
   forYouIds: string[];
   /** the viewer's own games, for the "your game" marker */
-  favoriteGames?: string[];
+  favoriteGames: string[];
   viewer: Viewer;
   center: { lat: number; lng: number };
   /** the place name on their profile, e.g. "Corktown, Detroit" */
-  areaLabel?: string | null;
+  areaLabel: string | null;
   token: string | null;
   filtering: boolean;
-  initialSnap?: Snap;
+  initialSnap: Snap;
   topBar: React.ReactNode;
   footnote?: React.ReactNode;
 }) {
@@ -112,8 +109,8 @@ export function DiscoverExplorer({
     if (hasSaved || !("geolocation" in navigator)) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const latitude = Math.round(pos.coords.latitude * 100) / 100;
-        const longitude = Math.round(pos.coords.longitude * 100) / 100;
+        const latitude = roughCoordinate(pos.coords.latitude);
+        const longitude = roughCoordinate(pos.coords.longitude);
         setGeo({ latitude, longitude });
         void saveMyLocation(latitude, longitude);
       },
@@ -149,8 +146,8 @@ export function DiscoverExplorer({
           new Promise<boolean>((resolve) => {
             navigator.geolocation.getCurrentPosition(
               (pos) => {
-                const latitude = Math.round(pos.coords.latitude * 100) / 100;
-                const longitude = Math.round(pos.coords.longitude * 100) / 100;
+                const latitude = roughCoordinate(pos.coords.latitude);
+                const longitude = roughCoordinate(pos.coords.longitude);
                 setPicked({ label: "Near you", latitude, longitude });
                 void saveMyLocation(latitude, longitude);
                 resolve(true);
@@ -258,10 +255,10 @@ export function DiscoverExplorer({
       setSelectedId(null);
   }, [parties, selectedId]);
 
-  const onSelect = useCallback((id: string | null) => {
+  function onSelect(id: string | null) {
     setSelectedId(id);
     if (id) setSnap("peek"); // get the list out of the way, like Zillow
-  }, []);
+  }
 
   // ---- dragging the sheet by its handle ----
   const drag = useRef<{
@@ -546,7 +543,6 @@ export function DiscoverExplorer({
             className="shrink-0 cursor-grab touch-none select-none px-4 pb-3 pt-2 active:cursor-grabbing"
           >
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-soil-800/15" />
-            {/* Phones: just the count, like Zillow's "25 homes for sale". */}
             <h1 className="font-display text-lg font-extrabold">{title}</h1>
           </div>
           <div

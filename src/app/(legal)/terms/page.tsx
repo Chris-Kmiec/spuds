@@ -1,13 +1,8 @@
-import { LegalPage } from "@/components/legal-page";
-import { LEGAL_DRAFT } from "@/lib/legal-status";
+import { LegalPage, legalMetadata } from "@/components/legal-page";
 
 export const dynamic = "force-static";
-export const metadata = {
-  title: "Terms of Service",
-  // Drafts stay out of search engines until a lawyer has approved them.
-  robots: LEGAL_DRAFT ? { index: false, follow: false } : undefined,
-};
+export const metadata = legalMetadata("Terms of Service");
 
 export default function Page() {
-  return <LegalPage doc="terms" draft={LEGAL_DRAFT} />;
+  return <LegalPage doc="terms" />;
 }

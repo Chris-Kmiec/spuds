@@ -13,10 +13,7 @@ type ConvRow = {
   conversation: {
     id: string;
     type: "event" | "dm";
-    event: Pick<
-      EventRow,
-      "id" | "title" | "image_url" | "start_time" | "timezone"
-    > | null;
+    event: Pick<EventRow, "title" | "start_time" | "timezone"> | null;
   };
 };
 
@@ -28,13 +25,12 @@ export async function ChatList() {
   const { data: rows } = await supabase
     .from("conversation_participants")
     .select(
-      "conversation:conversations(id, type, event:events(id, title, image_url, start_time, timezone))",
+      "conversation:conversations(id, type, event:events(title, start_time, timezone))",
     )
     .eq("user_id", userId!);
 
   const conversations = ((rows ?? []) as unknown as ConvRow[])
-    .map((r) => r.conversation)
-    .filter(Boolean);
+    .map((r) => r.conversation);
 
   const convIds = conversations.map((c) => c.id);
 
@@ -44,7 +40,7 @@ export async function ChatList() {
       ? supabase
           .from("messages")
           .select(
-            "conversation_id, content, created_at, sender:profiles(username, display_name)",
+            "conversation_id, sender_id, content, created_at, sender:profiles(username, display_name)",
           )
           .in("conversation_id", convIds)
           .order("created_at", { ascending: false })
@@ -68,10 +64,12 @@ export async function ChatList() {
       sender: { display_name: string | null; username: string };
     }
   >();
+  // The chat hides messages from people blocked (either way); so does its preview.
+  const blocked = await getBlockedIds();
   for (const m of (lastMessages ?? []) as unknown as (Message & {
     sender: Profile;
   })[]) {
-    if (!latest.has(m.conversation_id))
+    if (!blocked.has(m.sender_id) && !latest.has(m.conversation_id))
       latest.set(m.conversation_id, m as never);
   }
 
@@ -88,7 +86,6 @@ export async function ChatList() {
   }
 
   // DMs with someone blocked (either way) drop out of the inbox.
-  const blocked = await getBlockedIds();
   const sorted = conversations
     .filter(
       (c) =>

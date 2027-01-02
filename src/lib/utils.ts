@@ -11,7 +11,27 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Adds a value to a list, or takes it out if it is already there (chips). */
+export function toggle(list: string[], value: string) {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
 export const DEFAULT_TZ = "America/Detroit";
+
+/**
+ * The timezone if this machine knows it, otherwise the default. Formatting a
+ * date in an unknown zone throws, and one party with a bad zone would take
+ * down every page that lists it.
+ */
+export function knownTz(tz: string | null | undefined): string {
+  if (!tz) return DEFAULT_TZ;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return tz;
+  } catch {
+    return DEFAULT_TZ;
+  }
+}
 
 /**
  * A party happens at a place, so its times always read in the venue's own
@@ -22,7 +42,7 @@ export function formatEventDate(iso: string, tz: string = DEFAULT_TZ) {
     weekday: "short",
     month: "short",
     day: "numeric",
-    timeZone: tz,
+    timeZone: knownTz(tz),
   });
 }
 
@@ -30,14 +50,14 @@ export function formatEventTime(iso: string, tz: string = DEFAULT_TZ) {
   return new Date(iso).toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
-    timeZone: tz,
+    timeZone: knownTz(tz),
   });
 }
 
 /** Short zone label (e.g. "CDT") so remote viewers aren't misled. */
 export function timeZoneLabel(iso: string, tz: string = DEFAULT_TZ) {
   const part = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
+    timeZone: knownTz(tz),
     timeZoneName: "short",
   })
     .formatToParts(new Date(iso))
@@ -45,19 +65,10 @@ export function timeZoneLabel(iso: string, tz: string = DEFAULT_TZ) {
   return part?.value ?? "";
 }
 
-/** The viewer's zone differs from the party's — worth showing the label. */
-export function viewerInDifferentZone(tz: string) {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone !== tz;
-  } catch {
-    return false;
-  }
-}
-
 /** Offset (ms) of a timezone at a given instant. */
 function tzOffsetMs(date: Date, tz: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
+    timeZone: knownTz(tz),
     hour12: false,
     year: "numeric",
     month: "2-digit",
@@ -91,11 +102,40 @@ export function zonedToUtcIso(
   return utc.toISOString();
 }
 
+/**
+ * What a host typed → when the party starts and ends. There is one date
+ * field, so an end time earlier than the start means the next day: 8 PM to
+ * 1 AM ends after midnight, not nineteen hours before it began.
+ */
+export function partyTimes(
+  date: string,
+  startTime: string,
+  endTime: string,
+  tz: string
+): { startIso: string; endIso: string | null; endsNextDay: boolean } {
+  if (!date || !startTime) return { startIso: "", endIso: null, endsNextDay: false };
+  const startIso = zonedToUtcIso(date, startTime, tz);
+  if (!endTime) return { startIso, endIso: null, endsNextDay: false };
+  const endsNextDay = endTime < startTime;
+  let endDate = date;
+  if (endsNextDay) {
+    const next = new Date(`${date}T00:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    endDate = next.toISOString().slice(0, 10);
+  }
+  return { startIso, endIso: zonedToUtcIso(endDate, endTime, tz), endsNextDay };
+}
+
+/** Latitude or longitude rounded to about a kilometre, all we keep of where a member is. */
+export function roughCoordinate(degrees: number) {
+  return Math.round(degrees * 100) / 100;
+}
+
 /** A UTC instant → the date/time inputs a host should see for `tz`. */
 export function utcToZonedFields(iso: string | null, tz: string) {
   if (!iso) return { date: "", time: "" };
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
+    timeZone: knownTz(tz),
     hour12: false,
     year: "numeric",
     month: "2-digit",

@@ -15,7 +15,7 @@ export const metadata = { title: "Discover" };
 
 /** The event columns a Discover card, pin and sheet read. */
 const CARD_COLUMNS =
-  "id, host_id, community_id, title, image_url, event_type, games, platforms, start_time, end_time, timezone, location_name, area, latitude, longitude, capacity, join_mode, visibility, demo, price, skill_level, featured, status, created_at, series_id";
+  "id, host_id, community_id, title, image_url, event_type, games, platforms, start_time, end_time, timezone, location_name, area, latitude, longitude, capacity, join_mode, visibility, demo, price, featured, status, created_at, series_id";
 
 type RawEvent = Omit<EventRow, "description" | "rules" | "equipment"> & {
   host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
@@ -59,9 +59,7 @@ export default async function DiscoverPage({
 
   let query = supabase
     .from("events")
-    // Only what a card and a pin need. Description, rules and equipment
-    // belong to the party page; sent here they travelled to every phone
-    // inside the page for sixty parties at a time.
+    // Only what a card and a pin need: sixty parties is a lot to send a phone.
     .select(
       `${CARD_COLUMNS}, host:profiles!events_host_id_fkey(id, username, display_name, avatar_url), attendees:event_attendees(status), clan:communities(name, slug, image_url), series:party_series(frequency, active)`
     )
@@ -76,9 +74,6 @@ export default async function DiscoverPage({
     .order("start_time", { ascending: true })
     .limit(60);
 
-  // The search text goes into a filter expression, where commas, brackets
-  // and wildcards have meaning: a search for "Catan, anyone?" used to break
-  // the query. Keep words, drop the punctuation.
   const q = searchTerm(params.q);
   if (q) {
     query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
@@ -142,14 +137,11 @@ export default async function DiscoverPage({
 
   const filtering = !!params.q || !!params.type || !!params.when;
 
-  // "For you": featured parties, then ones with games the viewer plays.
+  // "For you": featured parties and ones with games the viewer plays.
   const favoriteGames = new Set(gp?.favorite_games ?? []);
-  const forYouIds = [
-    ...cards.filter((e) => e.featured),
-    ...cards.filter(
-      (e) => !e.featured && e.games.some((g) => favoriteGames.has(g))
-    ),
-  ].map((e) => e.id);
+  const forYouIds = cards
+    .filter((e) => e.featured || e.games.some((g) => favoriteGames.has(g)))
+    .map((e) => e.id);
 
   const viewer = profile
     ? { latitude: profile.latitude, longitude: profile.longitude }

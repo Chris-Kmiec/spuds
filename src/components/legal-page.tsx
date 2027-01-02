@@ -1,8 +1,14 @@
 import { LEGAL_DOCS, formatUpdated, parseLegal, type Block, type Inline, type LegalDoc, type ListItem } from "@/lib/legal";
+import { LEGAL_DRAFT } from "@/lib/legal-status";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Link from "next/link";
 import { Fragment } from "react";
+
+/** Drafts stay out of search engines until a lawyer has approved them. */
+export function legalMetadata(title: string) {
+  return { title, robots: LEGAL_DRAFT ? { index: false, follow: false } : undefined };
+}
 
 /** Read at build time: the pages are static, so the drafts ship as HTML. */
 export function loadLegal(doc: LegalDoc) {
@@ -13,14 +19,13 @@ function Text({ nodes }: { nodes: Inline[] }) {
   return (
     <>
       {nodes.map((n, i) => {
-        if (n.kind === "text") return <Fragment key={i}>{n.text}</Fragment>;
+        if (n.kind === "text" || n.kind === "code") return <Fragment key={i}>{n.text}</Fragment>;
         if (n.kind === "bold")
           return (
             <strong key={i} className="font-semibold text-soil-800">
               <Text nodes={n.children} />
             </strong>
           );
-        if (n.kind === "code") return <Fragment key={i}>{n.text}</Fragment>;
         const inner = <Text nodes={n.children} />;
         return n.href.startsWith("/") ? (
           <Link key={i} href={n.href} className="font-semibold text-spud-500 underline">
@@ -110,13 +115,13 @@ function Piece({ block }: { block: Block }) {
 /**
  * One legal page (terms, privacy, safety, guidelines), rendered from its
  * draft in docs/legal. The draft banner stays until a lawyer has signed the
- * text off; set DRAFT to false in src/lib/legal-status.ts then.
+ * text off; set LEGAL_DRAFT to false in src/lib/legal-status.ts then.
  */
-export function LegalPage({ doc, draft }: { doc: LegalDoc; draft: boolean }) {
+export function LegalPage({ doc }: { doc: LegalDoc }) {
   const page = loadLegal(doc);
   return (
     <article className="space-y-3 text-base leading-relaxed">
-      {draft && (
+      {LEGAL_DRAFT && (
         <p role="note" className="rounded-2xl border-2 border-soil-800/15 bg-cream-100 px-4 py-3 text-sm font-semibold text-soil-800">
           Draft. This page is being reviewed by a lawyer and isn&apos;t in
           effect yet. It may change.

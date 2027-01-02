@@ -59,8 +59,8 @@ export async function submitReport(input: {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in" };
-  if (!REPORT_REASONS.some((r) => r.value === input.reason))
-    return { error: "Pick a reason." };
+  const reason = REPORT_REASONS.find((r) => r.value === input.reason);
+  if (!reason) return { error: "Pick a reason." };
   if (!input.reportedUserId && !input.eventId)
     return { error: "Nothing to report." };
 
@@ -76,9 +76,7 @@ export async function submitReport(input: {
 
   // Best effort: the report is already saved if the email fails.
   await sendReportEmail({
-    reason:
-      REPORT_REASONS.find((r) => r.value === input.reason)?.label ??
-      input.reason,
+    reason: reason.label,
     details,
     reportedUserId: input.reportedUserId ?? null,
     eventId: input.eventId ?? null,

@@ -103,10 +103,7 @@ export default async function HostDashboardPage() {
             },
             {
               label: "Repeat guests",
-              value:
-                totals.guests > 0 && totals.repeatRate !== null
-                  ? formatPercent(totals.repeatRate)
-                  : null,
+              value: totals.repeatRate !== null ? formatPercent(totals.repeatRate) : null,
               hint: `${totals.repeatGuests} of ${totals.guests} came back`,
             },
             {

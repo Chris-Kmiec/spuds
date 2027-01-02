@@ -3,19 +3,15 @@
  * the party, and nobody can do it for anyone else or outside the hours.
  */
 import { describe, expect, it } from "vitest";
-import { adminClient, anonClient, createTestParty, createTestUser, rsvp, type TestUser } from "../support/supabase";
+import { adminClient, anonClient, createTestParty, createTestUser, inMinutes, liveParty, rsvp, type TestUser } from "../support/supabase";
 import { sql } from "../support/world";
 
-const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 const row = async (userId: string, partyId: string) =>
   (await sql<{ id: string; at: Date | null; by: string | null }>(
     `select id, checked_in_at as at, checked_in_by as by from event_attendees where user_id = '${userId}' and event_id = '${partyId}'`,
   ))[0];
 const tap = (user: TestUser, partyId: string, here = true) =>
   user.client.rpc("check_in_myself", { p_event: partyId, p_here: here });
-/** A party that started ten minutes ago and runs two more hours. */
-const liveParty = (host: TestUser, extra = {}) =>
-  createTestParty(host, { start_time: inMinutes(-10), end_time: inMinutes(120), ...extra });
 
 describe("check_in_myself", () => {
   it("checks a going guest in, once, and remembers they did it themselves", async () => {
@@ -31,7 +27,6 @@ describe("check_in_myself", () => {
     expect(Math.abs(saved.at!.getTime() - Date.now())).toBeLessThan(60_000);
 
     // A second tap keeps the first time.
-    await new Promise((r) => setTimeout(r, 30));
     await tap(guest, party.id);
     expect((await row(guest.id, party.id)).at).toEqual(saved.at);
   });
@@ -138,10 +133,9 @@ describe("the host's check-in alongside it", () => {
     const party = await liveParty(host);
     await rsvp(guest, party.id);
     await tap(guest, party.id);
-    const { id } = await row(guest.id, party.id);
+    const { id, at: before } = await row(guest.id, party.id);
 
     // Confirming keeps the arrival time and marks it host-confirmed.
-    const before = (await row(guest.id, party.id)).at;
     expect((await host.client.rpc("set_attendance", { p_attendee_id: id, p_present: true })).error).toBeNull();
     expect(await row(guest.id, party.id)).toMatchObject({ at: before, by: "host" });
 

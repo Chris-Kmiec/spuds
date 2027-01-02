@@ -1,17 +1,20 @@
 import { coverHeadline, coverPalette, usesGeneratedCover } from "@/lib/cover";
-import { cn } from "@/lib/utils";
-import { Dices, Gamepad2, Trophy, Tv } from "lucide-react";
+import { Dices, Gamepad2, Trophy, Tv, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 
-const ICONS = {
+/** Party type to icon; unknown types get the gamepad. */
+const ICONS: Record<string, LucideIcon> = {
   gaming_party: Gamepad2,
   board_game: Dices,
   watch_party: Tv,
   sports_party: Trophy,
-} as const;
+};
+
+export function partyIcon(type: string) {
+  return ICONS[type] ?? Gamepad2;
+}
 
 export type CoverParty = {
-  id: string;
   title: string;
   event_type: string;
   games?: string[] | null;
@@ -27,12 +30,10 @@ export function PartyCover({
   party,
   sizes,
   priority,
-  className,
 }: {
   party: CoverParty;
   sizes: string;
   priority?: boolean;
-  className?: string;
 }) {
   if (!usesGeneratedCover(party.image_url)) {
     return (
@@ -42,21 +43,21 @@ export function PartyCover({
         fill
         sizes={sizes}
         priority={priority}
-        className={cn("object-cover", className)}
+        className="object-cover"
       />
     );
   }
 
   // Seeded by title so the host form can preview exactly the colours a party gets.
   const p = coverPalette(party.event_type, party.title);
-  const Icon = ICONS[party.event_type as keyof typeof ICONS] ?? Gamepad2;
+  const Icon = partyIcon(party.event_type);
   const headline = coverHeadline(party.games, party.title);
 
   return (
     <div
       role="img"
       aria-label={party.title}
-      className={cn("absolute inset-0 [container-type:size] overflow-hidden", className)}
+      className="absolute inset-0 [container-type:size] overflow-hidden"
       style={{ backgroundImage: `linear-gradient(135deg, ${p.from}, ${p.to})` }}
     >
       {/* a soft dot grid for texture */}

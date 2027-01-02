@@ -82,7 +82,7 @@ test("narrower: one of the list and the chat at a time", async ({ as }) => {
   await page.setViewportSize(NARROW);
   await page.goto("/messages");
   const list = page.getByRole("navigation", { name: "Chats" });
-  await expect(page.getByText("Pick a chat")).toBeHidden();
+  await expect(page.getByRole("main").getByText("Pick a chat")).toBeHidden();
   await list.getByRole("link", { name: /First Party/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "First Party" })).toBeVisible();
   await expect(list).toBeHidden();
@@ -104,7 +104,7 @@ test("wide: no chats yet is one message, not an empty split", async ({ as }) => 
   await page.setViewportSize(WIDE);
   await page.goto("/messages");
   await expect(page.getByText("No conversations yet")).toBeVisible();
-  await expect(page.getByText("Pick a chat")).toBeHidden();
+  await expect(page.getByRole("main").getByText("Pick a chat")).toBeHidden();
   expect(await mainWidth(page)).toBeLessThanOrEqual(576);
 });
 

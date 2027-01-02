@@ -25,7 +25,7 @@ export default async function AppLayout({
         {liveParty && <LivePartyBanner party={liveParty} />}
         {children}
       </main>
-      <AppNav />
+      <AppNav userId={userId} />
     </div>
   );
 }

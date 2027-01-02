@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { adminClient, createTestParty, createTestUser, expect, shown, test } from "./support/app";
 
-async function completeOnboarding(page: import("@playwright/test").Page) {
+async function completeOnboarding(page: Page) {
   await expect(page.getByRole("heading", { name: "What do you play?" })).toBeVisible();
   await page.getByRole("button", { name: "Mario Kart 8 Deluxe" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -23,16 +23,21 @@ async function agreeIfAsked(page: Page) {
   if (await box.count()) await box.check();
 }
 
+/** Fills in the sign-up form on the current page and sends it. */
+async function signUp(page: Page, username: string, email = `${username}@test.getspuds.com`) {
+  await page.getByLabel(/^Username/).fill(username);
+  await page.getByLabel(/^Email/).fill(email);
+  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
+  await agreeIfAsked(page);
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
 test("sign up, finish onboarding and land on Discover", async ({ visitor }) => {
   const page = await visitor();
   const username = `t_new_${randomUUID().slice(0, 8)}`;
 
   await page.goto("/signup");
-  await page.getByLabel(/^Username/).fill(username);
-  await page.getByLabel(/^Email/).fill(`${username}@test.getspuds.com`);
-  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, username);
 
   await page.waitForURL(/\/onboarding/);
   // Can't skip ahead with nothing picked.
@@ -80,11 +85,7 @@ test("a shared party link survives sign-up: back on the party with the RSVP shee
 
   await page.getByRole("button", { name: /Join this party/ }).click();
   await page.waitForURL(/\/signup\?next=/);
-  await page.getByLabel(/^Username/).fill(username);
-  await page.getByLabel(/^Email/).fill(`${username}@test.getspuds.com`);
-  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, username);
 
   await page.waitForURL(/\/onboarding\?next=/);
   await completeOnboarding(page);
@@ -139,11 +140,7 @@ test("a sign-up error keeps what was typed", async ({ visitor }) => {
   const page = await visitor();
   const email = `t_bad_${randomUUID().slice(0, 8)}@test.getspuds.com`;
   await page.goto("/signup");
-  await page.getByLabel(/^Username/).fill("has space");
-  await page.getByLabel(/^Email/).fill(email);
-  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, "has space", email);
 
   await expect(page.getByText(/Username must be 3–24 characters/)).toBeVisible();
   await expect(page.getByLabel(/^Email/)).toHaveValue(email);
@@ -157,11 +154,7 @@ test("a taken username is refused with a plain message, and nothing is created",
   const page = await visitor();
   const email = `t_dupe_${randomUUID().slice(0, 8)}@test.getspuds.com`;
   await page.goto("/signup");
-  await page.getByLabel(/^Username/).fill(existing.username);
-  await page.getByLabel(/^Email/).fill(email);
-  await page.getByLabel(/^Password/).fill("spuds-test-pass-123");
-  await agreeIfAsked(page);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await signUp(page, existing.username, email);
 
   await expect(page.getByText("That username is taken. Try another one.")).toBeVisible();
   await expect(page).toHaveURL(/\/signup/);
