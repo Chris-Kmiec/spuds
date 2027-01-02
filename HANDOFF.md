@@ -666,6 +666,102 @@ page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
 stay by decision; `size-3.5` icons remain in a few places against the
 two-sizes rule.
 
+## Performance and cost pass (2026-12-25 to 28; shipping one PR at a time)
+
+A pass over everything that costs money or makes people wait: repeated
+database trips, over-fetching, missing caches, payloads, noisy jobs. Each
+idea was measured before it was built, with a counting proxy in front of
+the local Supabase and a browser visiting each screen as the demo user
+Petey (`scripts/perf/`, see its README). Numbers below are requests to
+Supabase per page load including the browser's prefetches, unless said
+otherwise. "25 ms/hop" means the proxy added 25 ms to every database
+response, roughly a Vercel function's distance to Supabase, so that
+sequential round trips show up as time.
+
+**What was found**
+
+- Next prefetches every link in view, and for a dynamic route that is a
+  server render of the signed-in layout (session check, profile,
+  live-party lookup, unread count). The five tabs are always in view, so
+  every page load rendered five more screens; lists rendered one more per
+  card or face on screen. Discover: 30 requests, 17 of them prefetch; the
+  party page: 65, 49 of them prefetch. The biggest multiplier by far.
+- The live party page reloaded itself fully every 30 s per viewer: 34
+  requests and two function runs per 65 s for one idle guest.
+- The party page loaded in nine sequential rounds where two would do.
+- The landing page checked the session on every visit only to redirect
+  signed-in people, so it could never be a static page.
+- Pictures: uploads had a one-hour cache life though their paths never
+  change, so the image optimizer remade every size every hour; and the
+  optimizer accepted pictures from any Supabase project.
+- Discover selected every event column (description, rules, equipment
+  travelled to every phone inside the page) and waited for the parties
+  before fetching the block list.
+
+**The PRs** (all CI-green; each carries its before/after numbers)
+
+| PR | Change | Measured | Merge |
+| --- | --- | --- | --- |
+| #7 | Landing page prerendered; signed-in redirect in the middleware; middleware skips robots, sitemap, manifest, `/api` | `/` static (was dynamic); those files 1 → 0 Auth calls | no downside |
+| #8 | Tabs prefetch on touch/hover/focus, list links not at all | Discover 30 → 14, Notifications 38 → 9, party page 65 → 37, sign-in 32 → 15 | **Chris decides**: a tapped tab shows its skeleton one round trip later |
+| #9 | Discover names the card columns; block list in the same round | 254 → 229 ms at 25 ms/hop; page payload 37 → 32 KB | no downside |
+| #10 | Party page loads in two rounds instead of nine | 249 → 175 ms at 25 ms/hop | no downside |
+| #11 | Live mode polls `party_presence` from the browser, reloads only on change (full reload every 5 min) | 34 → 4 requests per 65 s; server renders 2 → 0 | no downside |
+| #12 | Uploads cached a year; optimizer keeps copies 31 days; remote pattern pinned to our project | not measurable locally; settings verified in the build | no downside |
+| #16 | Chat opens on the newest 200 messages, not the oldest (bug found on the way) | local chat of 255 messages: newest shown | no downside |
+| #17 | After a tap, no second render: the action's own response already carries the re-rendered page, so the extra `router.refresh()` went | Follow 41 → 22 requests per tap, Join clan 28 → 15, "I'm here" 35 → 18 | no downside |
+| #18 | Clan, conversation, own and public profile, host's party, edit and crew pages load in fewer sequential rounds | clan 258 → 222 ms median at 25 ms/hop; own profile 275 → 235 | no downside |
+
+**The floor that is left.** With 100 ms per round trip every signed-in page
+now lands at about 560 ms, and that is the `(app)` layout chain, not the
+page: middleware session check, then the profile, then the live party and
+the unread count, about five rounds. Branch `claude/10wh-auth-roundtrips`
+(a681e0c, from an earlier session) cuts the two `GET /auth/v1/user` calls
+by verifying the session token locally with `getClaims()`. That is an auth
+change (a session revoked elsewhere keeps working for up to an hour), so it
+waits for Chris, and it conflicts with the PRs above: port it after they
+merge. PRs #13 and #14 (`host_stats` rewrite, attendee row-level security)
+are migrations from that session and also wait for Chris.
+
+**Ideas tried and dropped** (so nobody rebuilds them)
+
+- Deduplicating `auth.getUser()` and the unread count with `cache()`:
+  Next already memoizes identical GET/HEAD fetches within a render, so
+  they were one request each. Layout and page render in parallel, so a
+  shorter layout chain changes nothing. Measured: identical counts.
+- Counting attendees with a PostgREST `(count)` embed: refused (42501),
+  because `event_attendees` is granted by column.
+- Rewriting the `host_stats` view (it joins a host's parties and reviews
+  before aggregating): the cross product is parties × reviews per host,
+  trivial at today's size. Revisit past a few hundred reviews.
+- Bounding the hourly after-party job: it scans the events table, 16
+  rows. Not worth a migration yet.
+- One realtime channel for the two bells on Discover: one websocket already
+  carries both. The real database cost is Realtime's WAL poller
+  (152,704 calls in the statement stats, the top entry), which runs as long
+  as any channel exists. Dropping realtime from the bell in favour of a
+  refetch on focus is a product call ("live unread bell").
+
+**Not built, for Chris**
+
+- Mapbox: `parties-map.tsx` recreates the map (a billable map load, 50k
+  free a month) whenever `parties`, `center` or `home` change: every 5
+  minutes from the pin clock, and on every filter change because the
+  server hands down a fresh `center` object. Fix: create the map once per
+  mount and update markers in their own effect. Not built because the map
+  only renders on getspuds.com (token referrer lock), so it can't be
+  exercised locally or on a preview.
+- Demo accounts get real emails: the dispatch trigger has no demo guard, so
+  a notification for `*@demo.getspuds.com` posts to Resend and bounces.
+  Volume today is nil (4 demo notifications ever, 1 email in 30 days), but
+  bounces cost sender reputation. A one-line guard in the trigger is a
+  migration.
+- Provider usage pages couldn't be reached from the session: Vercel plan
+  and function/image usage, Mapbox map loads, Resend volume. Supabase
+  (free tier) was read directly: 16 MB database, 11 auth users (3 real),
+  Auth session lookups and `GET /auth/v1/user` dominate request counts,
+  most of it from the production e2e run after each push to main.
+
 ## Wide-screen layouts (built 2026-12-30, on the branch, not shipped)
 
 Chris left the choice between three mocked-up options to the `designer`
