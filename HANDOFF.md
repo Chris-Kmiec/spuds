@@ -95,6 +95,14 @@ can pick up cold. Last updated: 2027-01-02.
   been public). Migration 00021 is applied; **00022 (drops the old columns
   from `profiles`) runs only after the 00021 app code is live.**
 - **Reminders** run on a daily Vercel cron and are idempotent per attendee.
+- **Don't `router.refresh()` after a server action that revalidates**
+  (2026-12-28). When an action calls `revalidatePath`, Next already returns
+  the re-rendered page in the action's response and the router applies it.
+  A `router.refresh()` on the success path fetched the whole page a second
+  time: a Follow tap cost 41 Supabase requests, 22 without it; "I'm here"
+  35, then 18. Keep a refresh only on an error path, to resync the screen
+  after a failure. An action followed by `router.push` needs no refresh
+  either: the action clears the router cache, so the push fetches fresh.
 
 ## Tests
 

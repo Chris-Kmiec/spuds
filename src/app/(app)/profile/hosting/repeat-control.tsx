@@ -8,7 +8,6 @@ import {
   type RepeatFrequency,
 } from "@/lib/repeat";
 import { Repeat } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
 /** Host dashboard: how an upcoming party repeats, changeable in one tap. */
@@ -23,7 +22,6 @@ export function RepeatControl({
   timezone: string;
   current: RepeatFrequency | null;
 }) {
-  const router = useRouter();
   const [value, setValue] = useState(current);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -57,9 +55,8 @@ export function RepeatControl({
       wanted.current = saved.current;
       setValue(saved.current);
       setError(result.error);
-    } else {
-      router.refresh();
     }
+    // On success the action's response already redrew the dashboard.
   }
 
   return (

@@ -35,8 +35,10 @@ export function CancelEventButton({ eventId }: { eventId: string }) {
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            await cancelEvent(eventId);
-            router.refresh();
+            const res = await cancelEvent(eventId);
+            // On success the action's response redraws the page; after a
+            // failure, resync so the party isn't shown as cancelled.
+            if (res.error) router.refresh();
           })
         }
       >
