@@ -153,7 +153,17 @@ test("follow and unfollow from a profile; the person followed is told once", asy
   expect(inbox[0]).toMatchObject({ type: "new_follow", actor_id: fan.id });
   expect(inbox[0].body).toContain("Fran Fan");
 
-  // The bell on Sky's side shows it, and opening the inbox clears it.
+  // Someone else's unread row, to prove opening an inbox touches only your own.
+  const { data: fansRow, error: seedError } = await adminClient()
+    .from("notifications")
+    .insert({ user_id: fan.id, actor_id: star.id, type: "new_follow", body: "Sky Star followed you", link: `/profile/${star.username}` })
+    .select("id")
+    .single();
+  expect(seedError).toBeNull();
+
+  // The bell on Sky's side shows it, and opening the inbox clears it: the
+  // browser marks the rows read itself (no server action), so check the
+  // database, not just the screen.
   const starPage = await as(star);
   await starPage.goto("/discover");
   await expect(
@@ -163,10 +173,16 @@ test("follow and unfollow from a profile; the person followed is told once", asy
   await expect(starPage.getByText(inbox[0].body)).toBeVisible();
   await expect
     .poll(async () => {
-      const { data } = await star.client.from("notifications").select("read");
-      return (data ?? []).every((n) => n.read);
+      const { data } = await adminClient().from("notifications").select("read").eq("user_id", star.id);
+      return data?.length === 1 && data.every((n) => n.read);
     })
     .toBe(true);
+  const { data: fansAfter } = await adminClient()
+    .from("notifications")
+    .select("read")
+    .eq("id", fansRow!.id)
+    .single();
+  expect(fansAfter).toEqual({ read: false });
 
   await page.getByRole("button", { name: "Following" }).click();
   await expect(page.getByRole("button", { name: "Follow", exact: true })).toBeVisible();
