@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Message, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SendHorizonal } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export function ChatRoom({
@@ -25,11 +26,16 @@ export function ChatRoom({
 }) {
   const supabase = useMemo(() => createClient(), []);
   const hidden = useMemo(() => new Set(hiddenIds), [hiddenIds]);
-  const [allMessages, setMessages] = useState<Message[]>(initialMessages);
-  const messages = useMemo(
-    () => allMessages.filter((m) => !hidden.has(m.sender_id)),
-    [allMessages, hidden]
-  );
+  const router = useRouter();
+  // Sent or received since the page was loaded; a refresh brings the same
+  // messages back in `initialMessages`.
+  const [added, setAdded] = useState<Message[]>([]);
+  const messages = useMemo(() => {
+    const loaded = new Set(initialMessages.map((m) => m.id));
+    return [...initialMessages, ...added.filter((m) => !loaded.has(m.id))]
+      .filter((m) => !hidden.has(m.sender_id))
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  }, [initialMessages, added, hidden]);
   const [sendError, setSendError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -53,7 +59,7 @@ export function ChatRoom({
         },
         (payload) => {
           const msg = payload.new as Message;
-          setMessages((prev) =>
+          setAdded((prev) =>
             prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
           );
         }
@@ -65,9 +71,21 @@ export function ChatRoom({
     };
   }, [supabase, conversationId]);
 
+  // Open at the newest message; glide to the ones that come in after.
+  // Goes by the last message, not the count: a full page of 200 stays 200.
+  const newest = messages.at(-1)?.id;
+  const opened = useRef(false);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+    bottomRef.current?.scrollIntoView({
+      behavior: opened.current ? "smooth" : "instant",
+    });
+    opened.current = true;
+  }, [newest]);
+
+  // Keeps the previews in the chat list up to date.
+  useEffect(() => {
+    router.refresh();
+  }, [router, added.length]);
 
   async function send() {
     const content = draft.trim();
@@ -83,7 +101,7 @@ export function ChatRoom({
       .single();
 
     if (!error && data) {
-      setMessages((prev) =>
+      setAdded((prev) =>
         prev.some((m) => m.id === data.id) ? prev : [...prev, data as Message]
       );
     } else if (error) {
@@ -99,79 +117,83 @@ export function ChatRoom({
 
   return (
     <div className="chat-scroll flex flex-col">
-      <div className="flex-1 space-y-3 overflow-y-auto py-4">
-        {messages.length === 0 && (
-          <p className="pt-12 text-center text-sm text-soil-800/70">
-            No messages yet. Say hi.
-          </p>
-        )}
-        {messages.map((m, i) => {
-          const mine = m.sender_id === me;
-          const sender = people.get(m.sender_id);
-          const showName =
-            !mine && (i === 0 || messages[i - 1].sender_id !== m.sender_id);
-          return (
-            <div
-              key={m.id}
-              className={cn("flex gap-2", mine && "flex-row-reverse")}
-            >
-              {!mine && (
-                <Avatar
-                  src={sender?.avatar_url}
-                  name={sender?.display_name ?? sender?.username ?? "Player"}
-                  size="sm"
-                  className={cn(!showName && "invisible")}
-                />
-              )}
-              <div className={cn("max-w-[75%]", mine && "text-right")}>
-                {showName && (
-                  <p className="mb-0.5 pl-1 text-xs font-semibold text-soil-800/70">
-                    {sender?.display_name ?? sender?.username ?? "Player"}
-                  </p>
+      <div className="flex-1 overflow-y-auto overscroll-contain py-4 lg:-mx-4 lg:px-4">
+        <div className="mx-auto max-w-3xl space-y-3">
+          {messages.length === 0 && (
+            <p className="pt-12 text-center text-sm text-soil-800/70">
+              No messages yet. Say hi.
+            </p>
+          )}
+          {messages.map((m, i) => {
+            const mine = m.sender_id === me;
+            const sender = people.get(m.sender_id);
+            const showName =
+              !mine && (i === 0 || messages[i - 1].sender_id !== m.sender_id);
+            return (
+              <div
+                key={m.id}
+                className={cn("flex gap-2", mine && "flex-row-reverse")}
+              >
+                {!mine && (
+                  <Avatar
+                    src={sender?.avatar_url}
+                    name={sender?.display_name ?? sender?.username ?? "Player"}
+                    size="sm"
+                    className={cn(!showName && "invisible")}
+                  />
                 )}
-                <div
-                  className={cn(
-                    "inline-block rounded-2xl px-4 py-2 text-sm",
-                    mine
-                      ? "rounded-br-md bg-spud-400 text-white"
-                      : "rounded-bl-md bg-surface text-soil-800 shadow-sm"
+                <div className={cn("max-w-[75%]", mine && "text-right")}>
+                  {showName && (
+                    <p className="mb-0.5 pl-1 text-xs font-semibold text-soil-800/70">
+                      {sender?.display_name ?? sender?.username ?? "Player"}
+                    </p>
                   )}
-                >
-                  {m.content}
+                  <div
+                    className={cn(
+                      "inline-block rounded-2xl px-4 py-2 text-sm",
+                      mine
+                        ? "rounded-br-md bg-spud-400 text-white"
+                        : "rounded-bl-md bg-surface text-soil-800 shadow-sm"
+                    )}
+                  >
+                    {m.content}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-        <div ref={bottomRef} />
+            );
+          })}
+          <div ref={bottomRef} />
+        </div>
       </div>
 
       {sendError && (
-        <p role="alert" className="pt-2 text-sm font-semibold text-red-600">
+        <p role="alert" className="mx-auto w-full max-w-3xl pt-2 text-sm font-semibold text-red-600">
           {sendError}
         </p>
       )}
 
-      <div className="flex gap-2 border-t border-soil-800/5 bg-cream-50 py-3">
-        <Input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          placeholder="Message…"
-          maxLength={4000}
-        />
-        <Button
-          onClick={send}
-          disabled={!draft.trim() || sending}
-          aria-label="Send"
-        >
-          <SendHorizonal className="size-4" />
-        </Button>
+      <div className="border-t border-soil-800/5 bg-cream-50 py-3 lg:-mx-4 lg:px-4">
+        <div className="mx-auto flex max-w-3xl gap-2">
+          <Input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            placeholder="Message…"
+            maxLength={4000}
+          />
+          <Button
+            onClick={send}
+            disabled={!draft.trim() || sending}
+            aria-label="Send"
+          >
+            <SendHorizonal className="size-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

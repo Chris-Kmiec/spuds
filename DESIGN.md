@@ -86,6 +86,16 @@ The app follows the device's light/dark setting. `globals.css` swaps the values 
 
 - Pages are sections divided by a rule and spacing (see `Section` on the party page), not stacks of cards. Cards are for things you tap: a party, a clan, a list of rows.
 - Party page on wide screens (lg+): details on the left, a sticky booking box with the RSVP panel on the right.
+- **Wide screens (`lg`, 1024px and up): the job picks the layout.** Switching
+  between items while working: list + detail (Messages). Browsing to choose
+  one: a grid (Clans). Reading or managing one thing: a main column plus a
+  360px side column (party page, Host dashboard, Profile). Containers are
+  `max-w-6xl`; only list + detail and the map go full width. Forms and
+  single-column reading stay at `max-w-xl`. Never invent content to fill a
+  column: if there is nothing for the side, don't have one. Below `lg`, keep
+  the phone layout (Discover's map panel, from 768px, is the exception).
+  A signed-in screen asks for the width with `data-page="wide"` on its root
+  **and on its `loading.tsx`**; Messages uses `"split"` (`globals.css`).
 - Loading: routes have `loading.tsx` with `Skeleton` placeholders shaped like the page.
   One placeholder per tap: a list screen with detail screens under it keeps
   its own in an `(index)` folder, because one in the parent folder shows
