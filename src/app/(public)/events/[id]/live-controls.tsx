@@ -56,7 +56,6 @@ export function LiveRefresh({ eventId, signature }: { eventId: string; signature
 
 /** Under the list, for a guest who tapped "I'm here" by mistake. */
 export function UndoMyCheckIn({ eventId }: { eventId: string }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   return (
@@ -68,8 +67,8 @@ export function UndoMyCheckIn({ eventId }: { eventId: string }) {
           setError(null);
           startTransition(async () => {
             const result = await checkInMyself(eventId, false);
+            // On success the action's response redraws "Who's here".
             if ("error" in result && result.error) setError(result.error);
-            else router.refresh();
           });
         }}
         className="py-2 text-sm font-semibold text-soil-800/70 hover:text-soil-800 hover:underline disabled:opacity-50"

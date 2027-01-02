@@ -66,6 +66,17 @@ export async function getProfileViewData(
     .maybeSingle();
 
   if (!profile) return null;
+  return getProfileViewDataFor(profile as Profile);
+}
+
+/**
+ * Everything a profile page needs, for a profile row already in hand (the
+ * signed-in user's own page skips the lookup by username).
+ */
+export async function getProfileViewDataFor(
+  profile: Profile
+): Promise<ProfileViewData> {
+  const supabase = await createClient();
 
   const [
     { data: gamingProfile },
@@ -114,7 +125,7 @@ export async function getProfileViewData(
   ]);
 
   return {
-    profile: profile as Profile,
+    profile,
     gamingProfile: gamingProfile as ProfileViewData["gamingProfile"],
     eventsAttended: eventsAttended ?? 0,
     showedUp: showedUp ?? 0,

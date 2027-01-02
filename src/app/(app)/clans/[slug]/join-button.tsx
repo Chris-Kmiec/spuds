@@ -29,9 +29,12 @@ export function JoinButton({
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
-          if (isMember) await leaveCommunity(communityId, slug);
-          else await joinCommunity(communityId, slug);
-          router.refresh();
+          const res = isMember
+            ? await leaveCommunity(communityId, slug)
+            : await joinCommunity(communityId, slug);
+          // On success the action's response redraws the page; after a
+          // failure, resync so the button shows the real state.
+          if (res.error) router.refresh();
         })
       }
     >

@@ -30,8 +30,9 @@ export function LivePartyBanner({ party }: { party: LiveParty }) {
         setError(result.error);
         return;
       }
+      // The push fetches the party page fresh: the action cleared the
+      // router's cache when it revalidated it.
       router.push(`${href}#whos-here`);
-      router.refresh();
     });
   }
 

@@ -24,18 +24,18 @@ export default async function CommunityDetailPage({
 }) {
   const { slug } = await params;
   const supabase = await createClient();
-  const { profile: viewer } = await getCurrentProfile();
-
-  const { data: communityData } = await supabase
-    .from("communities")
-    .select("*")
-    .eq("slug", slug)
-    .maybeSingle();
+  // None of these depend on each other, so they load together.
+  const [{ profile: viewer }, { data: communityData }, demoMode, blocked] =
+    await Promise.all([
+      getCurrentProfile(),
+      supabase.from("communities").select("*").eq("slug", slug).maybeSingle(),
+      getDemoMode(),
+      getBlockedIds(),
+    ]);
 
   if (!communityData) notFound();
   const community = communityData as Community;
 
-  const demoMode = await getDemoMode();
   const hideDemos = hidesDemoParties(demoMode, viewer?.id);
   const [{ data: memberRows }, { data: eventsData }] = await Promise.all([
     supabase
@@ -62,7 +62,6 @@ export default async function CommunityDetailPage({
     profile: Profile;
   }[];
 
-  const blocked = await getBlockedIds();
   const events = (
     (eventsData ?? []) as unknown as (EventRow & {
       host: Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
