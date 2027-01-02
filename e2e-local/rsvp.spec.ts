@@ -200,3 +200,28 @@ test("followers hear when someone they follow is going", async ({ as }) => {
   await followerPage.waitForURL(new RegExp(`/events/${party.id}`));
   await expect(followerPage.getByText("Frankie Friend you follow is going")).toBeVisible();
 });
+
+test("joining fetches the share page once", async ({ as }) => {
+  // A server action followed by router.push used to make Next fetch the
+  // destination twice (the push, then a refresh): see src/lib/after-action.ts.
+  const host = await createTestUser("host");
+  const guest = await createTestUser("guest");
+  const party = await createTestParty(host);
+
+  const page = await as(guest);
+  await page.goto(`/events/${party.id}`);
+  await page.getByRole("button", { name: /Join this party/ }).click();
+
+  const fetches: string[] = [];
+  page.on("request", (request) => {
+    const headers = request.headers();
+    if (request.method() === "GET" && headers["rsc"] === "1" && !headers["next-router-prefetch"])
+      fetches.push(new URL(request.url()).pathname);
+  });
+  await page.getByRole("button", { name: "Confirm RSVP" }).click();
+  await page.waitForURL(/\/share\?rsvp=1/);
+  await expect(page.getByRole("heading", { name: "You're in!" })).toBeVisible();
+  // Give a stray refresh time to show up before counting.
+  await page.waitForTimeout(1500);
+  expect(fetches).toEqual([`/events/${party.id}/share`]);
+});

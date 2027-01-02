@@ -7,7 +7,7 @@ import { SharePanel } from "./share-panel";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/data";
+import { getCurrentProfile, getPartyLocation } from "@/lib/data";
 import { siteOrigin } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { invitePitch, partyInvitePath } from "@/lib/utils";
@@ -30,16 +30,23 @@ export default async function SharePartyPage({
 }) {
   const { id } = await params;
   const query = await searchParams;
-  const { userId, profile } = await getCurrentProfile();
-
   const supabase = await createClient();
-  const { data: party } = await supabase
-    .from("events")
-    .select(
-      "id, host_id, title, start_time, end_time, timezone, location_name, area, capacity, status, visibility, host:profiles!events_host_id_fkey(display_name, username), attendees:event_attendees(status, user_id)"
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const [{ userId, profile }, { data: party }, place] = await Promise.all([
+    getCurrentProfile(),
+    supabase
+      .from("events")
+      .select(
+        "id, host_id, title, start_time, end_time, timezone, location_name, area, capacity, status, visibility, host:profiles!events_host_id_fkey(display_name, username), attendees:event_attendees(status, user_id)"
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    // Right after "You're in!" the address goes on the calendar entry.
+    // Started here rather than after the party row so it doesn't cost a
+    // round trip. Nothing leaks by asking early: the database hands the row
+    // only to the host and going guests (migration 00018), and `justJoined`
+    // below still decides whether it is shown.
+    query.rsvp === "1" ? getPartyLocation(id) : Promise.resolve(null),
+  ]);
   if (!party) notFound();
   const attendees = party.attendees as { status: string; user_id: string }[];
   const isHost = party.host_id === userId;
@@ -66,15 +73,9 @@ export default async function SharePartyPage({
   const partyHostName = partyHost?.display_name || partyHost?.username || "the host";
 
   const origin = await siteOrigin();
-  // Right after "You're in!" is when people want it in their calendar. The
-  // address comes from a table only the host and going guests can read.
+  // Right after "You're in!" is when people want it in their calendar.
   let calendarParty = null;
   if (justJoined && party.status !== "cancelled") {
-    const { data: place } = await supabase
-      .from("event_locations")
-      .select("address")
-      .eq("event_id", id)
-      .maybeSingle();
     calendarParty = {
       id: party.id,
       title: party.title,

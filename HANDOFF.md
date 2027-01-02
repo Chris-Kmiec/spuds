@@ -120,6 +120,15 @@ can pick up cold. Last updated: 2027-01-02.
   35, then 18. Keep a refresh only on an error path, to resync the screen
   after a failure. An action followed by `router.push` needs no refresh
   either: the action clears the router cache, so the push fetches fresh.
+- **Let a server action settle before navigating** (2027-01-02). In Next
+  15.5 the action's promise resolves before the router has applied its
+  result. A `router.push` in that gap discards the action's render and
+  marks the router as needing a refresh, so the destination is fetched
+  twice: the RSVP tap rendered the share page twice (2 RSC fetches, 41
+  Supabase requests). `await actionSettled()` (`src/lib/after-action.ts`,
+  a `setTimeout` of 0) between the action and the push fixes it; it is a
+  workaround for a Next internal, noted there. The e2e spec "joining
+  fetches the share page once" pins it.
 - **A server action shouldn't read what it's about to decide** (2026-12-28).
   `toggleFollow` takes the state the client wants (`follow: boolean`) and
   writes it, treating "already following" (23505) as success, instead of
