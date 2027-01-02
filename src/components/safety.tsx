@@ -111,7 +111,6 @@ export function ReportSheet({
                   onClick={() =>
                     startTransition(async () => {
                       await block();
-                      router.refresh();
                     })
                   }
                 >
