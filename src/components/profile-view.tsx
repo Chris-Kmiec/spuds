@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { badgesFor } from "@/lib/constants";
 import type { GamingProfile, Profile, Review } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { Check, MapPin, Star } from "lucide-react";
 
 export type ProfileViewData = {
@@ -17,12 +18,33 @@ export type ProfileViewData = {
   reviews: (Review & { reviewer: Profile })[];
 };
 
+/** Whether there's anything to put beside the identity card. */
+export function hasProfileDetails({ gamingProfile: gp, reviews }: ProfileViewData) {
+  return hasGames(gp) || reviews.length > 0;
+}
+
+function hasGames(gp: GamingProfile | null): gp is GamingProfile {
+  return (
+    !!gp &&
+    [gp.favorite_games, gp.platforms, gp.play_styles, gp.availability].some(
+      (list) => list.length > 0
+    )
+  );
+}
+
+/**
+ * One column on phones. On wide windows who they are sits on the left, with
+ * games and reviews beside it. `links` go under the identity card there, and
+ * after the reviews on a phone.
+ */
 export function ProfileView({
   data,
   actions,
+  links,
 }: {
   data: ProfileViewData;
   actions?: React.ReactNode;
+  links?: React.ReactNode;
 }) {
   const { profile, gamingProfile: gp } = data;
   const name = profile.display_name ?? profile.username;
@@ -31,8 +53,17 @@ export function ProfileView({
     eventsAttended: data.eventsAttended,
   });
 
+  const wide = hasProfileDetails(data);
+
   return (
-    <div className="space-y-4">
+    <div
+      data-page={wide ? "wide" : undefined}
+      className={cn(
+        "grid grid-cols-1 gap-4",
+        wide &&
+          "lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8"
+      )}
+    >
       {/* identity */}
       <Card className="p-6 text-center">
         <Avatar
@@ -86,64 +117,70 @@ export function ProfileView({
         {actions && <div className="mt-5">{actions}</div>}
       </Card>
 
-      {gp && (
-        <Card className="space-y-4 p-5">
-          <h2 className="font-display text-lg font-extrabold">
-            Gaming identity
-          </h2>
-          {gp.favorite_games.length > 0 && (
-            <IdentityRow label="Plays" items={gp.favorite_games} />
+      {wide && (
+        <div className="space-y-4 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          {hasGames(gp) && (
+            <Card className="space-y-4 p-5">
+              <h2 className="font-display text-lg font-extrabold">
+                Gaming identity
+              </h2>
+              {gp.favorite_games.length > 0 && (
+                <IdentityRow label="Plays" items={gp.favorite_games} />
+              )}
+              {gp.platforms.length > 0 && (
+                <IdentityRow label="On" items={gp.platforms} />
+              )}
+              {gp.play_styles.length > 0 && (
+                <IdentityRow label="Style" items={gp.play_styles} />
+              )}
+              {gp.availability.length > 0 && (
+                <IdentityRow label="Around" items={gp.availability} />
+              )}
+            </Card>
           )}
-          {gp.platforms.length > 0 && (
-            <IdentityRow label="On" items={gp.platforms} />
+
+          {data.reviews.length > 0 && (
+            <Card className="space-y-4 p-5">
+              <h2 className="font-display text-lg font-extrabold">
+                Reviews ({data.reviews.length})
+              </h2>
+              {data.reviews.map((r) => (
+                <div
+                  key={r.id}
+                  className="border-b border-soil-800/5 pb-3 last:border-0 last:pb-0"
+                >
+                  <div className="flex items-center gap-2 text-sm">
+                    <Avatar
+                      src={r.reviewer?.avatar_url}
+                      name={r.reviewer?.display_name ?? "Player"}
+                      size="sm"
+                    />
+                    <span className="font-semibold">
+                      {r.reviewer?.display_name ?? r.reviewer?.username}
+                    </span>
+                    <span className="flex items-center gap-0.5">
+                      <Star className="size-4 fill-amber-400 text-amber-400" />
+                      {r.rating}
+                    </span>
+                  </div>
+                  {r.comment && (
+                    <p className="mt-1.5 text-sm text-soil-800/70">{r.comment}</p>
+                  )}
+                  {r.tags.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {r.tags.map((t) => (
+                        <Badge key={t}>{t}</Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </Card>
           )}
-          {gp.play_styles.length > 0 && (
-            <IdentityRow label="Style" items={gp.play_styles} />
-          )}
-          {gp.availability.length > 0 && (
-            <IdentityRow label="Around" items={gp.availability} />
-          )}
-        </Card>
+        </div>
       )}
 
-      {data.reviews.length > 0 && (
-        <Card className="space-y-4 p-5">
-          <h2 className="font-display text-lg font-extrabold">
-            Reviews ({data.reviews.length})
-          </h2>
-          {data.reviews.map((r) => (
-            <div
-              key={r.id}
-              className="border-b border-soil-800/5 pb-3 last:border-0 last:pb-0"
-            >
-              <div className="flex items-center gap-2 text-sm">
-                <Avatar
-                  src={r.reviewer?.avatar_url}
-                  name={r.reviewer?.display_name ?? "Player"}
-                  size="sm"
-                />
-                <span className="font-semibold">
-                  {r.reviewer?.display_name ?? r.reviewer?.username}
-                </span>
-                <span className="flex items-center gap-0.5">
-                  <Star className="size-4 fill-amber-400 text-amber-400" />
-                  {r.rating}
-                </span>
-              </div>
-              {r.comment && (
-                <p className="mt-1.5 text-sm text-soil-800/70">{r.comment}</p>
-              )}
-              {r.tags.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {r.tags.map((t) => (
-                    <Badge key={t}>{t}</Badge>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </Card>
-      )}
+      {links && <div className="space-y-4">{links}</div>}
     </div>
   );
 }
