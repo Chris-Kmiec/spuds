@@ -14,39 +14,29 @@ export async function rsvp(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in" };
 
-  // Capacity check → waitlist when full
-  const [{ data: event }, { count: going }] = await Promise.all([
-    supabase
-      .from("events")
-      .select("capacity, status, host_id, join_mode")
-      .eq("id", eventId)
-      .single(),
-    supabase
-      .from("event_attendees")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", eventId)
-      .eq("status", "going"),
-  ]);
+  // Only the app keeps a host from RSVPing to their own party (the insert
+  // policy checks the user, not the host), so this read stays.
+  const { data: event } = await supabase
+    .from("events")
+    .select("status, host_id")
+    .eq("id", eventId)
+    .single();
 
   if (!event || event.status !== "published")
     return { error: "This party isn't open for RSVPs." };
   if (event.host_id === user.id)
     return { error: "You're the host — you're already going!" };
 
-  const status =
-    event.join_mode === "approval"
-      ? "requested"
-      : (going ?? 0) >= event.capacity
-        ? "waitlist"
-        : "going";
-
-  // The database has the final say (on approval parties it keeps an
-  // existing spot and turns new joins into requests), so read it back.
+  // Ask for "going" and let the database decide: it turns a new join into a
+  // request on approval parties (migration 00026), sends it to the waitlist
+  // when the party is full (00031), and keeps a spot already held. Counting
+  // the going list here used to count the guest themselves, so re-saving at
+  // a full party demoted them to the waitlist.
   const { data: saved, error } = await supabase.from("event_attendees").upsert(
     {
       event_id: eventId,
       user_id: user.id,
-      status,
+      status: "going",
       guests: Math.max(0, Math.min(4, input.guests)),
       // Moved to rsvp_notes by a DB trigger (private to the guest and the
       // host); "" clears an earlier note.
@@ -59,7 +49,7 @@ export async function rsvp(
 
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/messages");
-  return { status: (saved?.status ?? status) as string };
+  return { status: (saved?.status ?? "going") as string };
 }
 
 export async function cancelRsvp(eventId: string) {

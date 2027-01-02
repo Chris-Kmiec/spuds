@@ -95,6 +95,41 @@ can pick up cold. Last updated: 2027-01-02.
   been public). Migration 00021 is applied; **00022 (drops the old columns
   from `profiles`) runs only after the 00021 app code is live.**
 - **Reminders** run on a daily Vercel cron and are idempotent per attendee.
+- **Pages load in as few database rounds as they can** (2026-12-28). Each
+  `await` on a Supabase query is a round trip from Vercel to Supabase, so
+  a server component should start every query that doesn't need another's
+  result in one `Promise.all`, and only chain what truly depends on an
+  earlier answer (a party's id, the viewer's id). `getCurrentProfile()` is
+  two rounds (user, then profile) and `getBlockedIds()` one more, so start
+  them first and collect them later. Authorization checks (`notFound`,
+  `redirect`, host checks) still run before anything renders; a parallel
+  read that RLS answers with nothing for a 404 is fine, but the party
+  address is read only once the viewer is known to be the host (the edit
+  page reads it directly and fails loudly, so a bad read can't open the
+  form with an empty address). The own-profile page passes its row to
+  `getProfileViewDataFor()` through `publicProfile()` (`lib/profile.ts`),
+  which drops the home coordinates `getCurrentProfile` adds. The floor is
+  now the `(app)` layout itself (middleware `getUser`, then
+  `getCurrentProfile`, `getLiveParty` and the nav's unread count, about
+  five rounds), which every page shares.
+- **Don't `router.refresh()` after a server action that revalidates**
+  (2026-12-28). When an action calls `revalidatePath`, Next already returns
+  the re-rendered page in the action's response and the router applies it.
+  A `router.refresh()` on the success path fetched the whole page a second
+  time: a Follow tap cost 41 Supabase requests, 22 without it; "I'm here"
+  35, then 18. Keep a refresh only on an error path, to resync the screen
+  after a failure. An action followed by `router.push` needs no refresh
+  either: the action clears the router cache, so the push fetches fresh.
+- **A server action shouldn't read what it's about to decide** (2026-12-28).
+  `toggleFollow` takes the state the client wants (`follow: boolean`) and
+  writes it, treating "already following" (23505) as success, instead of
+  reading the row first; a stale tab can no longer flip a follow the wrong
+  way. `rsvp` always asks for "going" and reads the status back: the
+  triggers in migrations 00026 and 00031 already pick "requested" or
+  "waitlist", and the app's own count used to include the guest, so
+  re-saving at a full party demoted them. The event read there stays: it
+  is the only thing stopping a host from RSVPing to their own party.
+  `startDm` runs its block-list and conversation reads together.
 
 ## Tests
 

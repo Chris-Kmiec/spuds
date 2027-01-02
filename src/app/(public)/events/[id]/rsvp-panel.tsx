@@ -68,7 +68,6 @@ export function RsvpPanel({
         return;
       }
       setArrived(true);
-      router.refresh();
       // Land on the list they just joined (and tell a screen reader about it).
       window.setTimeout(() => document.getElementById("whos-here")?.focus(), 150);
     });
@@ -151,9 +150,9 @@ export function RsvpPanel({
         return;
       }
       setOpen(false);
-      // Straight to inviting friends: the moment they're most excited.
+      // Straight to inviting friends: the moment they're most excited. For the
+      // waitlist or a request, the action's response has already redrawn the bar.
       if (result.status === "going") router.push(`/events/${eventId}/share?rsvp=1`);
-      else router.refresh();
     });
   }
 

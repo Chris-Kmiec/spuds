@@ -1,7 +1,6 @@
 "use client";
 
 import { resetInviteLink } from "@/app/(app)/create/actions";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 /**
@@ -9,7 +8,6 @@ import { useState, useTransition } from "react";
  * Asks once before acting, because the old link stops working.
  */
 export function ResetInviteLink({ eventId }: { eventId: string }) {
-  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -20,7 +18,6 @@ export function ResetInviteLink({ eventId }: { eventId: string }) {
       setConfirming(false);
       if ("error" in result && result.error) return setMessage(result.error);
       setMessage("New link ready above. The old one no longer works.");
-      router.refresh();
     });
   }
 
