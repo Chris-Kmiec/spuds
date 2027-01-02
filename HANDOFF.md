@@ -666,7 +666,7 @@ page's pulsing dots and the emoji reputation badges (`lib/constants.ts`)
 stay by decision; `size-3.5` icons remain in a few places against the
 two-sizes rule.
 
-## Wide-screen layouts (built 2026-12-30, on the branch, not shipped)
+## Wide-screen layouts (shipped 2027-01-02, main `d9055f9`)
 
 Chris left the choice between three mocked-up options to the `designer`
 agent, which picked per screen. The rule is in `DESIGN.md`, "Layout". From
