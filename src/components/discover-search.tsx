@@ -64,8 +64,7 @@ function SearchInput({
       if (q.trim() !== urlQ) setParam("q", q.trim() || null);
     }, 350);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q]); // not urlQ: a change of address must not re-apply the old text
 
   return (
     <div className={cn("relative", className)}>

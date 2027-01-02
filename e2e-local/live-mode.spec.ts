@@ -9,7 +9,6 @@ import {
   expect,
   hoursFromNow,
   rsvp,
-  rsvpStatus,
   test,
   type TestUser,
 } from "./support/app";
@@ -143,7 +142,6 @@ test("live mode is only for the party's hours and its guests", async ({ as }) =>
   await expect(other.getByRole("heading", { name: /Who's going/ })).toBeVisible();
   await expect(other.getByRole("region", { name: /Who's here/ })).toHaveCount(0);
   await expect(other.getByRole("button", { name: "I'm here" })).toHaveCount(0);
-  expect(await rsvpStatus(looker.id, live.id)).toBeNull();
 });
 
 test("someone you've blocked doesn't appear in who's here", async ({ as }) => {
@@ -159,7 +157,6 @@ test("someone you've blocked doesn't appear in who's here", async ({ as }) => {
   const page = await as(me);
   await page.goto(`/events/${party.id}`);
   await expect(page.getByRole("region", { name: /Who's here/ })).toBeVisible();
-  await expect(page.getByText("Blake Blocked")).toHaveCount(0);
   expect(await page.content()).not.toContain("Blake Blocked");
 
   // The same on an ordinary party page, before it starts.

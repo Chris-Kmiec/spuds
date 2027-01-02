@@ -57,12 +57,10 @@ export default async function CommunityDetailPage({
       .order("start_time", { ascending: true }),
   ]);
 
-  const members = (
-    (memberRows ?? []) as unknown as {
-      role: string;
-      profile: Profile;
-    }[]
-  ).filter((m) => m.profile);
+  const members = (memberRows ?? []) as unknown as {
+    role: string;
+    profile: Profile;
+  }[];
 
   const events = (
     (eventsData ?? []) as unknown as (EventRow & {
@@ -164,7 +162,8 @@ export default async function CommunityDetailPage({
         <section className="space-y-3">
           <h2 className="font-display text-lg font-extrabold">Members</h2>
           <Card className="flex flex-wrap gap-3 p-4">
-            {members.map((m) => (
+            {/* The count above is everyone; the list leaves out blocked people. */}
+            {members.filter((m) => !blocked.has(m.profile.id)).map((m) => (
               <Link
                 key={m.profile.id}
                 href={`/profile/${m.profile.username}`}

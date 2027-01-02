@@ -126,20 +126,19 @@ export async function getProfileViewDataFor(
 
 /**
  * The exact address and pin of a party, or null when the viewer isn't the
- * host or a confirmed guest (RLS hides the row; logged-out viewers get a
- * permission error, which also means "hidden").
+ * host or a confirmed guest. A failed read is null too, so never save what
+ * this returns: the edit form asks for the address itself.
  */
 export const getPartyLocation = cache(async function getPartyLocation(
   eventId: string
 ): Promise<PartyLocation | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from("event_locations")
     .select("event_id, address, latitude, longitude")
     .eq("event_id", eventId)
     .maybeSingle();
-  if (error) return null;
-  return (data as PartyLocation | null) ?? null;
+  return data as PartyLocation | null;
 });
 
 /**

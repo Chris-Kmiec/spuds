@@ -1,6 +1,6 @@
 import { InstallPrompt } from "@/components/install-prompt";
 import { LegalLinks } from "@/components/legal-page";
-import { ProfileSettings } from "./edit-form";
+import { ProfileSettings } from "../edit-form";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { ProfileView } from "@/components/profile-view";
 import { getCurrentProfile, getProfileViewDataFor } from "@/lib/data";

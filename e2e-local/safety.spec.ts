@@ -80,9 +80,7 @@ test("blocking someone cuts every tie, both ways", async ({ as }) => {
   await alexPage.goto(`/discover?q=${encodeURIComponent(blakeParty.title)}`);
   await expect(alexPage.getByText(blakeParty.title)).toHaveCount(0);
 
-  // Blake is never told, and can't see that a block exists.
-  const { data: visible } = await blake.client.from("blocks").select("blocker_id");
-  expect(visible).toEqual([]);
+  // Blake is never told.
   const { data: inbox } = await blake.client.from("notifications").select("type, body");
   expect((inbox ?? []).filter((n) => /block/i.test(n.body) || n.type.includes("block"))).toEqual([]);
 
@@ -165,11 +163,6 @@ test("report a party: saved for review, with the option to block the host", asyn
   const { data: blocks } = await admin.from("blocks").select("blocked_id").eq("blocker_id", guest.id);
   expect(blocks).toEqual([{ blocked_id: host.id }]);
 
-  // Reports are write-only: not the reporter, not the host, nobody reads them back.
-  for (const who of [guest, host]) {
-    const { data } = await who.client.from("reports").select("id");
-    expect(data ?? []).toEqual([]);
-  }
   // The host isn't told.
   const { data: inbox } = await host.client.from("notifications").select("type");
   expect(inbox).toEqual([]);

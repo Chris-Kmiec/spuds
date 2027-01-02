@@ -57,8 +57,7 @@ export default async function ManagePartyPage({
     // Check-ins come from party_presence() (migration 00048).
     loadPresence(supabase, [e.id]),
     // Guests' notes to the host are private (rsvp_notes, migration 00035):
-    // only the guest and the host can read them. Falls back to the old
-    // column so this works on either side of that migration.
+    // only the guest and the host can read them.
     supabase.from("rsvp_notes").select("user_id, message").eq("event_id", e.id),
     // Attendance history helps the host decide: parties each requester was
     // checked in at (finished parties only, migration 00048).
@@ -72,7 +71,7 @@ export default async function ManagePartyPage({
       n.message,
     ])
   );
-  for (const a of e.attendees) a.message = notes.get(a.user_id) ?? a.message;
+  for (const a of e.attendees) a.message = notes.get(a.user_id) ?? null;
 
   const viewers =
     ((viewRows ?? []) as { event_id: string; viewers: number }[]).find(
@@ -105,7 +104,6 @@ export default async function ManagePartyPage({
         }
       />
 
-      {/* numbers */}
       <section className="grid grid-cols-3 gap-4 rounded-card bg-surface p-5">
         <Stat label="Going" value={`${going.length}/${e.capacity}`} />
         <Stat label="Views" value={String(viewers)} />
@@ -155,7 +153,6 @@ export default async function ManagePartyPage({
         </section>
       )}
 
-      {/* guests */}
       <section>
         <h2 className="mb-3 font-display text-lg font-extrabold">
           {checkIn ? "Who's here" : `Guests (${going.length})`}

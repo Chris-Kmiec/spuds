@@ -14,10 +14,8 @@ describe("party covers", () => {
   });
 
   it("picks the same colours for the same party every time", () => {
-    expect(coverPalette("board_game", "abc")).toEqual(
-      coverPalette("board_game", "abc")
-    );
-    expect(coverPalette("unknown", "abc")).toBeDefined();
+    expect(coverPalette("board_game", "Catan night").from).toBe("#3d2a14");
+    expect(coverPalette("unknown", "abc")).toEqual(coverPalette("gaming_party", "abc"));
   });
 
   it("leads with the first real game, else the title", () => {

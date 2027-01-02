@@ -22,13 +22,11 @@ export function AreaPicker({
   label,
   onPick,
   onUseMyLocation,
-  className,
 }: {
   label: string;
   onPick: (area: PickedArea) => void;
   /** null when the browser can't share a location */
   onUseMyLocation: (() => Promise<boolean>) | null;
-  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -48,7 +46,7 @@ export function AreaPicker({
   }, [open]);
 
   return (
-    <div ref={ref} className={cn("relative", className)}>
+    <div ref={ref} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -122,7 +120,6 @@ function AreaPanel({
       setMessage("We couldn't load that place. Try again.");
       return;
     }
-    session.current = newSearchSession();
     onPick(area);
   }
 

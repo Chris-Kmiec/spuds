@@ -1,20 +1,18 @@
-import { CrewList } from "./crew-list";
+import { CrewList, type Member } from "./crew-list";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { partyCrew, type CrewAttendee } from "@/lib/crew";
-import { getCurrentProfile } from "@/lib/data";
+import { getBlockedIds, getCurrentProfile } from "@/lib/data";
+import { partyEnd } from "@/lib/map-pins";
 import { loadPresence, withPresence } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/server";
-import type { Profile } from "@/lib/types";
 import { formatEventDate } from "@/lib/utils";
 import { Star } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 export const metadata = { title: "Who did you play with?" };
-
-type Member = Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
 
 /**
  * After-party connect: the people you were at a party with, one tap to
@@ -53,8 +51,11 @@ export default async function PartyCrewPage({
     },
     userId
   );
+  // People on either side of a block don't see each other here either.
+  const blocked = await getBlockedIds();
+  const others = crew.others.filter((pid) => !blocked.has(pid));
   const started = new Date(party.start_time) <= new Date();
-  const ended = new Date(party.end_time ?? party.start_time) < new Date();
+  const ended = partyEnd(party) < Date.now();
 
   const header = (
     <PageHeader
@@ -86,18 +87,18 @@ export default async function PartyCrewPage({
 
   const [{ data: people }, { data: follows }, { data: myReview }] =
     await Promise.all([
-      crew.others.length
+      others.length
         ? supabase
             .from("profiles")
             .select("id, username, display_name, avatar_url")
-            .in("id", crew.others)
+            .in("id", others)
         : Promise.resolve({ data: [] as Member[] }),
-      crew.others.length
+      others.length
         ? supabase
             .from("follows")
             .select("following_id")
             .eq("follower_id", userId)
-            .in("following_id", crew.others)
+            .in("following_id", others)
         : Promise.resolve({ data: [] as { following_id: string }[] }),
       supabase
         .from("reviews")
@@ -109,7 +110,7 @@ export default async function PartyCrewPage({
 
   // Keep the crew order (host first), whatever order the query returned.
   const byId = new Map(((people ?? []) as Member[]).map((p) => [p.id, p]));
-  const members = crew.others
+  const members = others
     .map((pid) => byId.get(pid))
     .filter((m): m is Member => Boolean(m));
 

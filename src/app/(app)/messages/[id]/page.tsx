@@ -25,7 +25,7 @@ export default async function ConversationPage({
   // RLS already restricts to participants; a null here means no access or bad id.
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("id, type, event:events(id, title, image_url, start_time, timezone)")
+    .select("id, type, event:events(id, title, start_time, timezone)")
     .eq("id", id)
     .maybeSingle();
 
@@ -49,12 +49,11 @@ export default async function ConversationPage({
   const participants = ((participantRows ?? []) as unknown as {
     profile: Participant;
   }[])
-    .map((r) => r.profile)
-    .filter(Boolean);
+    .map((r) => r.profile);
 
   const event = conversation.event as unknown as Pick<
     EventRow,
-    "id" | "title" | "image_url" | "start_time" | "timezone"
+    "id" | "title" | "start_time" | "timezone"
   > | null;
 
   const title =

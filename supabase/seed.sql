@@ -1,8 +1,6 @@
--- =============================================================
 -- SPUDS — seed data for local development
 -- Demo users all share the password: spudspass123
 -- Event dates are relative to now() so the feed always looks live.
--- =============================================================
 
 -- ---------- demo auth users ----------
 -- The on_auth_user_created trigger creates matching profile rows.
@@ -39,11 +37,9 @@ from auth.users
 where email like '%@demo.getspuds.com';
 
 -- ---------- flesh out profiles ----------
-update public.profiles p set
-  avatar_url = 'https://api.dicebear.com/9.x/adventurer/png?size=160&seed=' || p.username,
-  onboarded = true,
-  location = v.location, bio = v.bio
-from (values
+-- Home coordinates are private (profile_private, migration 00021). They are
+-- neighbourhood centres here, like onboarding's "use my city" would store.
+with v (username, location, lat, lng, bio) as (values
   ('potato_petey', 'Corktown, Detroit', 42.3290, -83.0670, 'Smash TO and couch-multiplayer evangelist. If there''s a CRT and a GameCube, I''m there.'),
   ('mario_maria',  'Ferndale',  42.4606, -83.1346, 'Mario Kart shortcut scientist. Blue shells are a personality trait.'),
   ('retro_rachel', 'Hamtramck',       42.3928, -83.0496, 'Collecting SNES carts since before it was cool. I run the retro club.'),
@@ -52,23 +48,15 @@ from (values
   ('fps_frank',    'Midtown, Detroit', 42.3500, -83.0640, 'Tac-shooter grinder trying to touch grass via LAN parties.'),
   ('indie_izzy',   'Ann Arbor',    42.2808, -83.7430, 'Indie game sommelier. Ask me for a rec and lose your weekend.'),
   ('dpad_dana',    'Eastern Market, Detroit',       42.3470, -83.0410, 'Fighting game newbie turned lab monster. Learning one combo at a time.')
-) as v (username, location, lat, lng, bio)
-where p.username = v.username;
-
--- Home coordinates are private (profile_private, migration 00021). They are
--- neighbourhood centres here, like onboarding's "use my city" would store.
+), shown as (
+  update public.profiles p set
+    avatar_url = 'https://api.dicebear.com/9.x/adventurer/png?size=160&seed=' || p.username,
+    onboarded = true,
+    location = v.location, bio = v.bio
+  from v where p.username = v.username
+)
 update public.profile_private pp set latitude = v.lat, longitude = v.lng
-from (values
-  ('potato_petey', 42.3290, -83.0670),
-  ('mario_maria',  42.4606, -83.1346),
-  ('retro_rachel', 42.3928, -83.0496),
-  ('lan_larry',    42.3223, -83.1763),
-  ('cozy_cass',    42.4895, -83.1446),
-  ('fps_frank',    42.3500, -83.0640),
-  ('indie_izzy',   42.2808, -83.7430),
-  ('dpad_dana',    42.3470, -83.0410)
-) as v (username, lat, lng)
-join public.profiles p on p.username = v.username
+from v join public.profiles p on p.username = v.username
 where pp.user_id = p.id;
 
 -- ---------- gaming profiles ----------
@@ -118,13 +106,13 @@ values
 insert into public.community_members (community_id, user_id, role)
 select c.id, p.id, 'member'
 from (values
-  ('motor-city-smash', 'dpad_dana'), ('motor-city-smash', 'mario_maria'), ('motor-city-smash', 'frank@x'),
+  ('motor-city-smash', 'dpad_dana'), ('motor-city-smash', 'mario_maria'), ('motor-city-smash', 'fps_frank'),
   ('detroit-retro-gamers', 'potato_petey'), ('detroit-retro-gamers', 'indie_izzy'),
   ('dearborn-lan-club', 'fps_frank'), ('dearborn-lan-club', 'dpad_dana'),
   ('cozy-gamers-detroit', 'indie_izzy'), ('cozy-gamers-detroit', 'mario_maria')
 ) as v (slug, username)
 join public.communities c on c.slug = v.slug
-join public.profiles p on p.username = case when v.username = 'frank@x' then 'fps_frank' else v.username end;
+join public.profiles p on p.username = v.username;
 
 -- ---------- events ----------
 -- Conversations for each event are auto-created by trigger.

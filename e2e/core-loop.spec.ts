@@ -11,8 +11,8 @@ const SMASH = "e0000000-0000-0000-0000-000000000001";
 
 async function login(page: Page) {
   await page.goto("/login");
-  await page.getByPlaceholder("Email").fill(DEMO.email);
-  await page.getByPlaceholder("Password").fill(DEMO.password);
+  await page.getByLabel(/^Email/).fill(DEMO.email);
+  await page.getByLabel(/^Password/).fill(DEMO.password);
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL("**/discover", { timeout: 20_000 });
 }
@@ -36,15 +36,17 @@ test.describe("signed out", () => {
     }
     await page.getByRole("link", { name: "Find a game night" }).first().click();
     await expect(page.getByRole("button", { name: /Discord/ })).toBeVisible();
-    await expect(page.getByPlaceholder("Email")).toBeVisible();
+    await expect(page.getByLabel(/^Email/)).toBeVisible();
   });
 
   test("private pages redirect to login", async ({ page }) => {
     await page.goto("/create");
     await expect(page).toHaveURL(/\/login/);
-    // The after-party crew page is for people who were there.
-    await page.goto(`/events/${SMASH}/crew`);
-    await expect(page).toHaveURL(/\/login/);
+    // Editing, and the after-party crew page for people who were there.
+    for (const path of ["edit", "crew"]) {
+      await page.goto(`/events/${SMASH}/${path}`);
+      await expect(page).toHaveURL(/\/login/);
+    }
   });
 
   test("a shared party link works without an account", async ({ page }) => {
@@ -111,11 +113,6 @@ test.describe("signed out", () => {
     expect(image.status()).toBe(200);
     expect(image.headers()["content-type"]).toBe("image/png");
     expect((await image.body()).length).toBeGreaterThan(10_000);
-  });
-
-  test("editing a party still needs an account", async ({ page }) => {
-    await page.goto(`/events/${SMASH}/edit`);
-    await expect(page).toHaveURL(/\/login/);
   });
 
   test("unsubscribe works without a session", async ({ page }) => {

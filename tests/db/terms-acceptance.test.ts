@@ -29,7 +29,6 @@ describe("accept_terms", () => {
     const user = await createTestUser("again");
     await user.client.rpc("accept_terms", { p_version: "v1" });
     const first = await record(user.id);
-    await new Promise((r) => setTimeout(r, 50));
     await user.client.rpc("accept_terms", { p_version: "v1" });
     expect((await record(user.id)).at).toEqual(first.at);
     await user.client.rpc("accept_terms", { p_version: "v2" });
