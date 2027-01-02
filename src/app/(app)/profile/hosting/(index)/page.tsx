@@ -46,9 +46,12 @@ export default async function HostDashboardPage() {
     ...e,
     attendees: withPresence(e.id, e.attendees, presence),
   }));
-  const upcoming = events.filter(
-    (e) => e.status === "published" && new Date(e.start_time) > new Date(),
-  );
+  // Loaded latest first, which suits past parties; the next one leads here.
+  const upcoming = events
+    .filter(
+      (e) => e.status === "published" && new Date(e.start_time) > new Date(),
+    )
+    .reverse();
   const past = events.filter(
     (e) => e.status === "completed" || new Date(e.start_time) <= new Date(),
   );

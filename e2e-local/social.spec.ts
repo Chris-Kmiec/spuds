@@ -104,6 +104,42 @@ test("a chat with more than 200 messages opens at the newest one", async ({ as }
   await expect(notes.last()).toBeInViewport();
 });
 
+test("a quiet chat keeps its preview while another one is busy", async ({ as }) => {
+  const host = await createTestUser("host", { displayName: "Hana Host" });
+  const guest = await createTestUser("guest");
+  const start = Date.now() - 3 * 60 * 60_000;
+  for (const [title, count] of [["Quiet Night", 2], ["Busy Night", 120]] as const) {
+    const party = await createTestParty(host, { title });
+    await rsvp(guest, party.id);
+    const { data: conv } = await adminClient()
+      .from("conversations")
+      .select("id")
+      .eq("event_id", party.id)
+      .single();
+    // The quiet chat's messages are all older than the busy one's.
+    const from = title === "Quiet Night" ? start - 60 * 60_000 : start;
+    const { error } = await adminClient()
+      .from("messages")
+      .insert(
+        Array.from({ length: count }, (_, i) => ({
+          conversation_id: conv!.id,
+          sender_id: host.id,
+          content: `${title} ${i + 1}`,
+          created_at: new Date(from + i * 1000).toISOString(),
+        })),
+      );
+    expect(error).toBeNull();
+  }
+
+  const page = await as(guest);
+  await page.goto("/messages");
+  const rows = page.getByRole("navigation", { name: "Chats" }).getByRole("link");
+  await expect(rows).toHaveCount(2);
+  // Latest first, each with its own latest message.
+  await expect(rows.nth(0)).toContainText("Hana: Busy Night 120");
+  await expect(rows.nth(1)).toContainText("Hana: Quiet Night 2");
+});
+
 test("direct messages: start from a profile, reuse the same conversation", async ({ as }) => {
   const ana = await createTestUser("ana", { displayName: "Ana Sender" });
   const ben = await createTestUser("ben", { displayName: "Ben Receiver" });

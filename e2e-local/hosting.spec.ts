@@ -249,3 +249,23 @@ test("a host with spots left the day before gets a nudge that opens the share sc
   await expect(page).toHaveURL(new RegExp(`/events/${party.id}/share`));
   await expect(page.getByRole("heading", { name: "Share your party" })).toBeVisible();
 });
+
+test("the host dashboard lists the next party first, and the latest past one first", async ({ as }) => {
+  const host = await createTestUser("host");
+  for (const [title, hours] of [["In a week", 168], ["Tomorrow", 24], ["In three days", 72]] as const) {
+    await createTestParty(host, { title, start_time: hoursFromNow(hours), end_time: null });
+  }
+  for (const [title, hours] of [["Last month", -700], ["Last week", -168]] as const) {
+    await createTestParty(host, { title, start_time: hoursFromNow(hours), end_time: null });
+  }
+
+  const page = await as(host);
+  await page.goto("/profile/hosting");
+  const titles = (heading: string) =>
+    page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: heading, exact: true }) })
+      .getByRole("link");
+  await expect(titles("Upcoming")).toContainText(["Tomorrow", "In three days", "In a week"]);
+  await expect(titles("Past")).toContainText(["Last week", "Last month"]);
+});

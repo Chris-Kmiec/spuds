@@ -689,10 +689,11 @@ Found on the way and fixed: a chat loaded its **oldest** 200 messages, so a
 longer one opened without the newest. It loads the latest 200 now; there is
 no way yet to read further back.
 
+Fixed after that ship: each chat's preview is its own latest message (it used
+to come from the latest 100 across all chats, so a quiet chat said "Say hi"),
+and the Host dashboard lists the next party first.
+
 Found on the way, not fixed:
-- Inbox previews come from the latest 100 messages across all chats, so a
-  quiet chat can say "Say hi" when it has messages (`chat-list.tsx`).
-- The Host dashboard lists the furthest upcoming party first.
 - Right after the server starts, a page occasionally logs React error 418
   (server and browser HTML differ) and redraws itself. About one in 150 loads
   on a cold start, the same on main `03491d1`. Cause not found.

@@ -14,64 +14,57 @@ type ConvRow = {
     id: string;
     type: "event" | "dm";
     event: Pick<EventRow, "title" | "start_time" | "timezone"> | null;
+    /** The latest one only. */
+    messages: (Pick<Message, "content" | "created_at"> & {
+      sender: Pick<Profile, "username" | "display_name"> | null;
+    })[];
   };
 };
 
 /** Every chat you're in, latest message first. */
 export async function ChatList() {
   const supabase = await createClient();
-  const { userId } = await getCurrentProfile();
+  const [{ userId }, blocked] = await Promise.all([
+    getCurrentProfile(),
+    getBlockedIds(),
+  ]);
 
-  const { data: rows } = await supabase
+  // Each chat with its own latest message. One "latest N messages" query
+  // across all chats would leave the quiet ones without a preview.
+  const chats = supabase
     .from("conversation_participants")
     .select(
-      "conversation:conversations(id, type, event:events(title, start_time, timezone))",
+      "conversation:conversations(id, type, event:events(title, start_time, timezone), messages(content, created_at, sender:profiles(username, display_name)))",
     )
-    .eq("user_id", userId!);
+    .eq("user_id", userId!)
+    .order("created_at", {
+      referencedTable: "conversation.messages",
+      ascending: false,
+    })
+    .limit(1, { referencedTable: "conversation.messages" });
+  // The chat hides messages from people blocked (either way); so does its preview.
+  if (blocked.size > 0)
+    chats.not("conversation.messages.sender_id", "in", `(${[...blocked].join(",")})`);
+  const { data: rows } = await chats;
 
   const conversations = ((rows ?? []) as unknown as ConvRow[])
     .map((r) => r.conversation);
 
   const convIds = conversations.map((c) => c.id);
 
-  // Latest message per conversation + participants for DM naming
-  const [{ data: lastMessages }, { data: participants }] = await Promise.all([
-    convIds.length
-      ? supabase
-          .from("messages")
-          .select(
-            "conversation_id, sender_id, content, created_at, sender:profiles(username, display_name)",
-          )
-          .in("conversation_id", convIds)
-          .order("created_at", { ascending: false })
-          .limit(100)
-      : Promise.resolve({ data: [] }),
-    convIds.length
-      ? supabase
-          .from("conversation_participants")
-          .select(
-            "conversation_id, profile:profiles(id, username, display_name, avatar_url)",
-          )
-          .in("conversation_id", convIds)
-      : Promise.resolve({ data: [] }),
-  ]);
+  // The people in each one, for naming direct messages.
+  const { data: participants } = convIds.length
+    ? await supabase
+        .from("conversation_participants")
+        .select(
+          "conversation_id, profile:profiles(id, username, display_name, avatar_url)",
+        )
+        .in("conversation_id", convIds)
+    : { data: [] };
 
-  const latest = new Map<
-    string,
-    {
-      content: string;
-      created_at: string;
-      sender: { display_name: string | null; username: string };
-    }
-  >();
-  // The chat hides messages from people blocked (either way); so does its preview.
-  const blocked = await getBlockedIds();
-  for (const m of (lastMessages ?? []) as unknown as (Message & {
-    sender: Profile;
-  })[]) {
-    if (!blocked.has(m.sender_id) && !latest.has(m.conversation_id))
-      latest.set(m.conversation_id, m as never);
-  }
+  const latest = new Map(
+    conversations.map((c) => [c.id, c.messages[0]] as const),
+  );
 
   const others = new Map<string, Profile[]>();
   for (const p of (participants ?? []) as unknown as {
