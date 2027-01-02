@@ -6,6 +6,21 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 
 /**
+ * The count the bells last showed in this browser session, or null before
+ * any bell has mounted. A screen the browser kept and shows again (see
+ * staleTimes in next.config.ts) mounts its bell with the count the server
+ * knew when that screen was rendered, which may be from before the person
+ * opened their notifications; what the bells have seen since wins over it.
+ * A full page load starts over from the server's count.
+ */
+let lastShownUnread: number | null = null;
+
+/** The notifications screen was opened: every bell should read zero. */
+export function noteNotificationsSeen() {
+  lastShownUnread = 0;
+}
+
+/**
  * Bell with a live unread count. Seeded from the server, then kept current
  * via a realtime subscription to the user's own notification inserts.
  */
@@ -17,7 +32,10 @@ export function NotificationBell({
   initialUnread: number;
 }) {
   const supabase = useMemo(() => createClient(), []);
-  const [unread, setUnread] = useState(initialUnread);
+  const [unread, setUnread] = useState(lastShownUnread ?? initialUnread);
+  useEffect(() => {
+    lastShownUnread = unread;
+  }, [unread]);
   // A page can show two bells (top nav + Discover's search band, one hidden
   // by CSS), so each needs its own channel name.
   const instance = useId();
