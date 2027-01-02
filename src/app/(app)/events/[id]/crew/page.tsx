@@ -25,22 +25,25 @@ export default async function PartyCrewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { userId } = await getCurrentProfile();
-  if (!userId) redirect(`/login?next=${encodeURIComponent(`/events/${id}/crew`)}`);
-
   const supabase = await createClient();
-  const { data: party } = await supabase
-    .from("events")
-    .select(
-      "id, host_id, title, start_time, end_time, timezone, status, attendees:event_attendees(user_id, status)"
-    )
-    .eq("id", id)
-    .maybeSingle();
+  // The viewer, the party and its check-ins load together. Check-ins come
+  // from party_presence() (migration 00048), which answers only the host
+  // and going guests (the people this page is for), so asking before the
+  // checks below gives nobody anything extra.
+  const [{ userId }, { data: party }, presence] = await Promise.all([
+    getCurrentProfile(),
+    supabase
+      .from("events")
+      .select(
+        "id, host_id, title, start_time, end_time, timezone, status, attendees:event_attendees(user_id, status)"
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    loadPresence(supabase, [id]),
+  ]);
+  if (!userId) redirect(`/login?next=${encodeURIComponent(`/events/${id}/crew`)}`);
   if (!party) notFound();
 
-  // Check-ins come from party_presence() (migration 00048), which answers
-  // only the host and going guests: the people this page is for.
-  const presence = await loadPresence(supabase, [party.id]);
   const crew = partyCrew(
     {
       host_id: party.host_id,
