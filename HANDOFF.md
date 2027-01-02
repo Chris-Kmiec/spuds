@@ -935,6 +935,10 @@ one at a time as above and trust the drift check, not the history table.
   Builds used to download them from Google and failed at random when Google
   hiccuped (twice in CI on 2026-12-20). Nothing is fetched at build time now,
   so the CI retry is gone; a failed build is a real failure.
+- **Functions run in Vercel's `cle1` (Ohio) region**, set in `vercel.json`,
+  because the database is in AWS `us-east-2` (Ohio). Before 2027-01-02 they
+  ran in the default `iad1` (Virginia), so every database round trip crossed
+  regions. Keep the two together if either moves.
 - **`CRON_SECRET` must be set in Vercel.** The day-before reminder route
   (`/api/cron/reminders`) now answers 503 without it, instead of running for
   anyone who calls it. Vercel sends the secret automatically once it exists.
