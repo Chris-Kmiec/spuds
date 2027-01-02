@@ -733,6 +733,39 @@ Verified on a fresh local stack: types, design and migration checks, unit
 (149), database (208, twice) and the local browser suite (208 passed, 8
 skipped as before). 00051 applies twice.
 
+## Performance wins (10WH, 2026-12-25)
+
+- **Live updates by Realtime Broadcast, not Postgres Changes** (migration
+  00053, `notification-bell.tsx`, `chat-room.tsx`, `lib/unread-store.ts`).
+  The bell and the chat used `postgres_changes`, which made Realtime poll
+  the write-ahead log twice a second for as long as anyone had the app open:
+  on production `realtime.list_changes` was 75.6% of all database time and
+  98.3% of buffer reads over 122 days, to deliver 20 notifications and 3
+  messages; its cost grows with changes x open subscriptions (one serial
+  worker). Now two triggers call `realtime.send()` (one row in
+  `realtime.messages` per change, whatever the number of people online):
+  `user:<id>` for notifications, `conversation:<id>` for messages, ids
+  only; the chat fetches the row through `public.messages`, so row-level
+  security on messages stays the one rule. Private topics: a select policy
+  on `realtime.messages` lets a person join their own `user:` topic and the
+  chats they are in (`is_conversation_participant`, the same function the
+  messages policy uses). One channel per page for the bell (two bells share
+  it). Measured on the local stack, demo user, 200 inserts and 10 timed
+  notifications per condition: a page opens 0 `realtime.subscription` rows
+  (was 1-2); insert -> bell median 195 ms before, 16-35 ms after; with
+  ~1,000 subscriptions the poller took 14.8 s of a 20 s window and the bell
+  was at 307 ms, while with 150 broadcast subscribers the bell was at 16 ms
+  and every subscriber got every message; the trigger costs 0.12-0.16 ms per
+  notification row. Apply 00053 before the code ships (harmless to the old
+  app). Gotchas: Realtime's tenant `max_events_per_second` counts every
+  message pushed to every client on both paths; over it, `postgres_changes`
+  closed the channel, broadcast drops the message and the channel stays
+  up (the bell is re-seeded from the server on every navigation, the chat
+  shows the message on the next load). `realtime.messages` policies are
+  now part of the drift check. The two tables are still in the
+  `supabase_realtime` publication (no subscriber, no polling); dropping
+  them is a later cleanup once no old client remains.
+
 ## Open items / next steps
 
 **Needs a decision from Chris:**

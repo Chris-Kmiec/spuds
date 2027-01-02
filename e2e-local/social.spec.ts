@@ -184,9 +184,9 @@ test("the bell counts up live when something happens", async ({ as }) => {
 
   const hostPage = await as(host);
   // The bell listens over a websocket (a page can hold two bells, one hidden
-  // by CSS). Wait until every bell that asked to listen has been confirmed,
-  // so the RSVP below doesn't slip in before the page is listening.
-  // They join one after another, so also wait for things to go quiet.
+  // by CSS, sharing one channel). Wait until every channel that asked to
+  // join has been confirmed, so the RSVP below doesn't slip in before the
+  // page is listening. Also wait for things to go quiet.
   let asked = 0;
   let confirmed = 0;
   let lastChange = Date.now();
@@ -198,7 +198,8 @@ test("the bell counts up live when something happens", async ({ as }) => {
       }
     });
     ws.on("framereceived", (frame) => {
-      if (String(frame.payload).includes("Subscribed to PostgreSQL")) {
+      const text = String(frame.payload);
+      if (text.includes('"phx_reply"') && text.includes('"topic":"realtime:') && text.includes('"status":"ok"')) {
         confirmed += 1;
         lastChange = Date.now();
       }

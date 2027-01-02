@@ -46,24 +46,37 @@ export function ChatRoom({
     [participants]
   );
 
+  // What's on screen, for the listener below (it runs outside React's
+  // render, so it can't read state).
+  const shown = useRef(messages);
+  shown.current = messages;
+
   useEffect(() => {
+    // The database broadcasts `message` with the new row's id on the
+    // private topic `conversation:<id>` (migration 00053); only
+    // participants can join. The text itself is fetched through
+    // public.messages, so the usual row-level security decides who reads it.
+    const add = (msg: Message) =>
+      setAdded((prev) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+      );
+    const fetchMessage = async (id: string, attempt = 0) => {
+      const { data, error } = await supabase
+        .from("messages")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (data) add(data as Message);
+      // A blip on the network: one more try, a second later.
+      else if (error && attempt === 0) setTimeout(() => fetchMessage(id, 1), 1000);
+    };
     const channel = supabase
-      .channel(`conversation:${conversationId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        (payload) => {
-          const msg = payload.new as Message;
-          setAdded((prev) =>
-            prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
-          );
-        }
-      )
+      .channel(`conversation:${conversationId}`, { config: { private: true } })
+      .on("broadcast", { event: "message" }, ({ payload }) => {
+        const id = (payload as { id?: string }).id;
+        if (!id || shown.current.some((m) => m.id === id)) return;
+        void fetchMessage(id);
+      })
       .subscribe();
 
     return () => {

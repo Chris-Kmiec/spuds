@@ -1,13 +1,30 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { createUnreadStore } from "@/lib/unread-store";
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+
+/**
+ * One channel per person, however many bells the page shows. The database
+ * broadcasts `notification` on the private topic `user:<id>` for every new
+ * row (migration 00053); only that person can join the topic.
+ */
+const store = createUnreadStore((userId, onNew) => {
+  const supabase = createClient();
+  const channel = supabase
+    .channel(`user:${userId}`, { config: { private: true } })
+    .on("broadcast", { event: "notification" }, onNew)
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
+});
 
 /**
  * Bell with a live unread count. Seeded from the server, then kept current
- * via a realtime subscription to the user's own notification inserts.
+ * by the shared store above.
  */
 export function NotificationBell({
   userId,
@@ -16,38 +33,23 @@ export function NotificationBell({
   userId: string;
   initialUnread: number;
 }) {
-  const supabase = useMemo(() => createClient(), []);
-  const [unread, setUnread] = useState(initialUnread);
-  // A page can show two bells (top nav + Discover's search band, one hidden
-  // by CSS), so each needs its own channel name.
-  const instance = useId();
+  const unread = useSyncExternalStore(
+    (onChange) => store.subscribe(userId, onChange),
+    () => store.get(userId, initialUnread),
+    () => initialUnread
+  );
 
   useEffect(() => {
-    const channel = supabase
-      .channel(`notifications:${userId}:${instance}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        () => setUnread((n) => n + 1)
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [supabase, userId, instance]);
+    store.seed(userId, initialUnread);
+    return store.acquire(userId);
+  }, [userId, initialUnread]);
 
   return (
     <Link
       href="/notifications"
       aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ""}`}
       className="relative block shrink-0 rounded-full bg-surface p-2.5 shadow-sm shadow-soil-800/5 transition-colors hover:bg-cream-100"
-      onClick={() => setUnread(0)}
+      onClick={() => store.set(userId, 0)}
     >
       <Bell className="size-5 text-soil-800/70" />
       {unread > 0 && (
