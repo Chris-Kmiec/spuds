@@ -9,15 +9,16 @@ import { test as base, expect, type BrowserContext, type Page } from "@playwrigh
 import { createServerClient } from "@supabase/ssr";
 import {
   adminClient,
-  anonClient,
   createTestParty,
   createTestUser,
+  PNG,
   rsvp,
   testUrl,
   type TestUser,
 } from "../../tests/support/supabase";
 
-export { expect, adminClient, anonClient, createTestParty, createTestUser, rsvp };
+export { expect, adminClient, createTestParty, createTestUser, PNG, rsvp };
+export { statusOf as rsvpStatus } from "../../tests/support/world";
 export type { TestUser };
 
 type Fixtures = {
@@ -103,11 +104,6 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-/** Phones show the bottom tab bar; from 768px up the top bar replaces it. */
-export function isPhone(page: Page) {
-  return (page.viewportSize()?.width ?? 0) < 768;
-}
-
 /**
  * The party page renders its key facts twice (under the title on phones,
  * in the booking box on wide screens) and hides one with CSS. This picks
@@ -138,15 +134,4 @@ export async function notificationsFor(user: TestUser, partyId?: string) {
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return data ?? [];
-}
-
-/** The status of someone's RSVP, read with the service role. */
-export async function rsvpStatus(userId: string, partyId: string) {
-  const { data } = await adminClient()
-    .from("event_attendees")
-    .select("status")
-    .eq("event_id", partyId)
-    .eq("user_id", userId)
-    .maybeSingle();
-  return data?.status ?? null;
 }

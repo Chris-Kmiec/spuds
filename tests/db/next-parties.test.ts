@@ -54,11 +54,14 @@ describe("create_next_parties", () => {
     const fine = await createTestUser("fine");
     const b = await dueSeries(broken);
     const f = await dueSeries(fine);
-    // A timezone Postgres doesn't know makes next_party_start() throw.
-    await sql(`update events set timezone = 'Nowhere/Nonesuch' where id = '${b.party.id}'`);
-
-    const { error } = await adminClient().rpc("create_next_parties");
-    expect(error).toBeNull();
+    // A timezone Postgres doesn't know makes next_party_start() throw. One
+    // transaction, put right at the end, so no other test's job run meets it.
+    await sql(`
+      update events set timezone = 'Nowhere/Nonesuch' where id = '${b.party.id}';
+      select create_next_parties();
+      update party_series set active = false where id = '${b.seriesId}';
+      update events set timezone = 'America/Chicago' where id = '${b.party.id}';
+    `);
 
     expect(await partiesIn(b.seriesId)).toHaveLength(1);
     expect(await partiesIn(f.seriesId)).toHaveLength(2);

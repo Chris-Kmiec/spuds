@@ -1,4 +1,5 @@
 import { calendarLocation, icsFilename, partyIcs } from "@/lib/calendar";
+import { siteOrigin } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -42,8 +43,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .maybeSingle();
 
   const host = party.host as unknown as { display_name: string | null; username: string } | null;
-  const origin =
-    process.env.VERCEL_ENV === "production" ? "https://getspuds.com" : request.nextUrl.origin;
   const ics = partyIcs({
     id: party.id,
     title: party.title,
@@ -51,7 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     end_time: party.end_time,
     location: calendarLocation(party.location_name, place?.address, party.area),
     hostName: host?.display_name || host?.username || null,
-    url: `${origin}/events/${party.id}`,
+    url: `${await siteOrigin()}/events/${party.id}`,
     cancelled: party.status === "cancelled",
   });
 

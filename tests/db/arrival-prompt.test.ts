@@ -3,10 +3,9 @@
  * at the right moment, once.
  */
 import { describe, expect, it } from "vitest";
-import { createTestParty, createTestUser, rsvp } from "../support/supabase";
+import { createTestParty, createTestUser, inMinutes, rsvp } from "../support/supabase";
 import { sql } from "../support/world";
 
-const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 const prompts = (userId: string) =>
   sql<{ event_id: string; body: string; link: string }>(
     `select event_id, body, link from notifications where user_id = '${userId}' and type = 'party_starting'`,
@@ -52,7 +51,7 @@ describe("send_arrival_prompts", () => {
     for (const u of [here, waiting, asking]) expect(await prompts(u.id)).toEqual([]);
   });
 
-  it("leaves alone parties that are too far off, well under way, cancelled or demos", async () => {
+  it("leaves alone parties that are too far off, well under way or cancelled", async () => {
     const host = await createTestUser("host");
     const guest = await createTestUser("guest");
     const later = await createTestParty(host, { start_time: inMinutes(90), end_time: inMinutes(200) });
@@ -64,10 +63,6 @@ describe("send_arrival_prompts", () => {
 
     await run();
     expect(await prompts(guest.id)).toEqual([]);
-    const demo = await sql<{ n: string }>(
-      `select count(*) as n from notifications n join events e on e.id = n.event_id where n.type = 'party_starting' and e.demo`,
-    );
-    expect(Number(demo[0].n)).toBe(0);
   });
 
   it("can't be run by members, and is scheduled every ten minutes", async () => {

@@ -1,13 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Mascot } from "@/components/brand";
 import { PartyCover } from "@/components/party-cover";
 import { EventCard, type EventCardData } from "@/components/event-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { EVENT_TYPE_LABELS } from "@/lib/constants";
 import {
   partiesInView,
@@ -25,14 +25,13 @@ import {
   pulsingIds,
   yourGame,
 } from "@/lib/map-pins";
-import { cn, formatEventDate, formatEventTime } from "@/lib/utils";
+import { cn, formatEventDate, formatEventTime, roughCoordinate } from "@/lib/utils";
 import { CalendarDays, Heart, MapPin, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { saveMyLocation } from "./actions";
 import { AreaPicker } from "@/components/area-picker";
 import type { PickedArea } from "@/lib/place-search";
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -63,8 +62,6 @@ function useIsDesktop() {
   );
 }
 
-const NO_GAMES: string[] = [];
-
 type Viewer = { latitude: number | null; longitude: number | null } | null;
 
 /**
@@ -76,27 +73,27 @@ type Viewer = { latitude: number | null; longitude: number | null } | null;
 export function DiscoverExplorer({
   parties,
   forYouIds,
-  favoriteGames = NO_GAMES,
+  favoriteGames,
   viewer: savedViewer,
   center: savedCenter,
-  areaLabel = null,
+  areaLabel,
   token,
   filtering,
-  initialSnap = "half",
+  initialSnap,
   topBar,
   footnote,
 }: {
   parties: EventCardData[];
   forYouIds: string[];
   /** the viewer's own games, for the "your game" marker */
-  favoriteGames?: string[];
+  favoriteGames: string[];
   viewer: Viewer;
   center: { lat: number; lng: number };
   /** the place name on their profile, e.g. "Corktown, Detroit" */
-  areaLabel?: string | null;
+  areaLabel: string | null;
   token: string | null;
   filtering: boolean;
-  initialSnap?: Snap;
+  initialSnap: Snap;
   topBar: React.ReactNode;
   footnote?: React.ReactNode;
 }) {
@@ -112,8 +109,8 @@ export function DiscoverExplorer({
     if (hasSaved || !("geolocation" in navigator)) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const latitude = Math.round(pos.coords.latitude * 100) / 100;
-        const longitude = Math.round(pos.coords.longitude * 100) / 100;
+        const latitude = roughCoordinate(pos.coords.latitude);
+        const longitude = roughCoordinate(pos.coords.longitude);
         setGeo({ latitude, longitude });
         void saveMyLocation(latitude, longitude);
       },
@@ -149,8 +146,8 @@ export function DiscoverExplorer({
           new Promise<boolean>((resolve) => {
             navigator.geolocation.getCurrentPosition(
               (pos) => {
-                const latitude = Math.round(pos.coords.latitude * 100) / 100;
-                const longitude = Math.round(pos.coords.longitude * 100) / 100;
+                const latitude = roughCoordinate(pos.coords.latitude);
+                const longitude = roughCoordinate(pos.coords.longitude);
                 setPicked({ label: "Near you", latitude, longitude });
                 void saveMyLocation(latitude, longitude);
                 resolve(true);
@@ -258,10 +255,10 @@ export function DiscoverExplorer({
       setSelectedId(null);
   }, [parties, selectedId]);
 
-  const onSelect = useCallback((id: string | null) => {
+  function onSelect(id: string | null) {
     setSelectedId(id);
     if (id) setSnap("peek"); // get the list out of the way, like Zillow
-  }, []);
+  }
 
   // ---- dragging the sheet by its handle ----
   const drag = useRef<{
@@ -328,6 +325,8 @@ export function DiscoverExplorer({
 
   const count = visible.length;
   const where = bounds ? "in this area" : filtering ? "found" : "coming up";
+  // Nothing anywhere: zooming out or changing filters can't help.
+  const nothingOn = parties.length === 0 && !filtering;
   const title = `${count} ${count === 1 ? "party" : "parties"} ${where}`;
 
   const card = (e: EventCardData, layout: "list" | "rail" = "list") =>
@@ -366,53 +365,59 @@ export function DiscoverExplorer({
 
       {count === 0 && bounds && !filtering && parties.length > 0 ? (
         // The map shows an area with nothing on: invite them to start it.
-        <Card className="p-6 text-center">
-          <Mascot className="mx-auto size-16" />
-          <h2 className="mt-3 font-display text-lg font-extrabold">
-            No parties around here yet
-          </h2>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-soil-800/70">
-            Be the first to host one.
-          </p>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Link href="/create">
-              <Button className="w-full sm:w-auto">
-                <Plus className="size-4" /> Host a party
+        <EmptyState
+          title="No parties around here yet"
+          action={
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <Link href="/create">
+                <Button className="w-full sm:w-auto">
+                  <Plus className="size-4" /> Host a party
+                </Button>
+              </Link>
+              <Button
+                variant="ghost"
+                onClick={(e) => {
+                  // back to the top of the list, which the button sits below
+                  e.currentTarget.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
+                  setShowAll((n) => n + 1);
+                }}
+              >
+                Show all parties
               </Button>
-            </Link>
-            <Button
-              variant="ghost"
-              onClick={(e) => {
-                // back to the top of the list, which the button sits below
-                e.currentTarget.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
-                setShowAll((n) => n + 1);
-              }}
-            >
-              Show all parties
-            </Button>
-          </div>
-        </Card>
+            </div>
+          }
+        >
+          Be the first to host one.
+        </EmptyState>
       ) : count === 0 ? (
-        <Card className="p-8 text-center text-soil-800/70">
-          <Mascot className="mx-auto size-16" />
-          <p className="mt-2 font-display text-lg font-extrabold text-soil-800">
-            {bounds ? "No parties in this area yet" : "No parties match"}
-          </p>
-          <p className="mt-1 text-sm">
-            {bounds ? "Zoom out to see more, or " : "Try different filters, or "}
-            <Link href="/create" className="font-semibold text-spud-500">
-              host one yourself
-            </Link>
-            .
-          </p>
-          {filtering && (
-            <p className="mt-2 text-xs">
-              Searching for a city? Use{" "}
-              <span className="font-semibold">Change</span> next to the
-              location at the top.
-            </p>
-          )}
-        </Card>
+        <EmptyState
+          title={
+            nothingOn
+              ? "No parties coming up"
+              : bounds
+                ? "No parties in this area yet"
+                : "No parties match"
+          }
+          action={
+            filtering && (
+              <p className="text-xs text-soil-800/70">
+                Searching for a city? Use{" "}
+                <span className="font-semibold">Change</span> next to the
+                location at the top.
+              </p>
+            )
+          }
+        >
+          {nothingOn
+            ? "Be the first to "
+            : bounds
+              ? "Zoom out to see more, or "
+              : "Try different filters, or "}
+          <Link href="/create" className="font-semibold text-spud-500">
+            {nothingOn ? "host one" : "host one yourself"}
+          </Link>
+          .
+        </EmptyState>
       ) : (
         <section className="space-y-4">
           {forYou.length > 0 && !filtering && (
@@ -538,7 +543,6 @@ export function DiscoverExplorer({
             className="shrink-0 cursor-grab touch-none select-none px-4 pb-3 pt-2 active:cursor-grabbing"
           >
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-soil-800/15" />
-            {/* Phones: just the count, like Zillow's "25 homes for sale". */}
             <h1 className="font-display text-lg font-extrabold">{title}</h1>
           </div>
           <div

@@ -6,6 +6,7 @@ import { signup, type AuthState } from "../actions";
 import { DiscordButton } from "../discord-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -45,28 +46,36 @@ function SignupForm() {
 
       <form action={action} className="space-y-4">
         <input type="hidden" name="next" value={next ?? ""} />
-        <Input
-          name="username"
-          placeholder="Username"
-          required
-          minLength={3}
-          maxLength={24}
-          defaultValue={state.values?.username}
-        />
-        <Input
-          name="email"
-          type="email"
-          placeholder="Email"
-          required
-          defaultValue={state.values?.email}
-        />
-        <Input
-          name="password"
-          type="password"
-          placeholder="Password (8 or more characters)"
-          required
-          minLength={8}
-        />
+        <Field label="Username" hint="Lowercase letters, numbers and underscores.">
+          <Input
+            name="username"
+            autoComplete="username"
+            placeholder="couch_carl"
+            required
+            minLength={3}
+            maxLength={24}
+            defaultValue={state.values?.username}
+          />
+        </Field>
+        <Field label="Email">
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+            defaultValue={state.values?.email}
+          />
+        </Field>
+        <Field label="Password" hint="8 or more characters.">
+          <Input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+          />
+        </Field>
         {SIGNUP_AGREEMENT && (
           <label className="flex items-start gap-3 text-sm text-soil-800/70">
             <input

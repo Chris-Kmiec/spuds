@@ -30,7 +30,6 @@ describe("partyEnd", () => {
 describe("partyIcs", () => {
   const ics = partyIcs(party, new Date("2026-12-21T12:00:00Z"));
   it("is a single confirmed event in UTC", () => {
-    expect(ics).toContain("BEGIN:VEVENT");
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(ics).toContain("DTSTART:20270105T000000Z");
     expect(ics).toContain("DTEND:20270105T033000Z");

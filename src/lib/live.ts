@@ -20,8 +20,6 @@ export function isLiveNow(startTime: string, endTime: string | null, now: Date =
 
 export type LivePerson = {
   userId: string;
-  /** the RSVP row, for the host's check-in buttons; null for the host */
-  attendeeId: string | null;
   username: string;
   name: string;
   avatarUrl: string | null;
@@ -42,7 +40,6 @@ type Person = {
   bio: string | null;
 };
 type GoingGuest = {
-  id: string;
   user_id: string;
   guests: number;
   checked_in_at?: string | null;
@@ -83,7 +80,7 @@ export function liveRoster(input: {
 }): { here: LivePerson[]; onTheirWay: LivePerson[] } {
   const { host, going, viewerId, games, blocked } = input;
   const viewerGames = viewerId ? games.get(viewerId) : undefined;
-  const person = (p: Person, extra: Pick<LivePerson, "attendeeId" | "guests" | "isHost">): LivePerson => ({
+  const person = (p: Person, extra: Pick<LivePerson, "guests" | "isHost">): LivePerson => ({
     userId: p.id,
     username: p.username,
     name: p.display_name ?? p.username,
@@ -103,12 +100,12 @@ export function liveRoster(input: {
       return String(a.checked_in_at).localeCompare(String(b.checked_in_at));
     });
   const coming = visible.filter((a) => !a.checked_in_at);
-  const row = (a: GoingGuest) => person(a.profile, { attendeeId: a.id, guests: a.guests ?? 0, isHost: false });
+  const row = (a: GoingGuest) => person(a.profile, { guests: a.guests ?? 0, isHost: false });
 
   return {
     here: [
       ...(host.id === viewerId || !blocked.has(host.id)
-        ? [person(host, { attendeeId: null, guests: 0, isHost: true })]
+        ? [person(host, { guests: 0, isHost: true })]
         : []),
       ...arrived.map(row),
     ],

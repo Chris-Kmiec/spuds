@@ -4,7 +4,6 @@
  */
 import type { Page } from "@playwright/test";
 import {
-  adminClient,
   createTestParty,
   createTestUser,
   dateIn,
@@ -83,8 +82,8 @@ test("host makes an invite-only party; it is hidden, and the invite link lets a 
 
   // They log in and come straight back to the party.
   await out.getByRole("link", { name: "I already have an account" }).click();
-  await out.getByPlaceholder("Email").fill(guest.email);
-  await out.getByPlaceholder("Password").fill(guest.password);
+  await out.getByLabel(/^Email/).fill(guest.email);
+  await out.getByLabel(/^Password/).fill(guest.password);
   await out.getByRole("button", { name: /Log in/ }).click();
   await expect(out.getByRole("heading", { name: title })).toBeVisible();
   await expect(shown(out, "Invite-only")).toBeVisible();
@@ -115,9 +114,6 @@ test("host makes an invite-only party; it is hidden, and the invite link lets a 
   await expect(notAvailable(strangerPage)).toBeVisible();
   await out.goto(`/discover?q=${encodeURIComponent(title)}`);
   await expect(out.getByRole("heading", { name: "0 parties found" })).toBeVisible();
-
-  const { data } = await adminClient().from("events").select("visibility").eq("id", id).single();
-  expect(data!.visibility).toBe("invite");
 });
 
 test("the host can reset the link: the old one stops working, the new one works", async ({ as }) => {

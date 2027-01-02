@@ -1,5 +1,6 @@
 import { sendSpudsEmail } from "@/lib/email";
 import { sameSecret } from "@/lib/secrets";
+import { knownTz } from "@/lib/utils";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -78,7 +79,7 @@ export async function GET(request: Request) {
 
     const done = new Set((alreadySent ?? []).map((r) => r.user_id));
     const when = new Date(party.start_time).toLocaleString("en-US", {
-      timeZone: party.timezone || "America/Detroit",
+      timeZone: knownTz(party.timezone),
       weekday: "short",
       month: "short",
       day: "numeric",

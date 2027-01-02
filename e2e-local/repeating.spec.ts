@@ -5,7 +5,6 @@ import {
   expect,
   hoursFromNow,
   notificationsFor,
-  rsvp,
   shown,
   test,
 } from "./support/app";

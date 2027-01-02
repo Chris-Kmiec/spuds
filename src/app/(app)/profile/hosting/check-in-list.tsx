@@ -4,14 +4,12 @@ import { setAttendance } from "../../create/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { Attendee, Profile } from "@/lib/types";
+import type { HostedEvent } from "./status";
 import { Check } from "lucide-react";
 import { useState, useTransition } from "react";
 
-type Guest = Attendee & { profile: Profile };
-
 /** Host-only list for marking who actually showed up. */
-export function CheckInList({ guests }: { guests: Guest[] }) {
+export function CheckInList({ guests }: { guests: HostedEvent["attendees"] }) {
   const [checked, setChecked] = useState(
     () =>
       new Map(guests.map((g) => [g.id, Boolean(g.checked_in_at)] as const)),

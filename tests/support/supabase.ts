@@ -46,6 +46,17 @@ export function anonClient(): SupabaseClient {
   return createClient(testUrl(), required("NEXT_PUBLIC_SUPABASE_ANON_KEY"), options);
 }
 
+/** A 1x1 picture, for uploads. */
+export const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/** ISO time some minutes from now (negative for the past). */
+export const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+/** ISO time some hours from now (negative for the past). */
+export const inHours = (h: number) => inMinutes(h * 60);
+
 export const TEST_PASSWORD = "spuds-test-pass-123";
 
 export type TestUser = {
@@ -96,7 +107,6 @@ export async function createTestUser(
 
 export type PartyOverrides = Partial<{
   title: string;
-  event_type: "gaming_party" | "board_game" | "watch_party" | "sports_party";
   games: string[];
   start_time: string;
   end_time: string | null;
@@ -106,7 +116,6 @@ export type PartyOverrides = Partial<{
   latitude: number;
   longitude: number;
   capacity: number;
-  price: number;
   join_mode: "open" | "approval";
   visibility: "public" | "invite";
   status: "draft" | "published" | "cancelled" | "completed";
@@ -139,17 +148,15 @@ export async function createTestParty(host: TestUser, overrides: PartyOverrides 
       status: "published",
       ...overrides,
     })
-    .select("id, title, capacity, join_mode, status")
+    .select("id, title")
     .single();
   if (error || !data) throw new Error(`createTestParty: ${error?.message}`);
-  return data as {
-    id: string;
-    title: string;
-    capacity: number;
-    join_mode: string;
-    status: string;
-  };
+  return data as { id: string; title: string };
 }
+
+/** A party that started ten minutes ago and runs two more hours. */
+export const liveParty = (host: TestUser, extra: PartyOverrides = {}) =>
+  createTestParty(host, { start_time: inMinutes(-10), end_time: inMinutes(120), ...extra });
 
 /** RSVPs as the guest, through the API, like the RSVP sheet does. */
 export async function rsvp(
@@ -162,13 +169,4 @@ export async function rsvp(
     .insert({ event_id: partyId, user_id: guest.id, status: "going", ...fields })
     .select("id, status")
     .single();
-}
-
-/**
- * Removes test users and, by cascade, everything they made. Optional:
- * the database is rebuilt for every CI run. Handy when running locally.
- */
-export async function deleteTestUsers(...users: TestUser[]) {
-  const admin = adminClient();
-  for (const u of users) await admin.auth.admin.deleteUser(u.id);
 }
